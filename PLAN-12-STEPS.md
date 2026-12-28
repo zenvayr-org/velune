@@ -96,10 +96,29 @@ filter change, sticky self-scrolling filter sidebar, opaque hover Add.
 Catalog pages no longer remount on query change (mobile drawer stays open).
 Tests 10/10. Remaining imagery limit: only the supplied runway/reference
 artwork exists, so some poses still repeat across colourways.
-Step 4 (product details) is next under the standing approval below.
+Batch 1 (Steps 4+5+6) COMPLETE 2026-12-28 — user directed 2-3 steps at a
+time. Step 4: /products/[slug] for all 36 products (gallery thumbnails,
+hover zoom + lightbox + mobile swipe, colour/size/stock, size-guide modal,
+quantity, bag/wishlist, accordions, mock reviews, breadcrumbs, simulated
+Style with AI / Complete the Look / Similar / Recommended / colour pairing;
+cards, search and quick view link to detail pages). Step 5: AI Atelier
+Virtual Fitting Room reproducing the reference (runway stage, glass panels,
+hotspots, Shop the Look $240+$160+$120=$520, Scarlet/Midnight/Plum presets,
+local photo preview, prompt + generate with loading, Original/AI try-on
+toggle, saved looks strip; simulated preset disclosed). Step 6: AI stylist
+/stylist + floating assistant (typing, suggested prompts, preference chips
+for occasion/budget/colours/size/gender, locally persisted history, outfit
+recommendations with images/prices/total, add outfit to bag, save outfit;
+rule-based mock behind lib/ai/stylist-service.ts for future FastAPI/Gemini).
+Saved outfits persist and show on /saved-looks. Footwear hover alternate
+fixed to the generated full-shoe image. Tests 16/16.
+Batch 2 (Steps 7+8+9: search, recommendations/wishlist, cart/checkout) is
+next under the standing approval below.
 Delivery rule (user, 2026-12-28): when each step is complete, push the code to
 github.com/zenvayr-org/velune AND deploy to Vercel — for every step, not only
-the final one. Email zenvayr@gmail.com before any approval card.
+the final one. Email zenvayr@gmail.com before any approval card. Updated
+2026-12-28: build 2-3 steps at a time (2 if information is missing), one
+push + one deploy per batch.
 Standing approval (user, 2026-12-28): Muse may approve improvements/decisions
 for all steps and proceed sequentially without waiting for go-ahead each step.
 Push + deploy each step; email before approval cards. No spending/registrations/

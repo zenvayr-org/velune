@@ -69,6 +69,16 @@ export interface Look {
   productIds: string[];
 }
 
+/** An outfit saved from the AI Atelier / stylist (Step 6, persisted). */
+export interface SavedOutfit {
+  id: string;
+  title: string;
+  productIds: string[];
+  total: number;
+  source: "atelier" | "stylist";
+  createdAt: string;
+}
+
 export interface BagItem {
   productId: string;
   variantId: string;

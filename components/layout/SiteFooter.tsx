@@ -17,7 +17,7 @@ const COLUMNS: { title: string; links: { href: string; label: string }[] }[] = [
     title: "Atelier",
     links: [
       { href: "/atelier", label: "AI Atelier" },
-      { href: "/#stylist", label: "AI stylist" },
+      { href: "/stylist", label: "AI stylist" },
       { href: "/saved-looks", label: "Saved looks" },
       { href: "/search", label: "Search" },
     ],

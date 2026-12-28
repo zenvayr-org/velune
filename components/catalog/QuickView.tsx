@@ -1,6 +1,7 @@
 "use client";
 
-import { Heart, Minus, Plus, Star } from "lucide-react";
+import { ArrowRight, Heart, Minus, Plus, Star } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Modal } from "@/components/ui/Dialog";
 import { colourwayFilter } from "@/lib/assets";
@@ -11,8 +12,8 @@ import { useVeluneStore } from "@/store/useVeluneStore";
 
 /**
  * Quick view (Step 3): accessible modal with colour/size selection,
- * availability, quantity, add to bag and wishlist. The full product
- * details page arrives in Step 4.
+ * availability, quantity, add to bag and wishlist, linking to the
+ * full product details page (Step 4).
  */
 export default function QuickView() {
   const quickViewId = useVeluneStore((s) => s.quickViewId);
@@ -212,9 +213,14 @@ function QuickViewBody({
             />
           </button>
         </div>
-        <p className="mt-4 text-[12px] text-ink-muted">
-          Quick view preview — the full product page arrives in Step 4.
-        </p>
+        <Link
+          href={`/products/${product.slug}`}
+          onClick={() => useVeluneStore.getState().setQuickViewId(null)}
+          className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium underline-offset-4 transition hover:text-crimson hover:underline"
+        >
+          View full details
+          <ArrowRight className="size-4" strokeWidth={1.8} />
+        </Link>
       </div>
     </div>
   );

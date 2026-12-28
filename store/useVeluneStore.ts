@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
-import type { BagItem } from "@/lib/types";
+import type { BagItem, SavedOutfit } from "@/lib/types";
 
 export interface Toast {
   id: number;
@@ -12,6 +12,7 @@ interface VeluneState {
   bag: BagItem[];
   wishlist: string[];
   savedLooks: string[];
+  savedOutfits: SavedOutfit[];
   toasts: Toast[];
   bagOpen: boolean;
   setBagOpen: (open: boolean) => void;
@@ -22,6 +23,8 @@ interface VeluneState {
   setQuantity: (productId: string, variantId: string, quantity: number) => void;
   toggleWishlist: (productId: string) => void;
   toggleSavedLook: (lookId: string) => void;
+  saveOutfit: (outfit: Omit<SavedOutfit, "id" | "createdAt">) => void;
+  removeSavedOutfit: (id: string) => void;
   notify: (title: string, message?: string) => void;
   dismissToast: (id: number) => void;
 }
@@ -33,12 +36,14 @@ export interface PersistedVeluneState {
   bag: BagItem[];
   wishlist: string[];
   savedLooks: string[];
+  savedOutfits: SavedOutfit[];
 }
 
 export const persistedSlice = (state: VeluneState): PersistedVeluneState => ({
   bag: state.bag,
   wishlist: state.wishlist,
   savedLooks: state.savedLooks,
+  savedOutfits: state.savedOutfits,
 });
 
 /** Validate a rehydrated payload so stale/corrupt storage cannot break the UI. */
@@ -59,11 +64,23 @@ export function mergePersisted(
     : [];
   const strings = (value: unknown): string[] =>
     Array.isArray(value) ? value.filter((v): v is string => typeof v === "string") : [];
+  const savedOutfits = Array.isArray(data.savedOutfits)
+    ? data.savedOutfits.filter(
+        (o): o is SavedOutfit =>
+          Boolean(o) &&
+          typeof o.id === "string" &&
+          typeof o.title === "string" &&
+          Array.isArray(o.productIds) &&
+          o.productIds.every((id) => typeof id === "string") &&
+          Number.isFinite(o.total),
+      )
+    : [];
   return {
     ...current,
     bag,
     wishlist: strings(data.wishlist),
     savedLooks: strings(data.savedLooks),
+    savedOutfits,
   };
 }
 
@@ -90,6 +107,7 @@ export const useVeluneStore = create<VeluneState>()(
   bag: [],
   wishlist: [],
   savedLooks: [],
+  savedOutfits: [],
   toasts: [],
   bagOpen: false,
   setBagOpen: (open) => set({ bagOpen: open }),
@@ -145,6 +163,33 @@ export const useVeluneStore = create<VeluneState>()(
       savedLooks: state.savedLooks.includes(lookId)
         ? state.savedLooks.filter((id) => id !== lookId)
         : [...state.savedLooks, lookId],
+    })),
+
+  saveOutfit: (outfit) =>
+    set((state) => {
+      const key = [...outfit.productIds].sort().join(",");
+      if (
+        state.savedOutfits.some(
+          (o) => [...o.productIds].sort().join(",") === key,
+        )
+      ) {
+        return state;
+      }
+      return {
+        savedOutfits: [
+          {
+            ...outfit,
+            id: `outfit-${Date.now()}`,
+            createdAt: new Date().toISOString(),
+          },
+          ...state.savedOutfits,
+        ].slice(0, 24),
+      };
+    }),
+
+  removeSavedOutfit: (id) =>
+    set((state) => ({
+      savedOutfits: state.savedOutfits.filter((o) => o.id !== id),
     })),
 
   notify: (title, message) =>

@@ -15,6 +15,7 @@ const NAV = [
   { href: "/men", label: "Men" },
   { href: "/women", label: "Women" },
   { href: "/atelier", label: "AI Atelier" },
+  { href: "/stylist", label: "Stylist" },
   { href: "/saved-looks", label: "Saved Looks" },
 ];
 
@@ -94,7 +95,7 @@ export default function SiteHeader() {
             </Link>
           </div>
 
-          <nav aria-label="Primary" className="hidden items-center gap-7 lg:flex xl:gap-9">
+          <nav aria-label="Primary" className="hidden items-center gap-5 lg:flex xl:gap-8">
             {NAV.map((item) => {
               const active = pathname === item.href;
               return (
@@ -211,7 +212,7 @@ export default function SiteHeader() {
           {results.map((product) => (
             <Link
               key={product.id}
-              href="/collections"
+              href={`/products/${product.slug}`}
               onClick={() => setSearchOpen(false)}
               className="flex items-baseline justify-between gap-4 border-b hairline py-3 transition hover:text-crimson"
             >

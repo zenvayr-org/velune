@@ -258,9 +258,9 @@ function StylistIntro() {
             <span className="display-italic">It composes the look.</span>
           </h2>
           <p className="mt-4 max-w-lg text-[15px] leading-relaxed text-ink-soft">
-            A preview of the VÉLUNE stylist: choose a prompt and see a composed
-            outfit from the collection. The full conversational stylist
-            arrives in Step 6 — this demo uses preset styling, not live AI.
+            Choose a prompt to preview a composed outfit, then open the
+            full conversational stylist — a simulated demo that matches
+            your occasion, colours and budget against the collection.
           </p>
           <div className="mt-6 flex flex-wrap gap-2">
             {STYLIST_PROMPTS.map((item, index) => (
@@ -317,8 +317,14 @@ function StylistIntro() {
                 Add this look · {money(total)}
               </button>
               <Link
-                href="/atelier"
+                href="/stylist"
                 className="inline-flex h-11 items-center rounded-full border border-ink/25 px-6 text-sm font-medium transition hover:border-ink hover:bg-white/40"
+              >
+                Open the AI stylist
+              </Link>
+              <Link
+                href="/atelier"
+                className="inline-flex h-11 items-center rounded-full px-4 text-sm font-medium underline-offset-4 transition hover:text-crimson hover:underline"
               >
                 Try it in the Atelier
               </Link>
@@ -500,8 +506,8 @@ function ShopTheLook() {
             </button>
           </div>
           <p className="mt-4 text-[12px] text-ink-muted">
-            Colourways are preset previews in this frontend demo. Personal
-            virtual try-on arrives with the AI Atelier in Step 5.
+            Colourways are preset previews in this frontend demo. Open the
+            AI Atelier for the full Virtual Fitting Room.
           </p>
         </Reveal>
       </div>

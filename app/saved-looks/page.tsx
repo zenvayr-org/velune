@@ -9,8 +9,8 @@ export default function SavedLooksPage() {
       eyebrow="Saved looks"
       title="Your"
       italic="saved edits."
-      intro="Save a colourway here or from Shop the Look on the homepage. Saved looks live in this demo session for now."
-      stepNote="Persistent wishlist and saved outfits arrive in Step 8."
+      intro="Colourways from the AI Atelier and outfits composed by the AI stylist, saved on this device."
+      stepNote="Saved looks persist on this device. Recommendations and recently viewed arrive in Step 8."
     >
       <SavedLooksContent />
       <BackHomeCta />

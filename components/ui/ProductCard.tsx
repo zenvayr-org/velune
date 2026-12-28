@@ -1,6 +1,7 @@
 "use client";
 
 import { Eye, Heart, Plus } from "lucide-react";
+import Link from "next/link";
 import { RUNWAY_TORSO_DETAIL } from "@/lib/assets";
 import { productColors, productStock } from "@/lib/catalog";
 import { money } from "@/lib/format";
@@ -54,18 +55,17 @@ export default function ProductCard({ product }: { product: Product }) {
   return (
     <article className="group">
       <div className="glass-soft relative overflow-hidden rounded-[1.2rem] bg-[#e3cfdd]">
-        <button
-          type="button"
-          onClick={() => setQuickViewId(product.id)}
-          aria-label={`Quick view ${product.name}`}
+        <Link
+          href={`/products/${product.slug}`}
+          aria-label={`View ${product.name}`}
           className="relative block aspect-[3/4] w-full cursor-pointer overflow-hidden"
         >
           <CardImage image={image} className="group-hover:scale-[1.03] group-hover:opacity-0" />
           <CardImage
             image={alternate}
-            className="scale-[1.03] opacity-0 group-hover:scale-100 group-hover:opacity-100"
+            className="scale-[1.08] opacity-0 group-hover:scale-100 group-hover:opacity-100"
           />
-        </button>
+        </Link>
         {product.isNew && !soldOut && (
           <span className="eyebrow absolute top-3 left-3 rounded-full bg-white/80 px-3 py-1 text-[10px] backdrop-blur">
             New
@@ -112,13 +112,12 @@ export default function ProductCard({ product }: { product: Product }) {
       </div>
       <div className="flex items-start justify-between gap-3 px-1 pt-3">
         <h3 className="font-display line-clamp-2 min-h-[2.35em] text-[19px] leading-tight">
-          <button
-            type="button"
-            onClick={() => setQuickViewId(product.id)}
+          <Link
+            href={`/products/${product.slug}`}
             className="cursor-pointer text-left transition hover:text-crimson"
           >
             {product.name}
-          </button>
+          </Link>
         </h3>
         <p className="text-sm text-ink-soft">{money(product.price)}</p>
       </div>

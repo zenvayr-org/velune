@@ -5,7 +5,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import ProductCard from "@/components/ui/ProductCard";
 import { money } from "@/lib/format";
-import { lookTotal, mockLooks } from "@/lib/mock-data";
+import { lookTotal, mockLooks, productById } from "@/lib/mock-data";
 import type { Product } from "@/lib/types";
 import { useVeluneStore } from "@/store/useVeluneStore";
 
@@ -85,47 +85,120 @@ export function BackHomeCta({ label = "Back to the homepage" }: { label?: string
 export function SavedLooksContent() {
   const savedLooks = useVeluneStore((s) => s.savedLooks);
   const toggleSavedLook = useVeluneStore((s) => s.toggleSavedLook);
+  const savedOutfits = useVeluneStore((s) => s.savedOutfits);
+  const removeSavedOutfit = useVeluneStore((s) => s.removeSavedOutfit);
+  const addToBag = useVeluneStore((s) => s.addToBag);
+  const setBagOpen = useVeluneStore((s) => s.setBagOpen);
   const notify = useVeluneStore((s) => s.notify);
   return (
-    <div className="mt-12 grid gap-5 md:grid-cols-3">
-      {mockLooks.map((look) => {
-        const saved = savedLooks.includes(look.id);
-        return (
-          <article key={look.id} className="glass-panel rounded-[1.5rem] p-6">
-            <span
-              aria-hidden
-              className="block size-10 rounded-full border border-white/80"
-              style={{ background: look.swatch }}
-            />
-            <h2 className="font-display mt-4 text-[28px]">{look.name} look</h2>
-            <p className="display-italic mt-1 text-[17px] text-ink-soft">
-              “{look.prompt}”
-            </p>
-            <p className="mt-3 text-sm text-ink-muted">
-              Blazer, trousers &amp; mini tote · {money(lookTotal(look))}
-            </p>
-            <button
-              type="button"
-              aria-pressed={saved}
-              onClick={() => {
-                toggleSavedLook(look.id);
-                notify(
-                  saved ? "Removed from saved looks" : "Saved look",
-                  look.name,
-                );
-              }}
-              className={`mt-5 inline-flex h-11 cursor-pointer items-center rounded-full px-6 text-sm font-medium transition ${
-                saved
-                  ? "bg-crimson text-ivory"
-                  : "bg-ink text-ivory hover:bg-ink-soft"
-              }`}
-            >
-              {saved ? "Saved — tap to remove" : "Save this look"}
-            </button>
-          </article>
-        );
-      })}
-    </div>
+    <>
+      {savedOutfits.length > 0 && (
+        <>
+          <h2 className="display-title mt-12 text-[34px] sm:text-[42px]">
+            Saved <span className="display-italic">outfits</span>
+          </h2>
+          <div className="mt-6 grid gap-5 md:grid-cols-3">
+            {savedOutfits.map((outfit) => (
+              <article key={outfit.id} className="glass-panel rounded-[1.5rem] p-6">
+                <p className="eyebrow text-ink-muted">
+                  {outfit.source === "atelier" ? "AI Atelier" : "AI stylist"} · simulated demo
+                </p>
+                <h3 className="font-display mt-3 text-[26px]">{outfit.title}</h3>
+                <ul className="mt-3 space-y-1.5 text-sm text-ink-soft">
+                  {outfit.productIds.map((id) => {
+                    const product = productById(id);
+                    return product ? (
+                      <li key={id} className="flex items-baseline justify-between gap-3">
+                        <Link href={`/products/${product.slug}`} className="transition hover:text-crimson">
+                          {product.name}
+                        </Link>
+                        <span>{money(product.price)}</span>
+                      </li>
+                    ) : null;
+                  })}
+                </ul>
+                <p className="mt-3 text-sm font-medium">Total · {money(outfit.total)}</p>
+                <div className="mt-5 flex flex-wrap gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      outfit.productIds.forEach((id) => {
+                        const product = productById(id);
+                        const variant =
+                          product?.variants.find((v) => v.stock > 0) ??
+                          product?.variants[0];
+                        if (variant) addToBag(id, variant.id);
+                      });
+                      notify("Outfit added to bag", outfit.title);
+                      setBagOpen(true);
+                    }}
+                    className="inline-flex h-11 cursor-pointer items-center rounded-full bg-ink px-6 text-sm font-medium text-ivory transition hover:bg-crimson"
+                  >
+                    Add outfit to bag
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => removeSavedOutfit(outfit.id)}
+                    className="glass-soft inline-flex h-11 cursor-pointer items-center rounded-full px-5 text-sm font-medium transition hover:bg-white/70"
+                  >
+                    Remove
+                  </button>
+                </div>
+              </article>
+            ))}
+          </div>
+        </>
+      )}
+      <h2 className="display-title mt-14 text-[34px] sm:text-[42px]">
+        Atelier <span className="display-italic">colourways</span>
+      </h2>
+      <div className="mt-6 grid gap-5 md:grid-cols-3">
+        {mockLooks.map((look) => {
+          const saved = savedLooks.includes(look.id);
+          return (
+            <article key={look.id} className="glass-panel rounded-[1.5rem] p-6">
+              <span
+                aria-hidden
+                className="block size-10 rounded-full border border-white/80"
+                style={{ background: look.swatch }}
+              />
+              <h3 className="font-display mt-4 text-[28px]">{look.name} look</h3>
+              <p className="display-italic mt-1 text-[17px] text-ink-soft">
+                “{look.prompt}”
+              </p>
+              <p className="mt-3 text-sm text-ink-muted">
+                Blazer, trousers &amp; mini tote · {money(lookTotal(look))}
+              </p>
+              <div className="mt-5 flex flex-wrap gap-2.5">
+                <button
+                  type="button"
+                  aria-pressed={saved}
+                  onClick={() => {
+                    toggleSavedLook(look.id);
+                    notify(
+                      saved ? "Removed from saved looks" : "Saved look",
+                      look.name,
+                    );
+                  }}
+                  className={`inline-flex h-11 cursor-pointer items-center rounded-full px-6 text-sm font-medium transition ${
+                    saved
+                      ? "bg-crimson text-ivory"
+                      : "bg-ink text-ivory hover:bg-ink-soft"
+                  }`}
+                >
+                  {saved ? "Saved — tap to remove" : "Save this look"}
+                </button>
+                <Link
+                  href="/atelier"
+                  className="glass-soft inline-flex h-11 items-center rounded-full px-5 text-sm font-medium transition hover:bg-white/70"
+                >
+                  Open in Atelier
+                </Link>
+              </div>
+            </article>
+          );
+        })}
+      </div>
+    </>
   );
 }
-

@@ -4,13 +4,16 @@ Luxury fashion storefront with an AI styling atelier, built in 12 sequential
 frontend steps (see `PLAN-12-STEPS.md`). Visual identity comes from the
 supplied reference design in `design/velune/`.
 
-**Current status: Step 3 complete and polished — product collections and catalog.**
-Navigation and cinematic homepage (Step 2) plus catalog pages for
-collections, men, women, new arrivals, accessories, footwear and trending
-over a 36-product mock catalog with URL-synced filters, sorting, load more,
-quick view and quick add. Bag, wishlist and saved looks persist in
-localStorage. Product details (Step 4) and the full AI Atelier
-(Step 5) arrive in their own steps.
+**Current status: Batch 1 complete — Steps 4+5+6 (product details, AI
+Atelier, AI stylist).** Navigation and cinematic homepage (Step 2), catalog
+pages over a 36-product mock catalog (Step 3), product detail pages with
+gallery/zoom/reviews and simulated AI pairing (Step 4), the Virtual
+Fitting Room reproducing the reference design with preset colourways and
+local photo preview (Step 5, simulated — no real AI generation), and a
+rule-based AI stylist chat at `/stylist` plus a floating assistant
+(Step 6, simulated demo behind a typed service abstraction). Bag,
+wishlist, saved looks/outfits and stylist history persist in localStorage.
+Batch 2 (Steps 7+8+9) is next.
 
 ## Stack
 
@@ -38,6 +41,12 @@ Checks: `npm run typecheck`, `npm run lint`, `npm test`, `npm run build`.
 - `components/layout/` — site header (nav, search, bag drawer) and footer
 - `components/home/` — Step 2 homepage sections
 - `components/catalog/` — Step 3 catalog page (filters/grid) and quick view
+- `components/product/` — Step 4 product details (gallery, variants, reviews)
+- `components/atelier/` — Step 5 Virtual Fitting Room
+- `components/stylist/` — Step 6 stylist chat + floating assistant
+- `lib/recommendations.ts` — mock similar/complete-the-look/recommended logic
+- `lib/ai/stylist-service.ts` — stylist service abstraction (mock engine;
+  FastAPI/Gemini later)
 - `lib/catalog.ts` — filter/sort/facet logic synchronized with URL params
 - `components/preview/` — Step 1 design-system proof (kept, unlinked)
 - `lib/` — design tokens (TS mirror), domain types, mock data, formatting,

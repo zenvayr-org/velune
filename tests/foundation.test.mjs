@@ -173,3 +173,126 @@ test("footwear uses generated full-shoe imagery in honest colours", () => {
   }
   assert.ok(!mockProducts.some((p) => /overcoat/i.test(p.name) && p.gender === "men"));
 });
+
+import {
+  colourCompatibility,
+  completeTheLook,
+  mockReviews,
+  productBySlug,
+  recommendedForYou,
+  similarProducts,
+} from "../lib/recommendations.ts";
+import {
+  EMPTY_PREFERENCES,
+  MockStylistService,
+  composeOutfit,
+  parsePreferences,
+} from "../lib/ai/stylist-service.ts";
+
+test("product details: every slug resolves, unknown slug does not", () => {
+  assert.equal(mockProducts.length, 36);
+  for (const product of mockProducts) {
+    assert.equal(productBySlug(mockProducts, product.slug)?.id, product.id);
+  }
+  assert.equal(productBySlug(mockProducts, "does-not-exist"), undefined);
+});
+
+test("recommendations: similar, complete the look, recommended", () => {
+  const blazer = productBySlug(mockProducts, "sculpted-blazer");
+  const similar = similarProducts(blazer, mockProducts, 4);
+  assert.equal(similar.length, 4);
+  assert.ok(similar.every((p) => p.id !== blazer.id));
+
+  const complete = completeTheLook(blazer, mockProducts, 3, "Scarlet");
+  assert.ok(complete.length >= 2);
+  assert.ok(complete.every((p) => p.id !== blazer.id));
+  assert.ok(complete.every((p) => p.variants.some((v) => v.stock > 0)));
+
+  const recommended = recommendedForYou(mockProducts, 4, [blazer.id], ["Tailoring"]);
+  assert.equal(recommended.length, 4);
+  assert.ok(recommended.every((p) => p.id !== blazer.id));
+
+  assert.ok(colourCompatibility("Scarlet").includes("Scarlet"));
+  const reviews = mockReviews(blazer);
+  assert.equal(reviews.length, 3);
+  assert.ok(reviews.every((r) => r.rating >= 4 && r.rating <= 5));
+});
+
+test("stylist parses occasion, budget, colour, size and gender", () => {
+  const prefs = parsePreferences(
+    "A wedding outfit under $600 in plum, size M, for women",
+    EMPTY_PREFERENCES,
+  );
+  assert.equal(prefs.occasion, "evening");
+  assert.equal(prefs.budget, 600);
+  assert.deepEqual(prefs.colours, ["Plum"]);
+  assert.equal(prefs.size, "M");
+  assert.equal(prefs.gender, "women");
+
+  const men = parsePreferences("business look for men, midnight", EMPTY_PREFERENCES);
+  assert.equal(men.occasion, "business");
+  assert.equal(men.gender, "men");
+  assert.deepEqual(men.colours, ["Midnight"]);
+});
+
+test("stylist composes in-stock outfits within budget", async () => {
+  const outfit = composeOutfit(mockProducts, {
+    colours: ["Scarlet"],
+    occasion: "evening",
+    budget: 700,
+    gender: "women",
+  });
+  assert.ok(outfit.length >= 2);
+  assert.ok(outfit.reduce((sum, p) => sum + p.price, 0) <= 700);
+  assert.ok(outfit.every((p) => p.variants.some((v) => v.stock > 0)));
+  assert.ok(outfit.every((p) => p.gender === "women" || p.gender === "unisex"));
+
+  const service = new MockStylistService(mockProducts);
+  const reply = await service.reply(
+    "Evening look for men under $500",
+    [],
+    EMPTY_PREFERENCES,
+  );
+  assert.ok(reply.productIds.length >= 1);
+  assert.ok(reply.total <= 500, `total ${reply.total}`);
+  assert.equal(reply.preferences.gender, "men");
+  assert.ok(reply.text.length > 20);
+  assert.ok(reply.suggestions.length >= 2);
+});
+
+test("footwear hover alternate is the generated full-shoe image", () => {
+  for (const heel of mockProducts.filter((p) => p.category === "Footwear")) {
+    assert.equal(heel.images[1].src, heel.images[0].src, heel.name);
+    assert.ok(heel.images[1].src.includes("velune/footwear-"), heel.name);
+  }
+});
+
+test("saved outfits persist and dedupe", () => {
+  const store = useVeluneStore.getState();
+  const before = store.savedOutfits.length;
+  store.saveOutfit({
+    title: "Test outfit",
+    productIds: ["sculpted-blazer", "mini-tote"],
+    total: 360,
+    source: "stylist",
+  });
+  store.saveOutfit({
+    title: "Test outfit again",
+    productIds: ["mini-tote", "sculpted-blazer"],
+    total: 360,
+    source: "stylist",
+  });
+  assert.equal(useVeluneStore.getState().savedOutfits.length, before + 1);
+  const slice = persistedSlice(useVeluneStore.getState());
+  assert.equal(slice.savedOutfits.length, before + 1);
+  const restored = mergePersisted(
+    JSON.parse(JSON.stringify(slice)),
+    { ...useVeluneStore.getState(), savedOutfits: [] },
+  );
+  assert.equal(restored.savedOutfits.length, before + 1);
+  assert.deepEqual(
+    mergePersisted({ savedOutfits: [{ id: 3 }, null] }, useVeluneStore.getState())
+      .savedOutfits,
+    [],
+  );
+});

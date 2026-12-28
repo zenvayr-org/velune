@@ -1,13 +1,13 @@
 # VÉLUNE — Project Brief
 
-Status: Step 3 (product collections and catalog) complete 2026-12-28 — 36-product mock catalog, catalog pages with URL-synced filters/sorting/quick view, pushed to GitHub and deployed to Vercel. Step 3 polished after live visual check (persisted bag/wishlist, colour-aware quick view, tight shoe/bag crops, distinct collection cards). Step 4 (product details) next under standing approval.
+Status: Batch 1 (Steps 4+5+6) complete 2026-12-28 — product details for all 36 products, AI Atelier Virtual Fitting Room (reference design, simulated presets), AI stylist chatbot (/stylist + floating assistant, rule-based mock). Steps 1-3 polished earlier (36-product catalog, persisted bag/wishlist/saved looks). Batch 2 (Steps 7+8+9) next under standing approval; user directed 2-3 steps at a time, one push + deploy per batch.
 Repository: https://github.com/zenvayr-org/velune (main)
 Live URL: https://velune-ochre.vercel.app (Vercel project velune, production).
 Step 2 added the site header/footer, cinematic homepage with all ten
 sections, interactive Shop the Look ($520), bag drawer, search preview
 overlay, and honest placeholder/preview routes for later steps.
 Step 3 added the 36-product catalog with filters, sorting and quick view.
-Next: Step 4 (product details), under Muhammad Humayun's standing approval to proceed through all steps.
+Next: Batch 2 (Steps 7+8+9), under Muhammad Humayun's standing approval to proceed through all steps.
 Rule (2026-12-28): when each step completes, push to GitHub and deploy to
 Vercel for every step. Email zenvayr@gmail.com BEFORE any approval card.
 

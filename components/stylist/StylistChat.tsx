@@ -1,0 +1,365 @@
+"use client";
+
+import { Heart, Plus, Send, Sparkles, Trash2 } from "lucide-react";
+import Link from "next/link";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import {
+  EMPTY_PREFERENCES,
+  STYLIST_SUGGESTIONS,
+  createStylistService,
+  type StylistMessage,
+  type StylistPreferences,
+} from "@/lib/ai/stylist-service";
+import { money } from "@/lib/format";
+import { mockProducts, productById } from "@/lib/mock-data";
+import { useVeluneStore } from "@/store/useVeluneStore";
+
+const STORAGE_KEY = "velune-stylist-v1";
+const service = createStylistService(mockProducts);
+
+const WELCOME: StylistMessage = {
+  role: "stylist",
+  text: "Bonjour — I am your VÉLUNE stylist (simulated demo). Tell me the occasion, colours, size or budget, and I will compose a look from the collection.",
+};
+
+const PREFERENCE_CHIPS = [
+  "Wedding",
+  "Business meeting",
+  "Gallery opening",
+  "Evening",
+  "Under $500",
+  "Under $700",
+  "Scarlet",
+  "Midnight",
+  "Plum",
+  "Size M",
+  "For men",
+  "For women",
+];
+
+/**
+ * AI stylist chat (Step 6): rule-based mock engine behind the
+ * StylistService abstraction, typing indicator, suggested prompts,
+ * preference chips, locally persisted history, outfit recommendations
+ * with add-to-bag / save-outfit. Labelled simulated demo.
+ */
+export default function StylistChat({ compact = false }: { compact?: boolean }) {
+  const addToBag = useVeluneStore((s) => s.addToBag);
+  const setBagOpen = useVeluneStore((s) => s.setBagOpen);
+  const saveOutfit = useVeluneStore((s) => s.saveOutfit);
+  const notify = useVeluneStore((s) => s.notify);
+
+  const [messages, setMessages] = useState<StylistMessage[]>([WELCOME]);
+  const [preferences, setPreferences] =
+    useState<StylistPreferences>(EMPTY_PREFERENCES);
+  const [suggestions, setSuggestions] = useState<string[]>(STYLIST_SUGGESTIONS);
+  const [input, setInput] = useState("");
+  const [typing, setTyping] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    // Deferred so the first client render matches the server HTML.
+    const load = setTimeout(() => {
+    try {
+      const raw = window.localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const data = JSON.parse(raw) as {
+          messages?: StylistMessage[];
+          preferences?: StylistPreferences;
+        };
+        if (Array.isArray(data.messages) && data.messages.length) {
+          setMessages(data.messages.slice(-40));
+        }
+        if (data.preferences) {
+          setPreferences({ ...EMPTY_PREFERENCES, ...data.preferences });
+        }
+      }
+    } catch {
+      // Corrupt history is ignored; the welcome message stands.
+    }
+    setLoaded(true);
+    }, 0);
+    return () => clearTimeout(load);
+  }, []);
+
+  useEffect(() => {
+    if (!loaded) return;
+    try {
+      window.localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({ messages: messages.slice(-40), preferences }),
+      );
+    } catch {
+      // Storage full/blocked: chat still works for the session.
+    }
+  }, [messages, preferences, loaded]);
+
+  useEffect(() => {
+    scrollRef.current?.scrollTo({
+      top: scrollRef.current.scrollHeight,
+      behavior: "smooth",
+    });
+  }, [messages, typing]);
+
+  useEffect(
+    () => () => {
+      if (timer.current) clearTimeout(timer.current);
+    },
+    [],
+  );
+
+  const preferenceSummary = useMemo(() => {
+    const parts: string[] = [];
+    if (preferences.occasion) parts.push(preferences.occasion);
+    if (preferences.colours.length) parts.push(preferences.colours.join(", "));
+    if (preferences.budget) parts.push(`under $${preferences.budget}`);
+    if (preferences.size) parts.push(`size ${preferences.size}`);
+    if (preferences.gender) parts.push(preferences.gender);
+    return parts;
+  }, [preferences]);
+
+  const send = (raw: string) => {
+    const text = raw.trim();
+    if (!text || typing) return;
+    const history = [...messages, { role: "user" as const, text }];
+    setMessages(history);
+    setInput("");
+    setTyping(true);
+    timer.current = setTimeout(async () => {
+      const reply = await service.reply(text, history, preferences);
+      setPreferences(reply.preferences);
+      setSuggestions(reply.suggestions);
+      setMessages((current) => [
+        ...current,
+        {
+          role: "stylist",
+          text: reply.text,
+          productIds: reply.productIds,
+          total: reply.total,
+        },
+      ]);
+      setTyping(false);
+    }, 850);
+  };
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    send(input);
+  };
+
+  const variantFor = (productId: string) => {
+    const product = productById(productId);
+    if (!product) return undefined;
+    return (
+      product.variants.find(
+        (v) =>
+          v.stock > 0 &&
+          preferences.colours.includes(v.color) &&
+          (!preferences.size || v.size === preferences.size),
+      ) ??
+      product.variants.find(
+        (v) => v.stock > 0 && (!preferences.size || v.size === preferences.size),
+      ) ??
+      product.variants.find((v) => v.stock > 0) ??
+      product.variants[0]
+    );
+  };
+
+  const addOutfit = (productIds: string[], total?: number) => {
+    productIds.forEach((id) => {
+      const variant = variantFor(id);
+      if (variant) addToBag(id, variant.id);
+    });
+    notify("Outfit added to bag", total ? money(total) : undefined);
+    setBagOpen(true);
+  };
+
+  return (
+    <div className={`flex flex-col ${compact ? "h-full" : ""}`}>
+      <div className="flex flex-wrap items-center justify-between gap-2 px-1 pb-3">
+        <p className="eyebrow flex items-center gap-2 text-ink-muted">
+          <Sparkles className="size-4" strokeWidth={1.5} />
+          AI stylist · simulated demo
+        </p>
+        <button
+          type="button"
+          onClick={() => {
+            setMessages([WELCOME]);
+            setPreferences(EMPTY_PREFERENCES);
+            setSuggestions(STYLIST_SUGGESTIONS);
+          }}
+          className="inline-flex cursor-pointer items-center gap-1.5 text-[12px] text-ink-muted transition hover:text-crimson"
+        >
+          <Trash2 className="size-3.5" strokeWidth={1.6} /> Clear history
+        </button>
+      </div>
+      {preferenceSummary.length > 0 && (
+        <p className="px-1 pb-3 text-[12px] tracking-wide text-ink-muted" role="status">
+          Your preferences: {preferenceSummary.join(" · ")}
+        </p>
+      )}
+
+      <div
+        ref={scrollRef}
+        aria-live="polite"
+        aria-label="Stylist conversation"
+        className={`flex flex-col gap-4 overflow-y-auto pr-1 ${
+          compact ? "min-h-0 flex-1" : "max-h-[560px] min-h-[320px]"
+        }`}
+      >
+        {messages.map((message, i) => (
+          <div
+            key={i}
+            className={`max-w-[92%] ${message.role === "user" ? "self-end" : "self-start"}`}
+          >
+            <p
+              className={`rounded-[1.4rem] px-5 py-3.5 text-[15px] leading-relaxed ${
+                message.role === "user"
+                  ? "rounded-br-md bg-ink text-ivory"
+                  : "glass-soft rounded-bl-md text-ink-soft"
+              }`}
+            >
+              {message.text}
+            </p>
+            {message.productIds && message.productIds.length > 0 && (
+              <div className="glass-panel mt-3 rounded-[1.4rem] p-4">
+                <ul>
+                  {message.productIds.map((id) => {
+                    const product = productById(id);
+                    if (!product) return null;
+                    const image = product.images[0];
+                    const variant = variantFor(id);
+                    return (
+                      <li key={id} className="flex items-center gap-3.5 border-b hairline py-3 last:border-0">
+                        <Link
+                          href={`/products/${product.slug}`}
+                          aria-label={`View ${product.name}`}
+                          className="glass-soft aspect-[3/4] w-12 shrink-0 rounded-lg bg-cover bg-center"
+                          style={{
+                            backgroundImage: `url("${image.src}")`,
+                            backgroundSize: image.crop ? "1440% auto" : "cover",
+                            backgroundPosition: image.crop
+                              ? `79.2% ${image.crop.position.split(" ")[1] ?? "center"}`
+                              : "center",
+                            filter: image.filter,
+                          }}
+                        />
+                        <div className="min-w-0 flex-1">
+                          <Link href={`/products/${product.slug}`} className="font-display text-[17px] leading-tight transition hover:text-crimson">
+                            {product.name}
+                          </Link>
+                          <p className="text-[12px] text-ink-muted">
+                            {variant ? `${variant.color} · ${variant.size}` : product.category}
+                          </p>
+                        </div>
+                        <p className="text-sm">{money(product.price)}</p>
+                        <button
+                          type="button"
+                          aria-label={`Add ${product.name} to bag`}
+                          onClick={() => {
+                            if (variant) addToBag(id, variant.id);
+                            notify("Added to bag", product.name);
+                          }}
+                          className="grid size-8 shrink-0 cursor-pointer place-items-center rounded-full bg-ink text-ivory transition hover:bg-crimson"
+                        >
+                          <Plus className="size-4" strokeWidth={1.8} />
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+                <div className="mt-4 flex flex-wrap gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => addOutfit(message.productIds!, message.total)}
+                    className="inline-flex h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-full bg-ink px-5 text-sm font-medium whitespace-nowrap text-ivory transition hover:bg-crimson"
+                  >
+                    Add outfit to bag{message.total ? ` · ${money(message.total)}` : ""}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      saveOutfit({
+                        title: "Stylist outfit",
+                        productIds: message.productIds!,
+                        total: message.total ?? 0,
+                        source: "stylist",
+                      });
+                      notify("Outfit saved", "Find it under Saved Looks.");
+                    }}
+                    className="glass-soft inline-flex h-11 cursor-pointer items-center gap-2 rounded-full px-5 text-sm font-medium transition hover:bg-white/70"
+                  >
+                    <Heart className="size-4" strokeWidth={1.6} /> Save outfit
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        ))}
+        {typing && (
+          <p className="glass-soft flex items-center gap-2 self-start rounded-[1.4rem] rounded-bl-md px-5 py-3.5 text-sm text-ink-muted" role="status">
+            <span className="flex gap-1" aria-hidden>
+              <span className="size-1.5 animate-bounce rounded-full bg-crimson [animation-delay:0ms]" />
+              <span className="size-1.5 animate-bounce rounded-full bg-crimson [animation-delay:150ms]" />
+              <span className="size-1.5 animate-bounce rounded-full bg-crimson [animation-delay:300ms]" />
+            </span>
+            Stylist is composing…
+          </p>
+        )}
+      </div>
+
+      <div className="flex flex-wrap gap-2 pt-4" aria-label="Suggested prompts">
+        {suggestions.map((suggestion) => (
+          <button
+            key={suggestion}
+            type="button"
+            onClick={() => send(suggestion)}
+            className="glass-soft cursor-pointer rounded-full px-4 py-2 text-[13px] transition hover:bg-white/70"
+          >
+            {suggestion}
+          </button>
+        ))}
+      </div>
+      <div className="flex flex-wrap gap-2 pt-2.5" aria-label="Preference shortcuts">
+        {PREFERENCE_CHIPS.map((chip) => (
+          <button
+            key={chip}
+            type="button"
+            onClick={() => send(chip)}
+            className="cursor-pointer rounded-full border border-ink/20 px-3.5 py-1.5 text-[12px] tracking-wide transition hover:border-crimson hover:text-crimson"
+          >
+            {chip}
+          </button>
+        ))}
+      </div>
+
+      <form onSubmit={submit} className="glass-panel mt-4 flex items-center gap-2 rounded-full p-1.5">
+        <label className="sr-only" htmlFor={compact ? "stylist-input-floating" : "stylist-input"}>
+          Ask the stylist
+        </label>
+        <input
+          id={compact ? "stylist-input-floating" : "stylist-input"}
+          value={input}
+          maxLength={200}
+          onChange={(e) => setInput(e.target.value)}
+          placeholder="A wedding outfit under $600, plum, size M…"
+          className="h-11 w-full bg-transparent px-4 text-[15px] outline-none placeholder:text-ink-muted/70"
+        />
+        <button
+          type="submit"
+          aria-label="Send message"
+          disabled={!input.trim() || typing}
+          className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full bg-ink text-ivory transition hover:bg-crimson disabled:opacity-40"
+        >
+          <Send className="size-4.5" strokeWidth={1.7} />
+        </button>
+      </form>
+      <p className="px-1 pt-3 text-[12px] text-ink-muted">
+        Demo stylist: rule-based matching over the mock catalog, ready for
+        the FastAPI/Gemini service later. History stays on this device.
+      </p>
+    </div>
+  );
+}

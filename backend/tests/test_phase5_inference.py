@@ -103,3 +103,19 @@ def test_real_encoders_repeatable_finite_dimensions():
     cos = sum(a * b for a, b in zip(txt1.vector, txt2.vector))
     assert -1.0 <= cos < 0.99  # different descriptions must differ
     assert model_dir().name == "models"
+
+
+@pytest.mark.asyncio
+async def test_bounded_queue_busy_response(monkeypatch):
+    """Phase 8.2: admission is bounded; overflow gets InferenceBusyError
+    (mapped to 503 ai_busy) instead of queueing unboundedly."""
+    import threading as _t
+    from app.ai.inference import InferenceBusyError, InferenceEngine
+    monkeypatch.setenv("AI_MAX_QUEUE", "0")
+    engine = InferenceEngine()
+    assert engine._admission.acquire(blocking=False)  # occupy the only slot
+    try:
+        with pytest.raises(InferenceBusyError):
+            await engine.embed_text_async("burgundy blazer")
+    finally:
+        engine._admission.release()

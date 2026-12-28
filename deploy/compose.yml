@@ -1,0 +1,67 @@
+# VÉLUNE API on the shared EC2 host (Phase 8.2). Host Nginx terminates
+# HTTPS and proxies to 127.0.0.1:8100 only. No DB/inference ports published.
+# Usage (on host, in the velune deploy dir):
+#   VELUNE_IMAGE=velune-api:<immutable-tag-or-digest> \
+#   docker compose -p velune -f deploy/compose.yml --env-file deploy/.env up -d
+name: velune
+services:
+  velune-api:
+    image: ${VELUNE_IMAGE:?set VELUNE_IMAGE to an immutable tag or digest}
+    container_name: velune-api
+    restart: unless-stopped
+    env_file: [.env]
+    environment:
+      APP_ENV: production
+      AI_MODEL_DIR: /var/lib/velune/models
+      AI_INFERENCE_THREADS: "2"
+      AI_MAX_QUEUE: "8"
+      LOG_FORMAT: json
+      PAYMENT_MODE: simulated
+      SHIPPING_MODE: simulated
+    ports:
+      - "127.0.0.1:8100:8100"
+    volumes:
+      - velune-models:/var/lib/velune/models
+    mem_limit: 1536m
+    cpus: 1.75
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8100/health', timeout=4)"]
+      interval: 30s
+      timeout: 5s
+      start_period: 40s
+      retries: 3
+    logging:
+      driver: json-file
+      options: {max-size: "10m", max-file: "3"}
+    networks: [velune-net]
+  # One-off / scheduled jobs reuse the same image; never run on app start.
+  velune-jobs:
+    image: ${VELUNE_IMAGE:?set VELUNE_IMAGE}
+    profiles: [jobs]
+    env_file: [.env]
+    environment:
+      APP_ENV: production
+      AI_MODEL_DIR: /var/lib/velune/models
+    volumes:
+      - velune-models:/var/lib/velune/models
+    mem_limit: 1024m
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    logging:
+      driver: json-file
+      options: {max-size: "10m", max-file: "3"}
+    networks: [velune-net]
+    entrypoint: ["sh", "-c"]
+    command: ["echo 'use deploy/scripts/jobs.sh <migrate|models|index|expiry|outbox>' && exit 2"]
+volumes:
+  velune-models:
+    name: velune-models
+networks:
+  velune-net:
+    name: velune-net

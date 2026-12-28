@@ -19,7 +19,8 @@ from app.ai import recommend as ai_recommend
 from app.ai import stylist as ai_stylist
 from app.ai import search as ai_search
 from app.ai.colors import extract_colors
-from app.ai.inference import EmbeddingError, ModelUnavailableError, get_engine
+from app.ai.inference import (EmbeddingError, InferenceBusyError,
+                              ModelUnavailableError, get_engine)
 from app.config import get_settings
 from app.deps import (Principal, get_optional_principal, get_session,
                       require_admin, settings_for)
@@ -53,6 +54,9 @@ async def visual_search(
     del data
     try:
         embedded = await get_engine().embed_image_async(clean)
+    except InferenceBusyError:
+        raise ApiError(503, "ai_busy", "Visual search is busy right now. "
+                       "Shopping still works; please retry shortly.")
     except ModelUnavailableError:
         raise _model_unavailable("Visual search")
     except EmbeddingError:
@@ -75,6 +79,9 @@ async def semantic_search(payload: s.SemanticSearchIn,
     """MiniLM text-embedding search over pgvector."""
     try:
         embedded = await get_engine().embed_text_async(payload.query.strip())
+    except InferenceBusyError:
+        raise ApiError(503, "ai_busy", "Semantic search is busy right now. "
+                       "Shopping still works; please retry shortly.")
     except ModelUnavailableError:
         raise _model_unavailable("Semantic search")
     except EmbeddingError:

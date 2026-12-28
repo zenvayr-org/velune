@@ -28,3 +28,8 @@ backend/models/
 
 # Phase 6.2 local media adapter uploads (dev only)
 backend/.local-media/
+
+# Phase 8 deployment host state/secrets (never commit)
+deploy/.env
+deploy/.env.migrate
+deploy/.state/

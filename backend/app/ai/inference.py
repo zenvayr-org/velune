@@ -36,6 +36,10 @@ class ModelUnavailableError(RuntimeError):
     """Model files missing/invalid; callers must surface this, not fake data."""
 
 
+class InferenceBusyError(RuntimeError):
+    """Bounded inference queue full; caller returns a busy response."""
+
+
 class EmbeddingError(ValueError):
     """Encoder produced a zero / non-finite / mismatched vector."""
 
@@ -154,6 +158,14 @@ class InferenceEngine:
         self._load_lock = threading.Lock()
         self._executor = ThreadPoolExecutor(
             max_workers=1, thread_name_prefix="velune-ai")
+        # Bounded admission (Phase 8.2): 1 running + AI_MAX_QUEUE waiting
+        # (default 8); beyond that callers get InferenceBusyError instead
+        # of an unbounded queue on the 2-vCPU host.
+        try:
+            queue = max(0, int(os.environ.get("AI_MAX_QUEUE", "8")))
+        except ValueError:
+            queue = 8
+        self._admission = threading.BoundedSemaphore(1 + queue)
 
     # -- status ---------------------------------------------------------------
     def _spec(self, kind: Kind) -> dict:
@@ -315,13 +327,22 @@ class InferenceEngine:
         return feeds, mask
 
     # -- async wrappers (CPU off the event loop, serialized) ----------------------
+    async def _run_bounded(self, fn, arg):
+        if not self._admission.acquire(blocking=False):
+            raise InferenceBusyError(
+                "AI search is busy right now. Shopping, cart and "
+                "checkout still work; please retry shortly.")
+        try:
+            loop = asyncio.get_running_loop()
+            return await loop.run_in_executor(self._executor, fn, arg)
+        finally:
+            self._admission.release()
+
     async def embed_image_async(self, data: bytes) -> EmbeddingResult:
-        loop = asyncio.get_running_loop()
-        return await loop.run_in_executor(self._executor, self.embed_image, data)
+        return await self._run_bounded(self.embed_image, data)
 
     async def embed_text_async(self, text: str) -> EmbeddingResult:
-        loop = asyncio.get_running_loop()
-        return await loop.run_in_executor(self._executor, self.embed_text, text)
+        return await self._run_bounded(self.embed_text, text)
 
 
 _engine: InferenceEngine | None = None

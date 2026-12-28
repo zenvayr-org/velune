@@ -1,0 +1,14 @@
+.venv/
+models/
+tests/
+eval/
+__pycache__/
+*.pyc
+.pytest_cache/
+.env
+.env.*
+!.env.example
+.mail-capture.jsonl
+.local-media/
+docker-compose.yml
+Dockerfile

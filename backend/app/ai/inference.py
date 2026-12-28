@@ -135,6 +135,7 @@ def preprocess_image(data: bytes):
 
     try:
         with Image.open(io.BytesIO(data)) as img:
+            img.draft("RGB", (256, 256))  # JPEG scaled decode (1-GiB host)
             rgb = img.convert("RGB").resize((256, 256), Image.BILINEAR)
             arr = np.asarray(rgb, dtype=np.float32)
     except Exception as exc:  # undecodable input is a caller error

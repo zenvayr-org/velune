@@ -1,0 +1,22 @@
+# 1-GiB alternative to Docker: saves ~80 MiB Docker daemon (est.).
+# Install: venv at /opt/velune/backend/.venv, env file chmod 600, then
+# systemctl enable --now velune-api. Host Nginx proxies 127.0.0.1:8100.
+[Unit]
+Description=VÉLUNE FastAPI (1 worker, lazy AI models)
+After=network-online.target
+[Service]
+User=velune
+WorkingDirectory=/opt/velune/backend
+EnvironmentFile=/opt/velune/deploy/.env
+Environment=APP_ENV=production AI_INFERENCE_THREADS=2 AI_MAX_QUEUE=4
+Environment=AI_IDLE_UNLOAD_SECONDS=300 AI_VISUAL_MAX_PIXELS=4000000
+Environment=MALLOC_ARENA_MAX=2 LOG_FORMAT=json
+ExecStart=/opt/velune/backend/.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8100 --workers 1
+Restart=unless-stopped
+MemoryMax=700M
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/velune
+[Install]
+WantedBy=multi-user.target

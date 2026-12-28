@@ -148,3 +148,52 @@ paid plan, an eligible free type (t3.micro 1 GiB would be marginal:
 ~0.70 GiB aggregate leaves little headroom, untested), or another host.
 Regressions: backend **121/121** fresh DB, frontend **37/37**,
 typecheck/lint/build ✅.
+
+## 1-GiB t3.micro feasibility test (2026-12-29) — before any launch
+
+Owner keeps AWS Free Plan (no upgrade, no launch yet). t3.micro =
+2 vCPU / 1 GiB, the Free-Plan-eligible class. Same honest method as the
+2-GiB test (`scripts/measure_1gb.py`: 2 CPUs pinned, 1 worker, RSS
+sampled 50 ms, no Docker/cgroup cap available; local PG excluded,
+prod DB = remote Neon, Next.js on Vercel). Settings: idle unload 300 s,
+AI queue 4, `AI_VISUAL_MAX_PIXELS=4000000`, ORT arena off,
+`MALLOC_ARENA_MAX=2`.
+
+### Key finding: image-decode spike
+With the old 16 MP cap, one valid 4000×4000 visual-search upload spiked
+API RSS to **515 MiB** (aggregate ≈865 MiB/1024 — only ~159 MiB spare).
+Fixes applied: `AI_VISUAL_MAX_PIXELS` env cap (deploy: 4 MP; browser
+already resizes ≤1024px so shoppers lose nothing), JPEG draft scaled
+decode in validation + preprocessing. Re-measured with a 4 MP upload:
+spike peak **366 MiB**.
+
+### Measured (2 CPUs pinned, shared VM — not EC2)
+| Stage | RSS after | Result |
+|---|---:|---|
+| Cold / catalog | 109 / 113 MiB | 200s, no models loaded |
+| Semantic / visual first load | 193 / 333 MiB | 200 |
+| Stylist / recommendations / COD checkout | 333–334 MiB | 200/200/201 total 25800 |
+| 4 MP visual spike | 336 MiB (peak 366) | 200, 472 ms |
+| Browse ×10 during 5 visual | 347 MiB | all 200; browse p50 948 ms |
+| 40 repeated AI | 347 MiB | 0 errors, no growth |
+| **Peak API RSS** | **366 MiB** | alive, stable |
+
+### 1-GiB budget (measured vs estimated)
+API peak 366 (measured) + Ubuntu ~250 (est.) + Docker ~80 (est.) +
+Nginx ~20 (est.) ≈ **716 MiB / 1024**, ~308 MiB headroom. Without
+Docker (systemd+venv, `deploy/systemd/velune-api.service.example`,
+MemoryMax=700M) ≈636 MiB, ~388 MiB headroom — **preferred on 1 GiB**.
+Compose retuned: api `mem_limit 700m`, jobs `512m`, logs 5m×2.
+
+### Verdict: MARGINAL-RELIABLE for VÉLUNE alone, strict conditions
+Works if ALL hold: 2 GiB swapfile (mandatory OOM insurance, on the
+20 GB gp3), 1 worker, queue ≤4, idle unload 300 s, 4 MP visual cap,
+700m container/systemd limit, jobs (migrate/index) run with API stopped
+or off-peak, log rotation, **no other project co-hosted** (chatbot
+impossible on 1 GiB), OS updates scheduled off-peak (apt spikes).
+Risks: OOM kill during concurrent large uploads + OS activity (swap
+turns crash into slowness), CPU-credit throttling under sustained AI
+(browse p50 ~0.95 s during 5 visual already), zero growth room.
+Regressions: backend **121/121** fresh DB, frontend **37/37**,
+typecheck/lint ✅. No instance launched; Free-Plan eligibility of the
+exact t3.micro in ap-south-1 still to confirm in console at launch.

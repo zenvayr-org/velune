@@ -9,6 +9,7 @@ processed in memory only and never sent to Gemini or persisted.
 from __future__ import annotations
 
 import io
+import os
 import uuid
 
 from sqlalchemy import exists, func, select
@@ -20,7 +21,18 @@ from app import services as svc
 from app.errors import ApiError
 
 MAX_IMAGE_BYTES = 5 * 1024 * 1024          # 5 MiB at the FastAPI layer
-MAX_IMAGE_PIXELS = 16_000_000               # 16 MP decoded
+MAX_IMAGE_PIXELS = 16_000_000               # 16 MP decoded (default)
+
+
+def _max_pixels() -> int:
+    # 1-GiB host: deploy sets AI_VISUAL_MAX_PIXELS=4000000; a 16 MP decode
+    # spiked API RSS to 515 MiB (measured 2026-12-29). Browser already
+    # resizes to <=1024px, so 4 MP loses nothing for real shoppers.
+    try:
+        return max(1_000_000, int(os.environ.get(
+            "AI_VISUAL_MAX_PIXELS", MAX_IMAGE_PIXELS)))
+    except ValueError:
+        return MAX_IMAGE_PIXELS
 ALLOWED_FORMATS = {"JPEG", "PNG", "WEBP"}
 
 
@@ -42,10 +54,11 @@ def validate_and_reencode(data: bytes) -> bytes:
                 raise ApiError(422, "invalid_image",
                                "Only JPEG, PNG or WebP images are supported.")
             width, height = img.size
-            if width * height > MAX_IMAGE_PIXELS:
+            if width * height > _max_pixels():
                 raise ApiError(413, "image_too_large",
-                               "Image exceeds the 16 megapixel limit. "
-                               "Resize it and try again.")
+                               f"Image exceeds the {_max_pixels() // 1_000_000} "
+                               "megapixel limit. Resize it and try again.")
+            img.draft("RGB", (1024, 1024))  # JPEG: decode scaled, less RAM
             img.load()
             rgb = ImageOps.exif_transpose(img).convert("RGB")
     except ApiError:

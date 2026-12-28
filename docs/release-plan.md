@@ -105,3 +105,12 @@ t3.micro-class selectable). 2-GiB feasibility measured locally
 peak API RSS **346 MiB**, aggregate EC2 estimate ~0.70 GiB — **reliable
 for VÉLUNE alone** with 1 worker/bounded queue/idle unload/swapfile.
 See `docs/deployment-status.md`. No instance launched.
+
+## Update 2026-12-29 — 1-GiB t3.micro test
+Free-Plan-eligible class tested (`scripts/measure_1gb.py`): peak API
+RSS **366 MiB** after fixing a 16 MP decode spike (515 MiB) with a 4 MP
+visual cap + JPEG draft decode. Aggregate ≈716 MiB/1024 with Docker,
+≈636 MiB with systemd+venv (preferred). Verdict **marginal-reliable for
+VÉLUNE alone** under strict conditions (2 GiB swap, 1 worker, queue 4,
+idle unload 300 s, jobs off-peak, no co-hosted projects). See
+`docs/deployment-status.md`. No instance launched, plan not upgraded.

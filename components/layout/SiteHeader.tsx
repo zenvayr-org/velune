@@ -8,7 +8,6 @@ import { Drawer, Modal } from "@/components/ui/Dialog";
 import { colourwayFilter } from "@/lib/assets";
 import { money } from "@/lib/format";
 import { parseSearchQuery, searchProducts, SUGGESTED_SEARCHES } from "@/lib/ai/search-service";
-import { mockProducts, productById } from "@/lib/mock-data";
 import { useCatalog } from "@/lib/useCatalog";
 import { bagCount, useVeluneStore } from "@/store/useVeluneStore";
 
@@ -35,10 +34,7 @@ export default function SiteHeader() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState("");
   const count = bagCount(bag);
-  const subtotal = bag.reduce((sum, item) => {
-    const product = productById(item.productId);
-    return sum + (product?.price ?? 0) * item.quantity;
-  }, 0);
+  const serverCart = useVeluneStore((s) => s.serverCart);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
@@ -54,11 +50,18 @@ export default function SiteHeader() {
   const wishlistCount = wishlist.filter((id) => catalog.some((p) => p.id === id)).length;
   const user = useVeluneStore((s) => s.user);
   const searchHistory = useVeluneStore((s) => s.searchHistory);
+  const subtotal = serverCart
+    ? serverCart.subtotalMinor / 100
+    : bag.reduce((sum, item) => {
+        const product = catalog.find((p) => p.id === item.productId);
+        const variant = product?.variants.find((v) => v.id === item.variantId);
+        return sum + (variant?.price ?? product?.price ?? 0) * item.quantity;
+      }, 0);
   const results = useMemo(() => {
     const q = query.trim();
-    if (!q) return mockProducts.slice(0, 4).map((product) => ({ product, reasons: [] as string[] }));
-    return searchProducts(mockProducts, parseSearchQuery(q)).slice(0, 6);
-  }, [query]);
+    if (!q) return catalog.slice(0, 4).map((product) => ({ product, reasons: [] as string[] }));
+    return searchProducts(catalog, parseSearchQuery(q)).slice(0, 6);
+  }, [query, catalog]);
 
   const iconButton =
     "relative grid size-10 cursor-pointer place-items-center rounded-full transition hover:bg-white/60";
@@ -282,7 +285,7 @@ export default function SiteHeader() {
           <>
             <ul className="flex flex-col">
               {bag.map((item) => {
-                const product = productById(item.productId);
+                const product = catalog.find((p) => p.id === item.productId);
                 if (!product) return null;
                 const variant = product.variants.find(
                   (v) => v.id === item.variantId,
@@ -297,13 +300,13 @@ export default function SiteHeader() {
                       role="img"
                       aria-label={`${variant?.color ?? ""} ${product.name}`.trim()}
                       className="glass-soft aspect-[156/148] w-20 shrink-0 rounded-xl bg-cover bg-center"
-                      style={{
+                      style={image ? {
                         backgroundImage: `url("${image.src}")`,
                         backgroundSize: image.crop?.size ?? "cover",
                         backgroundPosition: image.crop?.position ?? "center",
                         filter:
                           image.exactColour ? undefined : (colourwayFilter(variant?.color) ?? image.filter),
-                      }}
+                      } : undefined}
                     />
                     <div className="min-w-0 flex-1">
                       <div className="flex items-baseline justify-between gap-3">
@@ -311,7 +314,7 @@ export default function SiteHeader() {
                           {product.name}
                         </p>
                         <p className="text-sm">
-                          {money(product.price * item.quantity)}
+                          {money((variant?.price ?? product.price) * item.quantity)}
                         </p>
                       </div>
                       <p className="mt-0.5 text-[12px] tracking-wide text-ink-muted">
@@ -393,7 +396,9 @@ export default function SiteHeader() {
               View bag &amp; discount codes
             </Link>
             <p className="mt-3 text-center text-[12px] text-ink-muted">
-              Demo bag — no real order or payment in the frontend phase.
+              {serverCart
+                ? "Server bag — prices and stock verified by the store API. Payment is simulated."
+                : "Demo bag — no real order or payment in the frontend phase."}
             </p>
           </>
         )}

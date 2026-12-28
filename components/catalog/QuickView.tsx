@@ -7,6 +7,8 @@ import { Modal } from "@/components/ui/Dialog";
 import { colourwayFilter } from "@/lib/assets";
 import { colourwayName, colourwayText, productColors, productStock, sortBySize } from "@/lib/catalog";
 import { money } from "@/lib/format";
+import { STORE_API_ENABLED, storeApi } from "@/lib/api/store-client";
+import type { Product } from "@/lib/types";
 import { useCatalog } from "@/lib/useCatalog";
 import { useVeluneStore } from "@/store/useVeluneStore";
 
@@ -68,7 +70,18 @@ function QuickViewBody({
   onAdd: (variantId: string, quantity: number, label: string) => void;
 }) {
   const catalog = useCatalog();
-  const product = catalog.find((p) => p.id === productId)!;
+  const catalogProduct = catalog.find((p) => p.id === productId)!;
+  // API mode: refresh price/stock by slug when quick view opens.
+  const [fresh, setFresh] = useState<Product | null>(null);
+  useEffect(() => {
+    if (!STORE_API_ENABLED) return;
+    const controller = new AbortController();
+    storeApi.getProduct(productId, controller.signal)
+      .then(setFresh)
+      .catch(() => undefined);
+    return () => controller.abort();
+  }, [productId]);
+  const product = fresh ?? catalogProduct;
   const colors = productColors(product);
   const [color, setColor] = useState(colors[0]?.color ?? "");
   const displayName = colourwayName(product.name, color, colors.map((c) => c.color));
@@ -90,7 +103,7 @@ function QuickViewBody({
         role="img"
         aria-label={`${displayName} in ${color}`}
         className="relative aspect-[3/4] overflow-hidden rounded-[1.2rem] bg-cover bg-center"
-        style={{
+        style={image ? {
           backgroundImage: `url("${image.src}")`,
           backgroundSize: image.crop ? "1440% auto" : "cover",
           backgroundPosition: image.crop
@@ -99,7 +112,7 @@ function QuickViewBody({
           filter: image.exactColour
             ? undefined
             : (colourwayFilter(color) ?? image.filter),
-        }}
+        } : undefined}
       />
       <div>
         <p className="eyebrow text-ink-muted">
@@ -109,7 +122,7 @@ function QuickViewBody({
           <Star className="size-4 fill-gold text-gold" strokeWidth={1.5} />
           {product.rating.toFixed(1)} · {product.reviewCount} reviews
         </p>
-        <p className="font-display mt-3 text-[30px] leading-none">{money(product.price)}</p>
+        <p className="font-display mt-3 text-[30px] leading-none">{money(variant?.price ?? product.price)}</p>
         <p className="mt-3 text-sm leading-relaxed text-ink-soft">{colourwayText(product.description, color, colors.map((c) => c.color))}</p>
         <p className="mt-2 text-[13px] text-ink-muted">
           {product.fabric} · {product.occasion.join(" · ")}
@@ -165,7 +178,7 @@ function QuickViewBody({
             : variant && variant.stock > 0
               ? variant.stock <= 5
                 ? `Only ${variant.stock} left in ${color} · ${size}.`
-                : `In stock — ${color} · ${size} ready to ship (demo).`
+                : `In stock — ${color} · ${size} ready to ship.`
               : "This size is sold out in the selected colour."}
         </p>
 
@@ -185,7 +198,7 @@ function QuickViewBody({
             <button
               type="button"
               aria-label="Increase quantity"
-              onClick={() => setQuantity((q) => Math.min(9, q + 1))}
+              onClick={() => setQuantity((q) => Math.min(variant?.stock ?? 9, q + 1))}
               className="grid size-9 cursor-pointer place-items-center rounded-full transition hover:bg-white"
             >
               <Plus className="size-4" strokeWidth={1.6} />
@@ -200,7 +213,7 @@ function QuickViewBody({
             }
             className="h-11 flex-1 cursor-pointer rounded-full bg-ink px-6 text-sm font-medium text-ivory transition hover:bg-crimson disabled:cursor-not-allowed disabled:opacity-50"
           >
-            Add to bag · {money(product.price * quantity)}
+            Add to bag · {money((variant?.price ?? product.price) * quantity)}
           </button>
           <button
             type="button"

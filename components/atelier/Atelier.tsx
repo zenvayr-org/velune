@@ -134,6 +134,9 @@ export default function Atelier() {
       saveOutfit({
         title: `${look.name} Atelier look`,
         productIds: look.productIds,
+        variantIds: look.productIds
+          .map((id) => variantFor(id)?.id)
+          .filter((id): id is string => Boolean(id)),
         total,
         source: "atelier",
       });

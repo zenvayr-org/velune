@@ -1,11 +1,23 @@
-import type { Product, ProductImage } from "../types";
+import type { Product } from "../types";
+import {
+  ContractError, catalogQueryString, parseApiCart, parseApiCollection,
+  parseApiPage, parseApiProduct, parseApiReview, toProduct,
+  type CatalogQuery,
+  type ApiCart, type ApiCollection, type ApiPage, type ApiProduct,
+  type ApiReview,
+} from "./contracts";
+
+export { catalogQueryString, toProduct };
+export type { CatalogQuery };
+export type { ApiCart, ApiCollection, ApiPage, ApiProduct, ApiReview };
 
 /**
- * Typed client for the Phase 3 FastAPI store API, via the same-origin
- * allowlisted Next.js proxy (/api/store/* -> FastAPI /api/v1/*).
- * Enabled only when NEXT_PUBLIC_STORE_API_ENABLED=1 (local development);
- * the deployed demo keeps the mock catalog and never calls a backend.
- * When enabled, failures surface as errors — never silent fake fallback.
+ * Typed client for the FastAPI store API, via the same-origin allowlisted
+ * Next.js proxy (/api/store/* -> FastAPI /api/v1/*). Enabled only when
+ * NEXT_PUBLIC_STORE_API_ENABLED=1 (local development); the deployed demo
+ * keeps the labelled mock catalog and never calls a backend. When enabled,
+ * failures surface as errors — never silent fake fallback (Phase 7.1).
+ * Catalog/cart payloads are runtime-validated in ./contracts.
  */
 export const STORE_API_ENABLED =
   process.env.NEXT_PUBLIC_STORE_API_ENABLED === "1";
@@ -15,103 +27,181 @@ export class StoreApiError extends Error {
     public status: number,
     public code: string,
     message: string,
+    public requestId: string | null = null,
+    public retryAfterSeconds: number | null = null,
+    public details: Record<string, unknown> = {},
   ) {
     super(message);
   }
 }
 
-interface ApiVariant {
-  sku: string; size: string; color: string; color_hex: string | null;
-  price_minor: number; stock_available: number; is_active: boolean;
-}
-interface ApiImage {
-  src: string; alt: string; position: number;
-  presentation: (Partial<ProductImage> & Record<string, unknown>) | null;
-}
-export interface ApiProduct {
-  slug: string; name: string; description: string;
-  category: { slug: string; name: string };
-  collections: { slug: string; name: string }[];
-  gender: Product["gender"]; fabric: string | null; occasion: string[];
-  price_minor: number; compare_at_price_minor: number | null; currency: string;
-  is_new: boolean; is_trending: boolean; rating_avg: number; review_count: number;
-  images: ApiImage[]; variants: ApiVariant[]; created_at: string;
-}
-export interface ApiPage<T> { items: T[]; total: number; page: number; page_size: number }
-export interface ApiCart {
-  id: string; guest_token?: string; status: string; currency: string;
-  items: { sku: string; quantity: number; unit_price_minor: number;
-           line_total_minor: number }[];
-  totals: { subtotal_minor: number; discount_minor: number;
-            shipping_minor: number; total_minor: number; coupon_code: string | null };
+function errorFrom(res: Response, body: unknown): StoreApiError {
+  const err = (body as { error?: Record<string, unknown> } | null)?.error;
+  const retry = res.headers.get("retry-after");
+  return new StoreApiError(
+    res.status,
+    typeof err?.code === "string" ? err.code : "store_api_error",
+    typeof err?.message === "string"
+      ? err.message : `Store API request failed (${res.status}).`,
+    typeof err?.request_id === "string" ? err.request_id
+      : res.headers.get("x-request-id"),
+    retry && Number.isFinite(Number(retry)) ? Number(retry) : null,
+    (err?.details as Record<string, unknown>) ?? {},
+  );
 }
 
-async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const res = await fetch(`/api/store/${path}`, {
-    ...init,
-    headers: { "content-type": "application/json", ...(init.headers ?? {}) },
+const sleep = (ms: number, signal?: AbortSignal | null) =>
+  new Promise<void>((resolve, reject) => {
+    const t = setTimeout(resolve, ms);
+    signal?.addEventListener("abort", () => {
+      clearTimeout(t);
+      reject(new DOMException("Aborted", "AbortError"));
+    }, { once: true });
   });
-  const body = await res.json().catch(() => null);
-  if (!res.ok) {
-    const err = body?.error;
-    throw new StoreApiError(res.status, err?.code ?? "store_api_error",
-      err?.message ?? `Store API request failed (${res.status}).`);
+
+/**
+ * One bounded retry for safe reads only (GET) on transient 429/502/503 or
+ * network failure, honouring Retry-After (capped). Mutations never retry:
+ * a repeated POST could double-add to a cart.
+ */
+async function request<T>(
+  path: string,
+  init: RequestInit = {},
+  parse?: (body: unknown) => T,
+): Promise<T> {
+  const method = (init.method ?? "GET").toUpperCase();
+  const safeRead = method === "GET";
+  let lastError: unknown = null;
+  for (let attempt = 0; attempt < (safeRead ? 2 : 1); attempt++) {
+    try {
+      const res = await fetch(`/api/store/${path}`, {
+        ...init,
+        cache: "no-store",
+        headers: { "content-type": "application/json", ...(init.headers ?? {}) },
+      });
+      const body = res.status === 204
+        ? null : await res.json().catch(() => null);
+      if (!res.ok) {
+        const err = errorFrom(res, body);
+        if (safeRead && attempt === 0
+            && [429, 502, 503].includes(res.status)) {
+          lastError = err;
+          await sleep(Math.min(2000,
+            Math.max(250, (err.retryAfterSeconds ?? 0.5) * 1000)), init.signal);
+          continue;
+        }
+        throw err;
+      }
+      try {
+        return parse ? parse(body) : (body as T);
+      } catch (e) {
+        if (e instanceof ContractError) {
+          throw new StoreApiError(502, e.code, e.message,
+            res.headers.get("x-request-id"));
+        }
+        throw e;
+      }
+    } catch (e) {
+      if (e instanceof StoreApiError) throw e;
+      if ((e as Error)?.name === "AbortError") throw e;
+      lastError = e;
+      if (safeRead && attempt === 0) {
+        await sleep(400, init.signal);
+        continue;
+      }
+      throw new StoreApiError(0, "network_error",
+        "Could not reach the store API. Check the development backend is running, then retry.");
+    }
   }
-  return body as T;
+  throw lastError instanceof Error ? lastError
+    : new StoreApiError(0, "network_error", "Store API request failed.");
 }
 
-/** Map the API product onto the frontend Product shape (dollars, SKU ids). */
-export function toProduct(p: ApiProduct): Product {
-  return {
-    id: p.slug, slug: p.slug, name: p.name, price: p.price_minor / 100,
-    compareAtPrice: p.compare_at_price_minor ? p.compare_at_price_minor / 100 : undefined,
-    category: p.category.name, gender: p.gender,
-    collection: p.collections[0]?.name ?? "", description: p.description,
-    fabric: p.fabric ?? "", occasion: p.occasion,
-    images: p.images.map((i) => ({
-      src: i.src, alt: i.alt,
-      crop: i.presentation?.crop as ProductImage["crop"],
-      filter: i.presentation?.filter as string | undefined,
-      exactColour: i.presentation?.exactColour as boolean | undefined,
-      position: i.presentation?.position as string | undefined,
-    })),
-    variants: p.variants.filter((v) => v.is_active).map((v) => ({
-      id: v.sku, size: v.size, color: v.color,
-      colorHex: v.color_hex ?? "#000000", stock: v.stock_available,
-    })),
-    rating: p.rating_avg, reviewCount: p.review_count,
-    isNew: p.is_new, isTrending: p.is_trending, createdAt: p.created_at,
-  };
-}
+const parseProductPage = (body: unknown) =>
+  parseApiPage(body, parseApiProduct, "products");
 
 export const storeApi = {
-  async listProducts(pageSize = 100): Promise<Product[]> {
-    const page = await request<ApiPage<ApiProduct>>(
-      `products?page=1&page_size=${pageSize}&sort=featured`);
-    return page.items.map(toProduct);
+  /** One server-filtered/sorted page of the real catalog (7.1). */
+  async listProductsPage(
+    query: CatalogQuery = {}, signal?: AbortSignal,
+  ): Promise<ApiPage<Product>> {
+    const page = await request(
+      `products?${catalogQueryString(query)}`, { signal }, parseProductPage);
+    return { ...page, items: page.items.map(toProduct) };
+  },
+  /** Full catalog for facets/home/quick-view: walks every page so a
+   *  catalog larger than one page is never silently truncated. */
+  async listProducts(signal?: AbortSignal): Promise<Product[]> {
+    const first = await storeApi.listProductsPage(
+      { page: 1, pageSize: 100 }, signal);
+    const items = [...first.items];
+    const pages = Math.ceil(first.total / first.page_size);
+    for (let page = 2; page <= pages; page++) {
+      const next = await storeApi.listProductsPage(
+        { page, pageSize: 100 }, signal);
+      items.push(...next.items);
+    }
+    return items;
+  },
+  async getProduct(slug: string, signal?: AbortSignal): Promise<Product> {
+    const product = await request(
+      `products/${encodeURIComponent(slug)}`, { signal },
+      (body) => parseApiProduct(body));
+    return toProduct(product);
+  },
+  async searchProducts(
+    q: string, page = 1, pageSize = 24, signal?: AbortSignal,
+  ): Promise<ApiPage<Product>> {
+    const params = new URLSearchParams({
+      q, page: String(Math.max(1, page)),
+      page_size: String(Math.min(100, Math.max(1, pageSize))),
+    });
+    const result = await request(
+      `search?${params}`, { signal }, parseProductPage);
+    return { ...result, items: result.items.map(toProduct) };
+  },
+  async collections(signal?: AbortSignal): Promise<ApiCollection[]> {
+    return request("collections", { signal }, (body) => {
+      if (!Array.isArray(body)) throw new ContractError("collections must be an array");
+      return body.map((c, i) => parseApiCollection(c, `collections[${i}]`));
+    });
+  },
+  async reviews(
+    slug: string, signal?: AbortSignal,
+  ): Promise<ApiPage<ApiReview>> {
+    return request(
+      `products/${encodeURIComponent(slug)}/reviews?page=1&page_size=24`,
+      { signal },
+      (body) => parseApiPage(body, parseApiReview, "reviews"));
   },
   async createGuestCart(): Promise<ApiCart> {
-    return request<ApiCart>("carts", { method: "POST", body: "{}" });
+    return request("carts", { method: "POST", body: "{}" }, parseApiCart);
   },
-  async getCart(cartId: string, guestToken: string): Promise<ApiCart> {
-    return request<ApiCart>(`carts/${cartId}`,
-      { headers: { "x-guest-cart-token": guestToken } });
+  async getCart(cartId: string, guestToken?: string): Promise<ApiCart> {
+    return request(`carts/${cartId}`,
+      { headers: guestToken ? { "x-guest-cart-token": guestToken } : {} },
+      parseApiCart);
   },
-  async addCartItem(cartId: string, guestToken: string, sku: string,
-                    quantity: number): Promise<ApiCart> {
-    return request<ApiCart>(`carts/${cartId}/items`, {
+  async addCartItem(cartId: string, guestToken: string | undefined,
+                    sku: string, quantity: number): Promise<ApiCart> {
+    return request(`carts/${cartId}/items`, {
       method: "POST", body: JSON.stringify({ sku, quantity }),
-      headers: { "x-guest-cart-token": guestToken } });
+      headers: guestToken ? { "x-guest-cart-token": guestToken } : {},
+    }, parseApiCart);
   },
-  async setCartItem(cartId: string, guestToken: string, sku: string,
-                    quantity: number): Promise<ApiCart> {
-    return request<ApiCart>(`carts/${cartId}/items/${encodeURIComponent(sku)}`, {
+  async setCartItem(cartId: string, guestToken: string | undefined,
+                    sku: string, quantity: number): Promise<ApiCart> {
+    return request(`carts/${cartId}/items/${encodeURIComponent(sku)}`, {
       method: "PATCH", body: JSON.stringify({ quantity }),
-      headers: { "x-guest-cart-token": guestToken } });
+      headers: guestToken ? { "x-guest-cart-token": guestToken } : {},
+    }, parseApiCart);
   },
-  async removeCartItem(cartId: string, guestToken: string, sku: string): Promise<ApiCart> {
-    return request<ApiCart>(`carts/${cartId}/items/${encodeURIComponent(sku)}`, {
-      method: "DELETE", headers: { "x-guest-cart-token": guestToken } });
+  async removeCartItem(cartId: string, guestToken: string | undefined,
+                       sku: string): Promise<ApiCart> {
+    return request(`carts/${cartId}/items/${encodeURIComponent(sku)}`, {
+      method: "DELETE",
+      headers: guestToken ? { "x-guest-cart-token": guestToken } : {},
+    }, parseApiCart);
   },
 };
 
@@ -139,8 +229,25 @@ export interface ApiOrder {
   idempotent_replay?: boolean;
 }
 export interface ApiSavedLook {
-  id: string; title: string; source: string; total_minor_snapshot: number | null;
-  items: { sku: string; product_slug: string; quantity: number }[];
+  id: string; title: string; source: string; currency?: string;
+  total_minor_snapshot: number | null; created_at?: string;
+  items: { sku: string; product_slug: string; size?: string; color?: string;
+           quantity: number }[];
+}
+export interface SavedLookRevalidationItem {
+  sku: string; product_slug: string; size: string; color: string;
+  quantity: number; unit_price_minor: number; currency: string;
+  stock_available: number; available: boolean; reason: string | null;
+}
+export interface SavedLookRevalidation {
+  saved_look_id: string; currency: string; partial: boolean;
+  total_minor: number; total_minor_snapshot: number | null;
+  items: SavedLookRevalidationItem[];
+}
+export interface SavedLookAddResult {
+  cart: ApiCart; added: string[]; skipped: string[];
+  adjustments: { sku: string; wanted: number; kept: number }[];
+  revalidation: SavedLookRevalidation;
 }
 
 async function accountAction<T>(action: string,
@@ -195,7 +302,10 @@ export const customerApi = {
   putPreferences: (p: { sizes: string[]; colours: string[]; occasions: string[];
                         newsletter: boolean; order_updates: boolean }) =>
     request<typeof p>("me/preferences", { method: "PUT", body: JSON.stringify(p) }),
-  wishlist: () => request<ApiProduct[]>("me/wishlist"),
+  wishlist: () => request("me/wishlist", {}, (body) => {
+    if (!Array.isArray(body)) throw new ContractError("wishlist must be an array");
+    return body.map((x, i) => parseApiProduct(x, `wishlist[${i}]`));
+  }),
   addWishlist: (product_slug: string) =>
     request<unknown>("me/wishlist",
       { method: "POST", body: JSON.stringify({ product_slug }) }),
@@ -210,18 +320,36 @@ export const customerApi = {
     request<null>(`me/saved-looks/${id}`, { method: "DELETE" }),
   orders: () => request<ApiPage<ApiOrder>>("me/orders?page=1&page_size=50"),
   mergeGuestCart: (guest_cart_id: string, guest_token: string) =>
-    request<ApiCart & { adjustments: { sku: string; wanted: number; kept: number }[] }>(
-      "carts/merge", { method: "POST",
-        body: JSON.stringify({ guest_cart_id, guest_token }) }),
-  createCart: () => request<ApiCart>("carts", { method: "POST", body: "{}" }),
+    request("carts/merge", { method: "POST",
+      body: JSON.stringify({ guest_cart_id, guest_token }) }, parseApiCart),
+  createCart: () => request("carts",
+    { method: "POST", body: "{}" }, parseApiCart),
   addItem: (cartId: string, sku: string, quantity: number, guestToken?: string) =>
-    request<ApiCart>(`carts/${cartId}/items`, { method: "POST",
-      body: JSON.stringify({ sku, quantity }),
-      headers: guestToken ? { "x-guest-cart-token": guestToken } : {} }),
+    storeApi.addCartItem(cartId, guestToken, sku, quantity),
+  setItem: (cartId: string, sku: string, quantity: number, guestToken?: string) =>
+    storeApi.setCartItem(cartId, guestToken, sku, quantity),
+  removeItem: (cartId: string, sku: string, guestToken?: string) =>
+    storeApi.removeCartItem(cartId, guestToken, sku),
   applyCoupon: (cartId: string, code: string, guestToken?: string) =>
-    request<ApiCart>(`carts/${cartId}/coupon`, { method: "POST",
+    request(`carts/${cartId}/coupon`, { method: "POST",
       body: JSON.stringify({ code }),
-      headers: guestToken ? { "x-guest-cart-token": guestToken } : {} }),
+      headers: guestToken ? { "x-guest-cart-token": guestToken } : {} },
+      parseApiCart),
+  removeCoupon: (cartId: string, guestToken?: string) =>
+    request(`carts/${cartId}/coupon`, { method: "DELETE",
+      headers: guestToken ? { "x-guest-cart-token": guestToken } : {} },
+      parseApiCart),
+  /** Phase 7.2 saved-outfit revalidation + confirmed partial add. */
+  revalidateSavedLook: (id: string) =>
+    request<SavedLookRevalidation>(`me/saved-looks/${id}/revalidate`,
+      { method: "POST", body: "{}" }),
+  addSavedLookToCart: (id: string, confirmPartial: boolean) =>
+    request<SavedLookAddResult>(`me/saved-looks/${id}/add-to-cart`,
+      { method: "POST", body: JSON.stringify({ confirm_partial: confirmPartial }) },
+      (body) => {
+        const b = body as SavedLookAddResult;
+        return { ...b, cart: parseApiCart(b?.cart, "saved_look_add.cart") };
+      }),
   checkout: (payload: Record<string, unknown>, idempotencyKey: string,
              guestToken?: string) =>
     request<ApiOrder>("checkout", { method: "POST",
@@ -327,7 +455,20 @@ async function aiRequest(path: string, init: RequestInit): Promise<AiSearchRespo
     throw new StoreApiError(res.status, err?.code ?? "ai_error",
       err?.message ?? `AI search failed (${res.status}).`);
   }
-  return body as AiSearchResponse;
+  return validateAiResults(body) as AiSearchResponse;
+}
+
+/** Validate embedded catalog products in AI responses (7.1 DTO rules). */
+function validateAiResults(body: unknown): unknown {
+  const b = body as { results?: { product?: unknown }[] } | null;
+  if (b && Array.isArray(b.results)) {
+    b.results.forEach((item, i) => {
+      if (item?.product) {
+        item.product = parseApiProduct(item.product, `results[${i}].product`);
+      }
+    });
+  }
+  return body;
 }
 
 /** Resize in the browser before proxying (max 1024px, JPEG) so large
@@ -371,9 +512,8 @@ export const aiSearchApi = {
   },
   /** Clearly-labelled keyword fallback when semantic search is unavailable. */
   async keyword(query: string, signal?: AbortSignal): Promise<Product[]> {
-    const page = await request<ApiPage<ApiProduct>>(
-      `search?q=${encodeURIComponent(query)}&page=1&page_size=12`, { signal });
-    return page.items.map(toProduct);
+    const page = await storeApi.searchProducts(query, 1, 12, signal);
+    return page.items;
   },
 };
 
@@ -403,7 +543,7 @@ async function recommendRequest(
     throw new StoreApiError(res.status, err?.code ?? "ai_error",
       err?.message ?? `Recommendations failed (${res.status}).`);
   }
-  return body as RecommendationResponse;
+  return validateAiResults(body) as RecommendationResponse;
 }
 
 export const aiRecommendApi = {

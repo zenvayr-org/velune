@@ -1,0 +1,3423 @@
+{
+ "openapi": "3.1.0",
+ "info": {
+  "title": "V\u00c9LUNE Store API",
+  "version": "0.4.0"
+ },
+ "paths": {
+  "/api/v1/admin/analytics/summary": {
+   "get": {
+    "parameters": [],
+    "responses": [
+     "200"
+    ]
+   }
+  },
+  "/api/v1/admin/audit-events": {
+   "get": {
+    "parameters": [
+     {
+      "name": "page",
+      "in": "query"
+     },
+     {
+      "name": "page_size",
+      "in": "query"
+     }
+    ],
+    "responses": [
+     "200",
+     "422"
+    ]
+   }
+  },
+  "/api/v1/admin/categories": {
+   "get": {
+    "parameters": [],
+    "responses": [
+     "200"
+    ]
+   },
+   "post": {
+    "parameters": [],
+    "responses": [
+     "201",
+     "422"
+    ]
+   }
+  },
+  "/api/v1/admin/categories/{slug}": {
+   "patch": {
+    "parameters": [
+     {
+      "name": "slug",
+      "in": "path"
+     }
+    ],
+    "responses": [
+     "200",
+     "422"
+    ]
+   },
+   "delete": {
+    "parameters": [
+     {
+      "name": "slug",
+      "in": "path"
+     }
+    ],
+    "responses": [
+     "200",
+     "422"
+    ]
+   }
+  },
+  "/api/v1/admin/collections": {
+   "get": {
+    "parameters": [],
+    "responses": [
+     "200"
+    ]
+   },
+   "post": {
+    "parameters": [],
+    "responses": [
+     "201",
+     "422"
+    ]
+   }
+  },
+  "/api/v1/admin/collections/{slug}": {
+   "patch": {
+    "parameters": [
+     {
+      "name": "slug",
+      "in": "path"
+     }
+    ],
+    "responses": [
+     "200",
+     "422"
+    ]
+   },
+   "delete": {
+    "parameters": [
+     {
+      "name": "slug",
+      "in": "path"
+     }
+    ],
+    "responses": [
+     "200",
+     "422"
+    ]
+   }
+  },
+  "/api/v1/admin/collections/{slug}/products/{product_slug}": {
+   "put": {
+    "parameters": [
+     {
+      "name": "slug",
+      "in": "path"
+     },
+     {
+      "name": "product_slug",
+      "in": "path"
+     },
+     {
+      "name": "position",
+      "in": "query"
+     }
+    ],
+    "responses": [
+     "200",
+     "422"
+    ]
+   },
+   "delete": {
+    "parameters": [
+     {
+      "name": "slug",
+      "in": "path"
+     },
+     {
+      "name": "product_slug",
+      "in": "path"
+     }
+    ],
+    "responses": [
+     "204",
+     "422"
+    ]
+   }
+  },
+  "/api/v1/admin/coupons": {
+   "get": {
+    "parameters": [],
+    "responses": [
+     "200"
+    ]
+   },
+   "post": {
+    "parameters": [],
+    "responses": [
+     "201",
+     "422"
+    ]
+   }
+  },
+  "/api/v1/admin/coupons/{code}": {
+   "patch": {
+    "parameters": [
+     {
+      "name": "code",
+      "in": "path"
+     }
+    ],
+    "responses": [
+     "200",
+     "422"
+    ]
+   },
+   "delete": {
+    "parameters": [
+     {
+      "name": "code",
+      "in": "path"
+     }
+    ],
+    "responses": [
+     "200",
+     "422"
+    ]
+   }
+  },
+  "/api/v1/admin/customers": {
+   "get": {
+    "parameters": [
+     {
+      "name": "page",
+      "in": "query"
+     },
+     {
+      "name": "page_size",
+      "in": "query"
+     }
+    ],
+    "responses": [
+     "200",
+     "422"
+    ]
+   }
+  },
+  "/api/v1/admin/customers/{user_id}/status": {
+   "patch": {
+    "parameters": [
+     {
+      "name": "user_id",
+      "in": "path"
+     }
+    ],
+    "responses": [
+     "200",
+     "422"
+    ]
+   }
+  },
+  "/api/v1/admin/media/local-assets/{public_id}": {
+   "get": {
+    "parameters": [
+     {
+      "name": "public_id",
+      "in": "path"
+     }
+    ],
+    "responses": [
+     "200",
+     "422"
+    ]
+   }
+  },
+  "/api/v1/admin/media/local-upload/{intent_id}": {
+   "post": {
+    "parameters": [
+     {
+      "name": "intent_id",
+      "in": "path"
+     }
+    ],
+    "responses": [
+     "200",
+     "422"
+    ]
+   }
+  },
+  "/api/v1/admin/orders": {
+   "get": {
+    "parameters": [
+     {
+      "name": "status",
+      "in": "query"
+     },
+     {
+      "name": "page",
+      "in": "query"
+     },
+     {
+      "name": "page_size",
+      "in": "query"
+     }
+    ],
+    "responses": [
+     "200",
+     "422"
+    ]
+   }
+  },
+  "/api/v1/admin/orders/{order_id}": {
+   "get": {
+    "parameters": [
+     {
+      "name": "order_id",
+      "in": "path"
+     }
+    ],
+    "responses": [
+     "200",
+     "422"
+    ]
+   }
+  },
+  "/api/v1/admin/orders/{order_id}/transition": {
+   "post": {
+    "parameters": [
+     {
+      "name": "order_id",
+      "in": "path"
+     }
+    ],
+    "responses": [
+     "200",
+     "422"
+    ]
+   }
+  },
+  "/api/v1/admin/products": {
+   "get": {
+    "parameters": [
+     {
+      "name": "q",
+      "in": "query"
+     },
+     {
+      "name": "status",
+      "in": "query"
+     },
+     {
+      "name": "page",
+      "in": "query"
+     },
+     {
+      "name": "page_size",
+      "in": "query"
+     }
+    ],
+    "responses": [
+     "200",
+     "422"
+    ]
+   },
+   "post": {
+    "parameters": [],
+    "responses": [
+     "201",
+     "422"
+    ]
+   }
+  },
+  "/api/v1/admin/products/{slug}": {
+   "patch": {
+    "parameters": [
+     {
+      "name": "slug",
+      "in": "path"
+     }
+    ],
+    "responses": [
+     "200",
+     "422"
+    ]
+   },
+   "delete": {
+    "parameters": [
+     {
+      "name": "slug",
+      "in": "path"
+     }
+    ],
+    "responses": [
+     "200",
+     "422"
+    ]
+   }
+  },
+  "/api/v1/admin/products/{slug}/images": {
+   "post": {
+    "parameters": [
+     {
+      "name": "slug",
+      "in": "path"
+     }
+    ],
+    "responses": [
+     "201",
+     "422"
+    ]
+   }
+  },
+  "/api/v1/admin/products/{slug}/images/{image_id}": {
+   "delete": {
+    "parameters": [
+     {
+      "name": "slug",
+      "in": "path"
+     },
+     {
+      "name": "image_id",
+      "in": "path"
+     }
+    ],
+    "responses": [
+     "204",
+     "422"
+    ]
+   }
+  },
+  "/api/v1/admin/products/{slug}/media": {
+   "get": {
+    "parameters": [
+     {
+      "name": "slug",
+      "in": "path"
+     }
+    ],
+    "responses": [
+     "200",
+     "422"
+    ]
+   }
+  },
+  "/api/v1/admin/products/{slug}/media/intents": {
+   "post": {
+    "parameters": [
+     {
+      "name": "slug",
+      "in": "path"
+     }
+    ],
+    "responses": [
+     "201",
+     "422"
+    ]
+   }
+  },
+  "/api/v1/admin/products/{slug}/media/intents/{intent_id}/finalize": {
+   "post": {
+    "parameters": [
+     {
+      "name": "slug",
+      "in": "path"
+     },
+     {
+      "name": "intent_id",
+      "in": "path"
+     }
+    ],
+    "responses": [
+     "200",
+     "422"
+    ]
+   }
+  },
+  "/api/v1/admin/products/{slug}/media/order": {
+   "put": {
+    "parameters": [
+     {
+      "name": "slug",
+      "in": "path"
+     }
+    ],
+    "responses": [
+     "200",
+     "422"
+    ]
+   }
+  },
+  "/api/v1/admin/products/{slug}/media/{image_id}": {
+   "patch": {
+    "parameters": [
+     {
+      "name": "slug",
+      "in": "path"
+     },
+     {
+      "name": "image_id",
+      "in": "path"
+     }
+    ],
+    "responses": [
+     "200",
+     "422"
+    ]
+   }
+  },
+  "/api/v1/admin/products/{slug}/variants": {
+   "post": {
+    "parameters": [
+     {
+      "name": "slug",
+      "in": "path"
+     }
+    ],
+    "responses": [
+     "201",
+     "422"
+    ]
+   }
+  },
+  "/api/v1/admin/reviews": {
+   "get": {
+    "parameters": [
+     {
+      "name": "status",
+      "in": "query"
+     },
+     {
+      "name": "page",
+      "in": "query"
+     },
+     {
+      "name": "page_size",
+      "in": "query"
+     }
+    ],
+    "responses": [
+     "200",
+     "422"
+    ]
+   }
+  },
+  "/api/v1/admin/reviews/{review_id}": {
+   "patch": {
+    "parameters": [
+     {
+      "name": "review_id",
+      "in": "path"
+     }
+    ],
+    "responses": [
+     "200",
+     "422"
+    ]
+   }
+  },
+  "/api/v1/admin/variants/{sku}": {
+   "patch": {
+    "parameters": [
+     {
+      "name": "sku",
+      "in": "path"
+     }
+    ],
+    "responses": [
+     "200",
+     "422"
+    ]
+   }
+  },
+  "/api/v1/ai/admin/assistant/drafts/{draft_id}": {
+   "get": {
+    "parameters": [
+     {
+      "name": "draft_id",
+      "in": "path"
+     }
+    ],
+    "responses": [
+     "200",
+     "422"
+    ]
+   }
+  },
+  "/api/v1/ai/admin/assistant/drafts/{draft_id}/approve": {
+   "post": {
+    "parameters": [
+     {
+      "name": "draft_id",
+      "in": "path"
+     }
+    ],
+    "responses": [
+     "200",
+     "422"
+    ]
+   }
+  },
+  "/api/v1/ai/admin/assistant/drafts/{draft_id}/reindex": {
+   "post": {
+    "parameters": [
+     {
+      "name": "draft_id",
+      "in": "path"
+     }
+    ],
+    "responses": [
+     "200",
+     "422"
+    ]
+   }
+  },
+  "/api/v1/ai/admin/assistant/drafts/{draft_id}/reject": {
+   "post": {
+    "parameters": [
+     {
+      "name": "draft_id",
+      "in": "path"
+     }
+    ],
+    "responses": [
+     "200",
+     "422"
+    ]
+   }
+  },
+  "/api/v1/ai/admin/assistant/drafts/{draft_id}/retry": {
+   "post": {
+    "parameters": [
+     {
+      "name": "draft_id",
+      "in": "path"
+     }
+    ],
+    "responses": [
+     "200",
+     "422"
+    ]
+   }
+  },
+  "/api/v1/ai/admin/assistant/drafts/{draft_id}/suggestions/{key}": {
+   "patch": {
+    "parameters": [
+     {
+      "name": "draft_id",
+      "in": "path"
+     },
+     {
+      "name": "key",
+      "in": "path"
+     }
+    ],
+    "responses": [
+     "200",
+     "422"
+    ]
+   }
+  },
+  "/api/v1/ai/admin/products/{slug}/assistant/drafts": {
+   "post": {
+    "parameters": [
+     {
+      "name": "slug",
+      "in": "path"
+     }
+    ],
+    "responses": [
+     "200",
+     "422"
+    ]
+   },
+   "get": {
+    "parameters": [
+     {
+      "name": "slug",
+      "in": "path"
+     }
+    ],
+    "responses": [
+     "200",
+     "422"
+    ]
+   }
+  },
+  "/api/v1/ai/admin/products/{slug}/colors": {
+   "put": {
+    "parameters": [
+     {
+      "name": "slug",
+      "in": "path"
+     }
+    ],
+    "responses": [
+     "200",
+     "422"
+    ]
+   },
+   "delete": {
+    "parameters": [
+     {
+      "name": "slug",
+      "in": "path"
+     }
+    ],
+    "responses": [
+     "200",
+     "422"
+    ]
+   }
+  },
+  "/api/v1/ai/admin/products/{slug}/colors/extract": {
+   "post": {
+    "parameters": [
+     {
+      "name": "slug",
+      "in": "path"
+     }
+    ],
+    "responses": [
+     "200",
+     "422"
+    ]
+   }
+  },
+  "/api/v1/ai/complete-the-look/{product_id}": {
+   "get": {
+    "parameters": [
+     {
+      "name": "product_id",
+      "in": "path"
+     },
+     {
+      "name": "limit",
+      "in": "query"
+     },
+     {
+      "name": "currency",
+      "in": "query"
+     }
+    ],
+    "responses": [
+     "200",
+     "422"
+    ]
+   }
+  },
+  "/api/v1/ai/events": {
+   "post": {
+    "parameters": [
+     {
+      "name": "x-guest-session",
+      "in": "header"
+     }
+    ],
+    "responses": [
+     "200",
+     "422"
+    ]
+   }
+  },
+  "/api/v1/ai/products/{product_id}/colors": {
+   "get": {
+    "parameters": [
+     {
+      "name": "product_id",
+      "in": "path"
+     }
+    ],
+    "responses": [
+     "200",
+     "422"
+    ]
+   }
+  },
+  "/api/v1/ai/recommendations": {
+   "get": {
+    "parameters": [
+     {
+      "name": "limit",
+      "in": "query"
+     },
+     {
+      "name": "currency",
+      "in": "query"
+     },
+     {
+      "name": "user_id",
+      "in": "query"
+     },
+     {
+      "name": "x-guest-session",
+      "in": "header"
+     }
+    ],
+    "responses": [
+     "200",
+     "422"
+    ]
+   }
+  },
+  "/api/v1/ai/semantic-search": {
+   "post": {
+    "parameters": [],
+    "responses": [
+     "200",
+     "422"
+    ]
+   }
+  },
+  "/api/v1/ai/similar/{product_id}": {
+   "get": {
+    "parameters": [
+     {
+      "name": "product_id",
+      "in": "path"
+     },
+     {
+      "name": "limit",
+      "in": "query"
+     },
+     {
+      "name": "currency",
+      "in": "query"
+     },
+     {
+      "name": "min_price_minor",
+      "in": "query"
+     },
+     {
+      "name": "max_price_minor",
+      "in": "query"
+     },
+     {
+      "name": "size",
+      "in": "query"
+     },
+     {
+      "name": "color",
+      "in": "query"
+     },
+     {
+      "name": "in_stock",
+      "in": "query"
+     }
+    ],
+    "responses": [
+     "200",
+     "422"
+    ]
+   }
+  },
+  "/api/v1/ai/stylist": {
+   "post": {
+    "parameters": [],
+    "responses": [
+     "200",
+     "422"
+    ]
+   }
+  },
+  "/api/v1/ai/visual-search": {
+   "post": {
+    "parameters": [],
+    "responses": [
+     "200",
+     "422"
+    ]
+   }
+  },
+  "/api/v1/carts": {
+   "post": {
+    "parameters": [],
+    "responses": [
+     "201"
+    ]
+   }
+  },
+  "/api/v1/carts/merge": {
+   "post": {
+    "parameters": [],
+    "responses": [
+     "200",
+     "422"
+    ]
+   }
+  },
+  "/api/v1/carts/{cart_id}": {
+   "get": {
+    "parameters": [
+     {
+      "name": "cart_id",
+      "in": "path"
+     },
+     {
+      "name": "shipping_method",
+      "in": "query"
+     },
+     {
+      "name": "x-guest-cart-token",
+      "in": "header"
+     }
+    ],
+    "responses": [
+     "200",
+     "422"
+    ]
+   }
+  },
+  "/api/v1/carts/{cart_id}/coupon": {
+   "post": {
+    "parameters": [
+     {
+      "name": "cart_id",
+      "in": "path"
+     },
+     {
+      "name": "x-guest-cart-token",
+      "in": "header"
+     }
+    ],
+    "responses": [
+     "200",
+     "422"
+    ]
+   },
+   "delete": {
+    "parameters": [
+     {
+      "name": "cart_id",
+      "in": "path"
+     },
+     {
+      "name": "x-guest-cart-token",
+      "in": "header"
+     }
+    ],
+    "responses": [
+     "200",
+     "422"
+    ]
+   }
+  },
+  "/api/v1/carts/{cart_id}/items": {
+   "post": {
+    "parameters": [
+     {
+      "name": "cart_id",
+      "in": "path"
+     },
+     {
+      "name": "x-guest-cart-token",
+      "in": "header"
+     }
+    ],
+    "responses": [
+     "201",
+     "422"
+    ]
+   }
+  },
+  "/api/v1/carts/{cart_id}/items/{sku}": {
+   "patch": {
+    "parameters": [
+     {
+      "name": "cart_id",
+      "in": "path"
+     },
+     {
+      "name": "sku",
+      "in": "path"
+     },
+     {
+      "name": "x-guest-cart-token",
+      "in": "header"
+     }
+    ],
+    "responses": [
+     "200",
+     "422"
+    ]
+   },
+   "delete": {
+    "parameters": [
+     {
+      "name": "cart_id",
+      "in": "path"
+     },
+     {
+      "name": "sku",
+      "in": "path"
+     },
+     {
+      "name": "x-guest-cart-token",
+      "in": "header"
+     }
+    ],
+    "responses": [
+     "200",
+     "422"
+    ]
+   }
+  },
+  "/api/v1/categories": {
+   "get": {
+    "parameters": [],
+    "responses": [
+     "200"
+    ]
+   }
+  },
+  "/api/v1/checkout": {
+   "post": {
+    "parameters": [
+     {
+      "name": "x-guest-cart-token",
+      "in": "header"
+     },
+     {
+      "name": "idempotency-key",
+      "in": "header"
+     }
+    ],
+    "responses": [
+     "201",
+     "422"
+    ]
+   }
+  },
+  "/api/v1/collections": {
+   "get": {
+    "parameters": [],
+    "responses": [
+     "200"
+    ]
+   }
+  },
+  "/api/v1/collections/{slug}": {
+   "get": {
+    "parameters": [
+     {
+      "name": "slug",
+      "in": "path"
+     }
+    ],
+    "responses": [
+     "200",
+     "422"
+    ]
+   }
+  },
+  "/api/v1/health": {
+   "get": {
+    "parameters": [],
+    "responses": [
+     "200"
+    ]
+   }
+  },
+  "/api/v1/internal/auth/forgot-password": {
+   "post": {
+    "parameters": [],
+    "responses": [
+     "202",
+     "422"
+    ]
+   }
+  },
+  "/api/v1/internal/auth/google": {
+   "post": {
+    "parameters": [],
+    "responses": [
+     "200",
+     "422"
+    ]
+   }
+  },
+  "/api/v1/internal/auth/google/link": {
+   "post": {
+    "parameters": [],
+    "responses": [
+     "200",
+     "422"
+    ]
+   }
+  },
+  "/api/v1/internal/auth/logout": {
+   "post": {
+    "parameters": [],
+    "responses": [
+     "200",
+     "422"
+    ]
+   }
+  },
+  "/api/v1/internal/auth/register": {
+   "post": {
+    "parameters": [],
+    "responses": [
+     "202",
+     "422"
+    ]
+   }
+  },
+  "/api/v1/internal/auth/resend-verification": {
+   "post": {
+    "parameters": [],
+    "responses": [
+     "202",
+     "422"
+    ]
+   }
+  },
+  "/api/v1/internal/auth/reset-password": {
+   "post": {
+    "parameters": [],
+    "responses": [
+     "200",
+     "422"
+    ]
+   }
+  },
+  "/api/v1/internal/auth/session": {
+   "post": {
+    "parameters": [],
+    "responses": [
+     "200",
+     "422"
+    ]
+   }
+  },
+  "/api/v1/internal/auth/verify-credentials": {
+   "post": {
+    "parameters": [],
+    "responses": [
+     "200",
+     "422"
+    ]
+   }
+  },
+  "/api/v1/internal/auth/verify-email": {
+   "post": {
+    "parameters": [],
+    "responses": [
+     "200",
+     "422"
+    ]
+   }
+  },
+  "/api/v1/me": {
+   "get": {
+    "parameters": [],
+    "responses": [
+     "200"
+    ]
+   },
+   "patch": {
+    "parameters": [],
+    "responses": [
+     "200",
+     "422"
+    ]
+   }
+  },
+  "/api/v1/me/addresses": {
+   "get": {
+    "parameters": [],
+    "responses": [
+     "200"
+    ]
+   },
+   "post": {
+    "parameters": [],
+    "responses": [
+     "201",
+     "422"
+    ]
+   }
+  },
+  "/api/v1/me/addresses/{address_id}": {
+   "patch": {
+    "parameters": [
+     {
+      "name": "address_id",
+      "in": "path"
+     }
+    ],
+    "responses": [
+     "200",
+     "422"
+    ]
+   },
+   "delete": {
+    "parameters": [
+     {
+      "name": "address_id",
+      "in": "path"
+     }
+    ],
+    "responses": [
+     "204",
+     "422"
+    ]
+   }
+  },
+  "/api/v1/me/logout": {
+   "post": {
+    "parameters": [],
+    "responses": [
+     "200"
+    ]
+   }
+  },
+  "/api/v1/me/orders": {
+   "get": {
+    "parameters": [
+     {
+      "name": "page",
+      "in": "query"
+     },
+     {
+      "name": "page_size",
+      "in": "query"
+     }
+    ],
+    "responses": [
+     "200",
+     "422"
+    ]
+   }
+  },
+  "/api/v1/me/orders/{order_id}": {
+   "get": {
+    "parameters": [
+     {
+      "name": "order_id",
+      "in": "path"
+     }
+    ],
+    "responses": [
+     "200",
+     "422"
+    ]
+   }
+  },
+  "/api/v1/me/orders/{order_id}/tracking": {
+   "get": {
+    "parameters": [
+     {
+      "name": "order_id",
+      "in": "path"
+     }
+    ],
+    "responses": [
+     "200",
+     "422"
+    ]
+   }
+  },
+  "/api/v1/me/password": {
+   "post": {
+    "parameters": [],
+    "responses": [
+     "200",
+     "422"
+    ]
+   }
+  },
+  "/api/v1/me/preferences": {
+   "get": {
+    "parameters": [],
+    "responses": [
+     "200"
+    ]
+   },
+   "put": {
+    "parameters": [],
+    "responses": [
+     "200",
+     "422"
+    ]
+   }
+  },
+  "/api/v1/me/reviews": {
+   "get": {
+    "parameters": [],
+    "responses": [
+     "200"
+    ]
+   },
+   "post": {
+    "parameters": [],
+    "responses": [
+     "201",
+     "422"
+    ]
+   }
+  },
+  "/api/v1/me/saved-looks": {
+   "get": {
+    "parameters": [],
+    "responses": [
+     "200"
+    ]
+   },
+   "post": {
+    "parameters": [],
+    "responses": [
+     "201",
+     "422"
+    ]
+   }
+  },
+  "/api/v1/me/saved-looks/{outfit_id}": {
+   "delete": {
+    "parameters": [
+     {
+      "name": "outfit_id",
+      "in": "path"
+     }
+    ],
+    "responses": [
+     "204",
+     "422"
+    ]
+   }
+  },
+  "/api/v1/me/saved-looks/{outfit_id}/add-to-cart": {
+   "post": {
+    "parameters": [
+     {
+      "name": "outfit_id",
+      "in": "path"
+     }
+    ],
+    "responses": [
+     "200",
+     "422"
+    ]
+   }
+  },
+  "/api/v1/me/saved-looks/{outfit_id}/revalidate": {
+   "post": {
+    "parameters": [
+     {
+      "name": "outfit_id",
+      "in": "path"
+     }
+    ],
+    "responses": [
+     "200",
+     "422"
+    ]
+   }
+  },
+  "/api/v1/me/wishlist": {
+   "get": {
+    "parameters": [],
+    "responses": [
+     "200"
+    ]
+   },
+   "post": {
+    "parameters": [],
+    "responses": [
+     "201",
+     "422"
+    ]
+   }
+  },
+  "/api/v1/me/wishlist/{product_slug}": {
+   "delete": {
+    "parameters": [
+     {
+      "name": "product_slug",
+      "in": "path"
+     }
+    ],
+    "responses": [
+     "204",
+     "422"
+    ]
+   }
+  },
+  "/api/v1/orders/{order_id}": {
+   "get": {
+    "parameters": [
+     {
+      "name": "order_id",
+      "in": "path"
+     },
+     {
+      "name": "x-guest-cart-token",
+      "in": "header"
+     }
+    ],
+    "responses": [
+     "200",
+     "422"
+    ]
+   }
+  },
+  "/api/v1/orders/{order_id}/cancel": {
+   "post": {
+    "parameters": [
+     {
+      "name": "order_id",
+      "in": "path"
+     },
+     {
+      "name": "x-guest-cart-token",
+      "in": "header"
+     }
+    ],
+    "responses": [
+     "200",
+     "422"
+    ]
+   }
+  },
+  "/api/v1/orders/{order_id}/payments/simulate": {
+   "post": {
+    "parameters": [
+     {
+      "name": "order_id",
+      "in": "path"
+     },
+     {
+      "name": "x-guest-cart-token",
+      "in": "header"
+     }
+    ],
+    "responses": [
+     "200",
+     "422"
+    ]
+   }
+  },
+  "/api/v1/products": {
+   "get": {
+    "parameters": [
+     {
+      "name": "q",
+      "in": "query"
+     },
+     {
+      "name": "category",
+      "in": "query"
+     },
+     {
+      "name": "collection",
+      "in": "query"
+     },
+     {
+      "name": "gender",
+      "in": "query"
+     },
+     {
+      "name": "fabric",
+      "in": "query"
+     },
+     {
+      "name": "occasion",
+      "in": "query"
+     },
+     {
+      "name": "min_price_minor",
+      "in": "query"
+     },
+     {
+      "name": "max_price_minor",
+      "in": "query"
+     },
+     {
+      "name": "size",
+      "in": "query"
+     },
+     {
+      "name": "color",
+      "in": "query"
+     },
+     {
+      "name": "in_stock",
+      "in": "query"
+     },
+     {
+      "name": "is_new",
+      "in": "query"
+     },
+     {
+      "name": "is_trending",
+      "in": "query"
+     },
+     {
+      "name": "sort",
+      "in": "query"
+     },
+     {
+      "name": "page",
+      "in": "query"
+     },
+     {
+      "name": "page_size",
+      "in": "query"
+     }
+    ],
+    "responses": [
+     "200",
+     "422"
+    ]
+   }
+  },
+  "/api/v1/products/{slug}": {
+   "get": {
+    "parameters": [
+     {
+      "name": "slug",
+      "in": "path"
+     }
+    ],
+    "responses": [
+     "200",
+     "422"
+    ]
+   }
+  },
+  "/api/v1/products/{slug}/reviews": {
+   "get": {
+    "parameters": [
+     {
+      "name": "slug",
+      "in": "path"
+     },
+     {
+      "name": "page",
+      "in": "query"
+     },
+     {
+      "name": "page_size",
+      "in": "query"
+     }
+    ],
+    "responses": [
+     "200",
+     "422"
+    ]
+   }
+  },
+  "/api/v1/ready": {
+   "get": {
+    "parameters": [],
+    "responses": [
+     "200"
+    ]
+   }
+  },
+  "/api/v1/search": {
+   "get": {
+    "parameters": [
+     {
+      "name": "q",
+      "in": "query"
+     },
+     {
+      "name": "page",
+      "in": "query"
+     },
+     {
+      "name": "page_size",
+      "in": "query"
+     },
+     {
+      "name": "sort",
+      "in": "query"
+     }
+    ],
+    "responses": [
+     "200",
+     "422"
+    ]
+   }
+  },
+  "/api/v1/variants": {
+   "get": {
+    "parameters": [
+     {
+      "name": "product_slug",
+      "in": "query"
+     },
+     {
+      "name": "size",
+      "in": "query"
+     },
+     {
+      "name": "color",
+      "in": "query"
+     },
+     {
+      "name": "page",
+      "in": "query"
+     },
+     {
+      "name": "page_size",
+      "in": "query"
+     }
+    ],
+    "responses": [
+     "200",
+     "422"
+    ]
+   }
+  },
+  "/api/v1/variants/{sku}/stock": {
+   "get": {
+    "parameters": [
+     {
+      "name": "sku",
+      "in": "path"
+     }
+    ],
+    "responses": [
+     "200",
+     "422"
+    ]
+   }
+  },
+  "/api/v1/webhooks/resend": {
+   "post": {
+    "parameters": [],
+    "responses": [
+     "200"
+    ]
+   }
+  },
+  "/health": {
+   "get": {
+    "parameters": [],
+    "responses": [
+     "200"
+    ]
+   }
+  },
+  "/ready": {
+   "get": {
+    "parameters": [],
+    "responses": [
+     "200"
+    ]
+   }
+  }
+ },
+ "components": {
+  "schemas": {
+   "AddressIn": {
+    "properties": {
+     "city": {
+      "type": "string"
+     },
+     "country": {
+      "type": "string"
+     },
+     "is_default": {
+      "type": "boolean"
+     },
+     "label": {
+      "type": "string"
+     },
+     "line1": {
+      "type": "string"
+     },
+     "line2": {
+      "type": "any"
+     },
+     "phone": {
+      "type": "any"
+     },
+     "postal_code": {
+      "type": "string"
+     },
+     "recipient_name": {
+      "type": "string"
+     }
+    }
+   },
+   "AddressOut": {
+    "properties": {
+     "city": {
+      "type": "string"
+     },
+     "country": {
+      "type": "string"
+     },
+     "id": {
+      "type": "string"
+     },
+     "is_default": {
+      "type": "boolean"
+     },
+     "label": {
+      "type": "string"
+     },
+     "line1": {
+      "type": "string"
+     },
+     "line2": {
+      "type": "any"
+     },
+     "phone": {
+      "type": "any"
+     },
+     "postal_code": {
+      "type": "string"
+     },
+     "recipient_name": {
+      "type": "string"
+     }
+    }
+   },
+   "AiSearchFilters": {
+    "properties": {
+     "color": {
+      "type": "any"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "in_stock": {
+      "type": "boolean"
+     },
+     "max_price_minor": {
+      "type": "any"
+     },
+     "min_price_minor": {
+      "type": "any"
+     },
+     "size": {
+      "type": "any"
+     }
+    }
+   },
+   "AiSearchItemOut": {
+    "properties": {
+     "colors": {
+      "type": "array"
+     },
+     "link": {
+      "type": "string"
+     },
+     "matching_variant_sku": {
+      "type": "string"
+     },
+     "product": {
+      "type": "$ref"
+     },
+     "rank": {
+      "type": "integer"
+     },
+     "reason": {
+      "type": "any"
+     },
+     "role": {
+      "type": "any"
+     },
+     "thumbnail": {
+      "type": "any"
+     }
+    }
+   },
+   "AiSearchOut": {
+    "properties": {
+     "mode": {
+      "type": "string"
+     },
+     "results": {
+      "type": "array"
+     },
+     "status": {
+      "type": "string"
+     },
+     "total": {
+      "type": "integer"
+     }
+    }
+   },
+   "AiThumbnailOut": {
+    "properties": {
+     "alt": {
+      "type": "string"
+     },
+     "src": {
+      "type": "string"
+     }
+    }
+   },
+   "AssistantDraftCreateIn": {
+    "properties": {
+     "force": {
+      "type": "boolean"
+     }
+    }
+   },
+   "AssistantDraftOut": {
+    "properties": {
+     "applied": {
+      "type": "object"
+     },
+     "created_at": {
+      "type": "any"
+     },
+     "duplicate": {
+      "type": "boolean"
+     },
+     "id": {
+      "type": "string"
+     },
+     "product_slug": {
+      "type": "string"
+     },
+     "progress": {
+      "type": "object"
+     },
+     "reindex_error": {
+      "type": "any"
+     },
+     "reindex_status": {
+      "type": "string"
+     },
+     "reviewed_at": {
+      "type": "any"
+     },
+     "source_fingerprint": {
+      "type": "string"
+     },
+     "status": {
+      "type": "string"
+     },
+     "suggestions": {
+      "type": "array"
+     },
+     "updated_at": {
+      "type": "any"
+     }
+    }
+   },
+   "AssistantSuggestionOut": {
+    "properties": {
+     "current_value": {
+      "type": "any"
+     },
+     "edited_value": {
+      "type": "any"
+     },
+     "id": {
+      "type": "string"
+     },
+     "key": {
+      "type": "string"
+     },
+     "source": {
+      "type": "string"
+     },
+     "source_detail": {
+      "type": "string"
+     },
+     "status": {
+      "type": "string"
+     },
+     "value": {
+      "type": "any"
+     }
+    }
+   },
+   "AssistantSuggestionUpdateIn": {
+    "properties": {
+     "action": {
+      "type": "string"
+     },
+     "value": {
+      "type": "any"
+     }
+    }
+   },
+   "Body_extract_product_colors_api_v1_ai_admin_products__slug__colors_extract_post": {
+    "properties": {
+     "file": {
+      "type": "string"
+     }
+    }
+   },
+   "Body_local_upload_api_v1_admin_media_local_upload__intent_id__post": {
+    "properties": {
+     "file": {
+      "type": "string"
+     }
+    }
+   },
+   "Body_visual_search_api_v1_ai_visual_search_post": {
+    "properties": {
+     "color": {
+      "type": "any"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "file": {
+      "type": "string"
+     },
+     "in_stock": {
+      "type": "boolean"
+     },
+     "limit": {
+      "type": "integer"
+     },
+     "max_price_minor": {
+      "type": "any"
+     },
+     "min_price_minor": {
+      "type": "any"
+     },
+     "size": {
+      "type": "any"
+     }
+    }
+   },
+   "CartAdjustmentOut": {
+    "properties": {
+     "kept": {
+      "type": "integer"
+     },
+     "sku": {
+      "type": "string"
+     },
+     "wanted": {
+      "type": "integer"
+     }
+    }
+   },
+   "CartItemIn": {
+    "properties": {
+     "quantity": {
+      "type": "integer"
+     },
+     "sku": {
+      "type": "string"
+     }
+    }
+   },
+   "CartItemPatch": {
+    "properties": {
+     "quantity": {
+      "type": "integer"
+     }
+    }
+   },
+   "CartLineOut": {
+    "properties": {
+     "color": {
+      "type": "string"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "is_active": {
+      "type": "boolean"
+     },
+     "line_total_minor": {
+      "type": "integer"
+     },
+     "product_name": {
+      "type": "string"
+     },
+     "product_slug": {
+      "type": "string"
+     },
+     "product_status": {
+      "type": "string"
+     },
+     "quantity": {
+      "type": "integer"
+     },
+     "size": {
+      "type": "string"
+     },
+     "sku": {
+      "type": "string"
+     },
+     "stock_available": {
+      "type": "integer"
+     },
+     "unit_price_minor": {
+      "type": "integer"
+     }
+    }
+   },
+   "CartMergeIn": {
+    "properties": {
+     "guest_cart_id": {
+      "type": "string"
+     },
+     "guest_token": {
+      "type": "string"
+     }
+    }
+   },
+   "CartMergeOut": {
+    "properties": {
+     "adjustments": {
+      "type": "array"
+     },
+     "already_merged": {
+      "type": "boolean"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "expires_at": {
+      "type": "any"
+     },
+     "guest_token": {
+      "type": "any"
+     },
+     "id": {
+      "type": "string"
+     },
+     "items": {
+      "type": "array"
+     },
+     "owner": {
+      "type": "string"
+     },
+     "status": {
+      "type": "string"
+     },
+     "totals": {
+      "type": "$ref"
+     }
+    }
+   },
+   "CartOut": {
+    "properties": {
+     "currency": {
+      "type": "string"
+     },
+     "expires_at": {
+      "type": "any"
+     },
+     "guest_token": {
+      "type": "any"
+     },
+     "id": {
+      "type": "string"
+     },
+     "items": {
+      "type": "array"
+     },
+     "owner": {
+      "type": "string"
+     },
+     "status": {
+      "type": "string"
+     },
+     "totals": {
+      "type": "$ref"
+     }
+    }
+   },
+   "CartTotalsOut": {
+    "properties": {
+     "coupon_code": {
+      "type": "any"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "discount_minor": {
+      "type": "integer"
+     },
+     "free_shipping": {
+      "type": "boolean"
+     },
+     "free_shipping_threshold_minor": {
+      "type": "integer"
+     },
+     "shipping_method": {
+      "type": "string"
+     },
+     "shipping_minor": {
+      "type": "integer"
+     },
+     "subtotal_minor": {
+      "type": "integer"
+     },
+     "total_minor": {
+      "type": "integer"
+     }
+    }
+   },
+   "CategoryIn": {
+    "properties": {
+     "name": {
+      "type": "string"
+     },
+     "slug": {
+      "type": "string"
+     },
+     "sort_order": {
+      "type": "integer"
+     }
+    }
+   },
+   "CategoryOut": {
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "slug": {
+      "type": "string"
+     },
+     "sort_order": {
+      "type": "integer"
+     }
+    }
+   },
+   "CategoryRef": {
+    "properties": {
+     "name": {
+      "type": "string"
+     },
+     "slug": {
+      "type": "string"
+     }
+    }
+   },
+   "ChangePasswordIn": {
+    "properties": {
+     "current_password": {
+      "type": "string"
+     },
+     "new_password": {
+      "type": "string"
+     }
+    }
+   },
+   "CheckoutAddress": {
+    "properties": {
+     "city": {
+      "type": "string"
+     },
+     "country": {
+      "type": "string"
+     },
+     "line1": {
+      "type": "string"
+     },
+     "line2": {
+      "type": "any"
+     },
+     "phone": {
+      "type": "any"
+     },
+     "postal_code": {
+      "type": "string"
+     },
+     "recipient_name": {
+      "type": "string"
+     }
+    }
+   },
+   "CheckoutIn": {
+    "properties": {
+     "address": {
+      "type": "$ref"
+     },
+     "cart_id": {
+      "type": "string"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "email": {
+      "type": "string"
+     },
+     "expected_total_minor": {
+      "type": "any"
+     },
+     "payment_method": {
+      "type": "string"
+     },
+     "shipping_method": {
+      "type": "string"
+     }
+    }
+   },
+   "CollectionIn": {
+    "properties": {
+     "image_alt": {
+      "type": "any"
+     },
+     "image_src": {
+      "type": "any"
+     },
+     "name": {
+      "type": "string"
+     },
+     "slug": {
+      "type": "string"
+     },
+     "sort_order": {
+      "type": "integer"
+     },
+     "tagline": {
+      "type": "any"
+     }
+    }
+   },
+   "CollectionOut": {
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "image_alt": {
+      "type": "any"
+     },
+     "image_src": {
+      "type": "any"
+     },
+     "name": {
+      "type": "string"
+     },
+     "product_count": {
+      "type": "integer"
+     },
+     "slug": {
+      "type": "string"
+     },
+     "sort_order": {
+      "type": "integer"
+     },
+     "tagline": {
+      "type": "any"
+     }
+    }
+   },
+   "ColorOverrideIn": {
+    "properties": {
+     "colors": {
+      "type": "array"
+     }
+    }
+   },
+   "CouponAdminIn": {
+    "properties": {
+     "code": {
+      "type": "string"
+     },
+     "ends_at": {
+      "type": "any"
+     },
+     "is_active": {
+      "type": "boolean"
+     },
+     "max_redemptions": {
+      "type": "any"
+     },
+     "min_subtotal_minor": {
+      "type": "integer"
+     },
+     "percent_off": {
+      "type": "integer"
+     },
+     "starts_at": {
+      "type": "any"
+     }
+    }
+   },
+   "CouponIn": {
+    "properties": {
+     "code": {
+      "type": "string"
+     }
+    }
+   },
+   "CouponPatch": {
+    "properties": {
+     "ends_at": {
+      "type": "any"
+     },
+     "is_active": {
+      "type": "any"
+     },
+     "max_redemptions": {
+      "type": "any"
+     },
+     "min_subtotal_minor": {
+      "type": "any"
+     },
+     "percent_off": {
+      "type": "any"
+     },
+     "starts_at": {
+      "type": "any"
+     }
+    }
+   },
+   "CustomerStatusIn": {
+    "properties": {
+     "status": {
+      "type": "string"
+     }
+    }
+   },
+   "FinalizeIn": {
+    "properties": {
+     "bytes": {
+      "type": "any"
+     },
+     "format": {
+      "type": "any"
+     },
+     "height": {
+      "type": "any"
+     },
+     "public_id": {
+      "type": "string"
+     },
+     "resource_type": {
+      "type": "string"
+     },
+     "signature": {
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "width": {
+      "type": "any"
+     }
+    }
+   },
+   "ForgotPasswordIn": {
+    "properties": {
+     "email": {
+      "type": "string"
+     }
+    }
+   },
+   "GoogleExchangeIn": {
+    "properties": {
+     "display_name": {
+      "type": "string"
+     },
+     "email": {
+      "type": "string"
+     },
+     "email_verified": {
+      "type": "boolean"
+     },
+     "subject": {
+      "type": "string"
+     }
+    }
+   },
+   "GoogleLinkIn": {
+    "properties": {
+     "current_password": {
+      "type": "any"
+     },
+     "display_name": {
+      "type": "string"
+     },
+     "email": {
+      "type": "string"
+     },
+     "email_verified": {
+      "type": "boolean"
+     },
+     "session_id": {
+      "type": "string"
+     },
+     "subject": {
+      "type": "string"
+     },
+     "user_id": {
+      "type": "string"
+     }
+    }
+   },
+   "HTTPValidationError": {
+    "properties": {
+     "detail": {
+      "type": "array"
+     }
+    }
+   },
+   "ImageIn": {
+    "properties": {
+     "alt": {
+      "type": "string"
+     },
+     "position": {
+      "type": "integer"
+     },
+     "presentation": {
+      "type": "any"
+     },
+     "src": {
+      "type": "string"
+     }
+    }
+   },
+   "ImageOut": {
+    "properties": {
+     "alt": {
+      "type": "string"
+     },
+     "format": {
+      "type": "any"
+     },
+     "height": {
+      "type": "any"
+     },
+     "id": {
+      "type": "string"
+     },
+     "position": {
+      "type": "integer"
+     },
+     "presentation": {
+      "type": "any"
+     },
+     "provider": {
+      "type": "any"
+     },
+     "public_id": {
+      "type": "any"
+     },
+     "src": {
+      "type": "string"
+     },
+     "version": {
+      "type": "any"
+     },
+     "width": {
+      "type": "any"
+     }
+    }
+   },
+   "ImagePatchIn": {
+    "properties": {
+     "alt": {
+      "type": "any"
+     },
+     "primary": {
+      "type": "boolean"
+     }
+    }
+   },
+   "IntentIn": {
+    "properties": {
+     "alt": {
+      "type": "string"
+     },
+     "position": {
+      "type": "any"
+     },
+     "primary": {
+      "type": "boolean"
+     },
+     "replace_image_id": {
+      "type": "any"
+     }
+    }
+   },
+   "InteractionEventIn": {
+    "properties": {
+     "client_event_id": {
+      "type": "string"
+     },
+     "event_type": {
+      "type": "string"
+     },
+     "product_slug": {
+      "type": "string"
+     }
+    }
+   },
+   "InteractionEventOut": {
+    "properties": {
+     "duplicate": {
+      "type": "boolean"
+     },
+     "recorded": {
+      "type": "boolean"
+     },
+     "tracking_enabled": {
+      "type": "boolean"
+     }
+    }
+   },
+   "InternalLogoutIn": {
+    "properties": {
+     "session_id": {
+      "type": "string"
+     }
+    }
+   },
+   "OrderIn": {
+    "properties": {
+     "image_ids": {
+      "type": "array"
+     }
+    }
+   },
+   "OrderTransitionIn": {
+    "properties": {
+     "note": {
+      "type": "any"
+     },
+     "status": {
+      "type": "string"
+     }
+    }
+   },
+   "PreferencesIn": {
+    "properties": {
+     "colours": {
+      "type": "array"
+     },
+     "newsletter": {
+      "type": "boolean"
+     },
+     "occasions": {
+      "type": "array"
+     },
+     "order_updates": {
+      "type": "boolean"
+     },
+     "personalization_enabled": {
+      "type": "boolean"
+     },
+     "sizes": {
+      "type": "array"
+     }
+    }
+   },
+   "PreferencesOut": {
+    "properties": {
+     "colours": {
+      "type": "array"
+     },
+     "newsletter": {
+      "type": "boolean"
+     },
+     "occasions": {
+      "type": "array"
+     },
+     "order_updates": {
+      "type": "boolean"
+     },
+     "personalization_enabled": {
+      "type": "boolean"
+     },
+     "sizes": {
+      "type": "array"
+     }
+    }
+   },
+   "ProductColorOut": {
+    "properties": {
+     "extraction_version": {
+      "type": "string"
+     },
+     "hex": {
+      "type": "string"
+     },
+     "name": {
+      "type": "any"
+     },
+     "proportion": {
+      "type": "number"
+     },
+     "source": {
+      "type": "string"
+     }
+    }
+   },
+   "ProductColorsOut": {
+    "properties": {
+     "colors": {
+      "type": "array"
+     },
+     "product_slug": {
+      "type": "string"
+     }
+    }
+   },
+   "ProductIn": {
+    "properties": {
+     "category_slug": {
+      "type": "string"
+     },
+     "compare_at_price_minor": {
+      "type": "any"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "description": {
+      "type": "string"
+     },
+     "fabric": {
+      "type": "any"
+     },
+     "gender": {
+      "type": "string"
+     },
+     "images": {
+      "type": "array"
+     },
+     "is_new": {
+      "type": "boolean"
+     },
+     "is_trending": {
+      "type": "boolean"
+     },
+     "name": {
+      "type": "string"
+     },
+     "price_minor": {
+      "type": "integer"
+     },
+     "slug": {
+      "type": "string"
+     },
+     "status": {
+      "type": "string"
+     },
+     "variants": {
+      "type": "array"
+     }
+    }
+   },
+   "ProductOut": {
+    "properties": {
+     "category": {
+      "type": "$ref"
+     },
+     "collections": {
+      "type": "array"
+     },
+     "compare_at_price_minor": {
+      "type": "any"
+     },
+     "created_at": {
+      "type": "string"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "description": {
+      "type": "string"
+     },
+     "fabric": {
+      "type": "any"
+     },
+     "gender": {
+      "type": "string"
+     },
+     "id": {
+      "type": "string"
+     },
+     "images": {
+      "type": "array"
+     },
+     "is_new": {
+      "type": "boolean"
+     },
+     "is_trending": {
+      "type": "boolean"
+     },
+     "name": {
+      "type": "string"
+     },
+     "occasion": {
+      "type": "array"
+     },
+     "price_minor": {
+      "type": "integer"
+     },
+     "rating_avg": {
+      "type": "number"
+     },
+     "review_count": {
+      "type": "integer"
+     },
+     "slug": {
+      "type": "string"
+     },
+     "status": {
+      "type": "string"
+     },
+     "variants": {
+      "type": "array"
+     }
+    }
+   },
+   "ProductPage": {
+    "properties": {
+     "items": {
+      "type": "array"
+     },
+     "page": {
+      "type": "integer"
+     },
+     "page_size": {
+      "type": "integer"
+     },
+     "total": {
+      "type": "integer"
+     }
+    }
+   },
+   "ProductPatch": {
+    "properties": {
+     "category_slug": {
+      "type": "any"
+     },
+     "compare_at_price_minor": {
+      "type": "any"
+     },
+     "description": {
+      "type": "any"
+     },
+     "fabric": {
+      "type": "any"
+     },
+     "gender": {
+      "type": "any"
+     },
+     "is_new": {
+      "type": "any"
+     },
+     "is_trending": {
+      "type": "any"
+     },
+     "name": {
+      "type": "any"
+     },
+     "price_minor": {
+      "type": "any"
+     },
+     "status": {
+      "type": "any"
+     }
+    }
+   },
+   "ProfileOut": {
+    "properties": {
+     "display_name": {
+      "type": "string"
+     },
+     "email": {
+      "type": "string"
+     },
+     "email_verified": {
+      "type": "boolean"
+     },
+     "id": {
+      "type": "string"
+     },
+     "roles": {
+      "type": "array"
+     },
+     "status": {
+      "type": "string"
+     }
+    }
+   },
+   "ProfilePatch": {
+    "properties": {
+     "display_name": {
+      "type": "string"
+     }
+    }
+   },
+   "RecommendationOut": {
+    "properties": {
+     "mode": {
+      "type": "string"
+     },
+     "personalized": {
+      "type": "boolean"
+     },
+     "results": {
+      "type": "array"
+     },
+     "source_slug": {
+      "type": "any"
+     },
+     "status": {
+      "type": "string"
+     },
+     "total": {
+      "type": "integer"
+     },
+     "tracking_enabled": {
+      "type": "boolean"
+     }
+    }
+   },
+   "RegisterIn": {
+    "properties": {
+     "display_name": {
+      "type": "string"
+     },
+     "email": {
+      "type": "string"
+     },
+     "password": {
+      "type": "string"
+     }
+    }
+   },
+   "ResendVerificationIn": {
+    "properties": {
+     "email": {
+      "type": "string"
+     }
+    }
+   },
+   "ResetPasswordIn": {
+    "properties": {
+     "new_password": {
+      "type": "string"
+     },
+     "token": {
+      "type": "string"
+     }
+    }
+   },
+   "ReviewIn": {
+    "properties": {
+     "body": {
+      "type": "string"
+     },
+     "product_slug": {
+      "type": "string"
+     },
+     "rating": {
+      "type": "integer"
+     },
+     "title": {
+      "type": "string"
+     }
+    }
+   },
+   "ReviewModerationIn": {
+    "properties": {
+     "status": {
+      "type": "string"
+     }
+    }
+   },
+   "ReviewOut": {
+    "properties": {
+     "author_name": {
+      "type": "string"
+     },
+     "body": {
+      "type": "string"
+     },
+     "created_at": {
+      "type": "string"
+     },
+     "id": {
+      "type": "string"
+     },
+     "product_slug": {
+      "type": "string"
+     },
+     "rating": {
+      "type": "integer"
+     },
+     "status": {
+      "type": "string"
+     },
+     "title": {
+      "type": "string"
+     }
+    }
+   },
+   "ReviewPage": {
+    "properties": {
+     "items": {
+      "type": "array"
+     },
+     "page": {
+      "type": "integer"
+     },
+     "page_size": {
+      "type": "integer"
+     },
+     "total": {
+      "type": "integer"
+     }
+    }
+   },
+   "SavedLookAddToCartIn": {
+    "properties": {
+     "confirm_partial": {
+      "type": "boolean"
+     }
+    }
+   },
+   "SavedLookAddToCartOut": {
+    "properties": {
+     "added": {
+      "type": "array"
+     },
+     "adjustments": {
+      "type": "array"
+     },
+     "cart": {
+      "type": "$ref"
+     },
+     "revalidation": {
+      "type": "$ref"
+     },
+     "skipped": {
+      "type": "array"
+     }
+    }
+   },
+   "SavedLookIn": {
+    "properties": {
+     "items": {
+      "type": "array"
+     },
+     "source": {
+      "type": "string"
+     },
+     "title": {
+      "type": "string"
+     }
+    }
+   },
+   "SavedLookItemIn": {
+    "properties": {
+     "quantity": {
+      "type": "integer"
+     },
+     "sku": {
+      "type": "string"
+     }
+    }
+   },
+   "SavedLookItemOut": {
+    "properties": {
+     "color": {
+      "type": "string"
+     },
+     "product_slug": {
+      "type": "string"
+     },
+     "quantity": {
+      "type": "integer"
+     },
+     "size": {
+      "type": "string"
+     },
+     "sku": {
+      "type": "string"
+     }
+    }
+   },
+   "SavedLookOut": {
+    "properties": {
+     "created_at": {
+      "type": "string"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "id": {
+      "type": "string"
+     },
+     "items": {
+      "type": "array"
+     },
+     "source": {
+      "type": "string"
+     },
+     "title": {
+      "type": "string"
+     },
+     "total_minor_snapshot": {
+      "type": "any"
+     }
+    }
+   },
+   "SavedLookRevalidateItemOut": {
+    "properties": {
+     "available": {
+      "type": "boolean"
+     },
+     "color": {
+      "type": "string"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "product_slug": {
+      "type": "string"
+     },
+     "quantity": {
+      "type": "integer"
+     },
+     "reason": {
+      "type": "any"
+     },
+     "size": {
+      "type": "string"
+     },
+     "sku": {
+      "type": "string"
+     },
+     "stock_available": {
+      "type": "integer"
+     },
+     "unit_price_minor": {
+      "type": "integer"
+     }
+    }
+   },
+   "SavedLookRevalidateOut": {
+    "properties": {
+     "currency": {
+      "type": "string"
+     },
+     "items": {
+      "type": "array"
+     },
+     "partial": {
+      "type": "boolean"
+     },
+     "saved_look_id": {
+      "type": "string"
+     },
+     "total_minor": {
+      "type": "integer"
+     },
+     "total_minor_snapshot": {
+      "type": "any"
+     }
+    }
+   },
+   "SemanticSearchIn": {
+    "properties": {
+     "filters": {
+      "type": "$ref"
+     },
+     "limit": {
+      "type": "integer"
+     },
+     "query": {
+      "type": "string"
+     }
+    }
+   },
+   "SimulatePaymentIn": {
+    "properties": {
+     "outcome": {
+      "type": "string"
+     }
+    }
+   },
+   "StylistExtractedOut": {
+    "properties": {
+     "budget_minor": {
+      "type": "any"
+     },
+     "budget_strict": {
+      "type": "boolean"
+     },
+     "categories": {
+      "type": "array"
+     },
+     "colors": {
+      "type": "array"
+     },
+     "currency": {
+      "type": "any"
+     },
+     "excluded_categories": {
+      "type": "array"
+     },
+     "excluded_colors": {
+      "type": "array"
+     },
+     "gender": {
+      "type": "any"
+     },
+     "occasion": {
+      "type": "any"
+     },
+     "sizes": {
+      "type": "array"
+     }
+    }
+   },
+   "StylistHistoryItem": {
+    "properties": {
+     "role": {
+      "type": "string"
+     },
+     "text": {
+      "type": "string"
+     }
+    }
+   },
+   "StylistIn": {
+    "properties": {
+     "history": {
+      "type": "array"
+     },
+     "message": {
+      "type": "string"
+     },
+     "preferences": {
+      "type": "any"
+     }
+    }
+   },
+   "StylistItemOut": {
+    "properties": {
+     "color": {
+      "type": "string"
+     },
+     "colors": {
+      "type": "array"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "link": {
+      "type": "string"
+     },
+     "matching_variant_sku": {
+      "type": "string"
+     },
+     "price_minor": {
+      "type": "integer"
+     },
+     "product": {
+      "type": "$ref"
+     },
+     "rank": {
+      "type": "integer"
+     },
+     "reason": {
+      "type": "any"
+     },
+     "role": {
+      "type": "any"
+     },
+     "size": {
+      "type": "string"
+     },
+     "stock_available": {
+      "type": "integer"
+     },
+     "thumbnail": {
+      "type": "any"
+     },
+     "variant_id": {
+      "type": "string"
+     }
+    }
+   },
+   "StylistOut": {
+    "properties": {
+     "alternatives": {
+      "type": "array"
+     },
+     "clarification_question": {
+      "type": "any"
+     },
+     "extracted": {
+      "type": "$ref"
+     },
+     "message": {
+      "type": "string"
+     },
+     "mode": {
+      "type": "string"
+     },
+     "outfits": {
+      "type": "array"
+     },
+     "provider": {
+      "type": "$ref"
+     },
+     "status": {
+      "type": "string"
+     },
+     "suggestions": {
+      "type": "array"
+     }
+    }
+   },
+   "StylistOutfitOut": {
+    "properties": {
+     "currency": {
+      "type": "string"
+     },
+     "explanation": {
+      "type": "string"
+     },
+     "id": {
+      "type": "string"
+     },
+     "items": {
+      "type": "array"
+     },
+     "total_minor": {
+      "type": "integer"
+     }
+    }
+   },
+   "StylistPreferencesIn": {
+    "properties": {
+     "budget_minor": {
+      "type": "any"
+     },
+     "budget_strict": {
+      "type": "boolean"
+     },
+     "category": {
+      "type": "any"
+     },
+     "colors": {
+      "type": "array"
+     },
+     "currency": {
+      "type": "any"
+     },
+     "excluded_categories": {
+      "type": "array"
+     },
+     "excluded_colors": {
+      "type": "array"
+     },
+     "gender": {
+      "type": "any"
+     },
+     "occasion": {
+      "type": "any"
+     },
+     "sizes": {
+      "type": "array"
+     }
+    }
+   },
+   "StylistProviderOut": {
+    "properties": {
+     "enabled": {
+      "type": "boolean"
+     },
+     "fallback_reason": {
+      "type": "any"
+     },
+     "used": {
+      "type": "boolean"
+     }
+    }
+   },
+   "ValidationError": {
+    "properties": {
+     "loc": {
+      "type": "array"
+     },
+     "msg": {
+      "type": "string"
+     },
+     "type": {
+      "type": "string"
+     }
+    }
+   },
+   "VariantIn": {
+    "properties": {
+     "color": {
+      "type": "string"
+     },
+     "color_hex": {
+      "type": "any"
+     },
+     "is_active": {
+      "type": "boolean"
+     },
+     "price_minor": {
+      "type": "any"
+     },
+     "size": {
+      "type": "string"
+     },
+     "sku": {
+      "type": "string"
+     },
+     "stock_on_hand": {
+      "type": "integer"
+     }
+    }
+   },
+   "VariantOut": {
+    "properties": {
+     "color": {
+      "type": "string"
+     },
+     "color_hex": {
+      "type": "any"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "id": {
+      "type": "string"
+     },
+     "is_active": {
+      "type": "boolean"
+     },
+     "price_minor": {
+      "type": "integer"
+     },
+     "product_slug": {
+      "type": "string"
+     },
+     "size": {
+      "type": "string"
+     },
+     "sku": {
+      "type": "string"
+     },
+     "stock_available": {
+      "type": "integer"
+     },
+     "stock_on_hand": {
+      "type": "integer"
+     },
+     "stock_reserved": {
+      "type": "integer"
+     }
+    }
+   },
+   "VariantPage": {
+    "properties": {
+     "items": {
+      "type": "array"
+     },
+     "page": {
+      "type": "integer"
+     },
+     "page_size": {
+      "type": "integer"
+     },
+     "total": {
+      "type": "integer"
+     }
+    }
+   },
+   "VariantPatch": {
+    "properties": {
+     "color": {
+      "type": "any"
+     },
+     "color_hex": {
+      "type": "any"
+     },
+     "is_active": {
+      "type": "any"
+     },
+     "price_minor": {
+      "type": "any"
+     },
+     "size": {
+      "type": "any"
+     },
+     "stock_on_hand": {
+      "type": "any"
+     }
+    }
+   },
+   "VariantStockOut": {
+    "properties": {
+     "color": {
+      "type": "string"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "in_stock": {
+      "type": "boolean"
+     },
+     "price_minor": {
+      "type": "integer"
+     },
+     "size": {
+      "type": "string"
+     },
+     "sku": {
+      "type": "string"
+     },
+     "stock_available": {
+      "type": "integer"
+     }
+    }
+   },
+   "VerifyCredentialsIn": {
+    "properties": {
+     "email": {
+      "type": "string"
+     },
+     "password": {
+      "type": "string"
+     }
+    }
+   },
+   "VerifyEmailIn": {
+    "properties": {
+     "token": {
+      "type": "string"
+     }
+    }
+   },
+   "WishlistAddOut": {
+    "properties": {
+     "product_slug": {
+      "type": "string"
+     },
+     "wishlisted": {
+      "type": "boolean"
+     }
+    }
+   },
+   "WishlistIn": {
+    "properties": {
+     "product_slug": {
+      "type": "string"
+     }
+    }
+   }
+  }
+ }
+}

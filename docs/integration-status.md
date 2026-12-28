@@ -181,3 +181,97 @@ no live send/upload/billable call was made.
 ### Next dependency
 
 Phase 7.1 typed API client + catalog integration. Not started.
+
+## Phase 7.1 — Typed API client + catalog (2026-12-28)
+
+- DTOs generated from FastAPI's actual OpenAPI: `scripts/export_openapi.py`
+  writes the trimmed snapshot `lib/api/openapi-contract.json`;
+  `npm run contract:check` (`scripts/check-openapi-contract.mjs`) fails on
+  missing routes/methods, schema fields, or catalog query parameters
+  (30 routes / 10 schemas verified). Backend catalog/customer/cart routes
+  now declare typed `response_model`s (ProductPage, CartOut, SavedLookOut,
+  …) so the schema is real, not inferred.
+- Runtime validation in `lib/api/contracts.ts`: IDs/UUIDs, slugs, variant
+  SKUs (unique, disabled excluded), nullable fields, integer minor-unit
+  money + ISO currency, timestamps, pagination bounds, cart line/totals
+  arithmetic. Drift raises a contract error shown to the user — the UI
+  never silently falls back to the mock catalog in API mode.
+- Client (`lib/api/store-client.ts`): server-filtered
+  `listProductsPage` (multi-value facets, sort mapping, page/page_size),
+  `getProduct` by slug, `searchProducts`, `collections`, `reviews`;
+  one bounded retry for safe GETs only (429/502/503/network, Retry-After
+  honoured, capped); mutations never auto-retry. Errors carry status,
+  code, request ID, retry-after and details.
+- Proxy (`/api/store/[...path]`): explicit route+method allowlist
+  (incl. saved-look revalidate/add-to-cart), traversal/empty/backslash
+  segments rejected, segments re-encoded, browser Authorization/identity/
+  role headers never forwarded, unrelated cookies never forwarded,
+  JSON + multipart handled, upstream status/request-ID/retry-after
+  propagated. Cache policy: private/no-store for me/cart/admin/AI;
+  public catalog `max-age=0, must-revalidate` so admin edits show on
+  refresh (`refreshCatalog(true)` also runs after RealAdmin saves).
+- Storefront in API mode: homepage collections/new/trending, catalog
+  pages (server filters/sort/pagination, load-more appends pages, URL
+  `page` restored, out-of-range page resets to 1, obsolete responses
+  aborted), header search + bag subtotal, quick view (fresh fetch by
+  slug), product detail (fresh fetch by slug, real reviews, archived/
+  unknown = 404 state, variant prices, quantity capped at stock),
+  related/similar via existing AI rails. Skeletons, empty states,
+  accessible `role=alert` errors with Retry, missing-image placeholder
+  (no substitute stock photo). Backend: comma-separated multi-facets
+  (IN within facet, AND across; category/collection by slug or name),
+  size/color/in-stock must hold on the same active variant,
+  `min>max` → 422, archived excluded, disabled variants hidden publicly
+  (admin still sees them), inactive variant stock → 404.
+- Verified local: price change in the dev DB reflected in listing +
+  detail through the Next proxy ($240 → $259 → restored); broken slug
+  404; identity-header spoof → 401; arbitrary proxy route → 404.
+
+## Phase 7.2 — Accounts, carts, saved looks (2026-12-28)
+
+- Auth: register/verify/resend/forgot/reset/login/logout/profile/
+  addresses/preferences all on the Phase 4 Auth.js + FastAPI flow;
+  no mock bypass in integrated mode (demo dashboard only when the API
+  flag is off). Safe post-login return (`callbackUrl`/`next` validated
+  by `safeCallbackUrl`, Google included).
+- Server-state engine (`lib/api/server-state.ts`): FastAPI owns cart
+  lines/quantities/prices/totals, wishlist and saved outfits; Zustand
+  is a transient mirror and private slices are **not persisted** to
+  localStorage in API mode (stale demo/other-customer state is ignored
+  on rehydrate). Optimistic edits reconcile through one serialized
+  queue; failures refetch and roll back with a notice. Guest state is
+  scoped to the server guest-cart token; guest wishlist/outfits push to
+  the account on sign-in.
+- Merge: guest cart merges once on login with stock adjustments shown;
+  backend merge is idempotent (migration `0009_cart_merged_into`):
+  repeat merge by the same user returns `already_merged: true` with
+  quantities unchanged; merged into a different user → 404. Cart
+  add/patch enforce stock caps (409 `insufficient_stock` with
+  `{sku, stock_available, requested}`). Checkout no longer re-adds bag
+  lines to the account cart (that would have doubled quantities);
+  coupon apply/remove and order-summary totals are server-side.
+- Saved outfits: stable variant SKUs saved from Atelier/stylist;
+  `POST /me/saved-looks/{id}/revalidate` reports per-item availability/
+  current price/reason + partial flag; add-to-cart requires explicit
+  confirmation for a partial outfit (409
+  `partial_outfit_confirmation_required`, cart unchanged), then adds
+  available pieces only with stock caps/adjustments reported. Wired in
+  account outfits tab and Saved Looks page.
+- Logout/account switch: generation counter discards in-flight personal
+  responses, private caches/state cleared (incl. guest credential,
+  recently viewed, search history); customer B isolation verified in
+  backend tests (addresses/wishlist/saved looks/orders) and direct-API
+  401/404 checks. Back-button safety follows from no persisted private
+  state + server revalidation on load.
+- Verified local (real stack: disposable PG + FastAPI + Next API mode):
+  guest added 2 products → register → email verify (capture) → sign in
+  → merge ×3 → exactly 2 items, quantity 1 each, `already_merged` on
+  repeats; wishlist + saved-look create/revalidate; pages 200.
+- Tests: backend **107/107** (8 new Phase 7 tests), frontend **34/34**
+  (4 new), typecheck ✅, lint ✅, contract check ✅, production build ✅.
+  Payments and virtual try-on remain simulated; demo mode unchanged.
+  No AWS/Vercel deployment, no paid/live provider calls.
+
+### Next dependency
+
+Phase 7.3 AI shopping + Atelier integration. Not started.

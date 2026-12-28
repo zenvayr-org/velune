@@ -21,7 +21,20 @@ from app.errors import ApiError, conflict, not_found, unprocessable
 router = APIRouter(tags=["cart", "checkout"])
 
 
-@router.post("/carts", status_code=201)
+async def _stock_available(session: AsyncSession, variant) -> int:
+    await session.refresh(variant, ["inventory"])
+    inv = variant.inventory
+    return (inv.stock_on_hand - inv.stock_reserved) if inv else 0
+
+
+def _assert_stock(sku: str, requested: int, available: int) -> None:
+    if requested > available:
+        raise conflict("insufficient_stock",
+                       f"Only {available} of {sku} available.",
+                       sku=sku, stock_available=available, requested=requested)
+
+
+@router.post("/carts", status_code=201, response_model=s.CartOut)
 async def create_cart(session: AsyncSession = Depends(get_session),
                       principal: Principal | None = Depends(get_optional_principal)):
     if principal is not None:
@@ -41,7 +54,7 @@ async def create_cart(session: AsyncSession = Depends(get_session),
     return await svc.cart_out(session, cart, guest_token=token)
 
 
-@router.get("/carts/{cart_id}")
+@router.get("/carts/{cart_id}", response_model=s.CartOut)
 async def get_cart(cart_id: uuid.UUID, shipping_method: str = "standard",
                    session: AsyncSession = Depends(get_session),
                    principal: Principal | None = Depends(get_optional_principal),
@@ -52,7 +65,7 @@ async def get_cart(cart_id: uuid.UUID, shipping_method: str = "standard",
     return await svc.cart_out(session, cart, shipping_method)
 
 
-@router.post("/carts/{cart_id}/items", status_code=201)
+@router.post("/carts/{cart_id}/items", status_code=201, response_model=s.CartOut)
 async def add_cart_item(cart_id: uuid.UUID, payload: s.CartItemIn,
                         session: AsyncSession = Depends(get_session),
                         principal: Principal | None = Depends(get_optional_principal),
@@ -64,34 +77,40 @@ async def add_cart_item(cart_id: uuid.UUID, payload: s.CartItemIn,
     item = (await session.execute(select(m.CartItem).where(
         m.CartItem.cart_id == cart.id,
         m.CartItem.variant_id == variant.id))).scalar_one_or_none()
+    requested = payload.quantity + (item.quantity if item else 0)
+    _assert_stock(payload.sku, requested,
+                  await _stock_available(session, variant))
     if item is None:
         session.add(m.CartItem(cart_id=cart.id, variant_id=variant.id,
                                quantity=payload.quantity))
     else:  # duplicate add merges into the single row per variant
-        item.quantity = min(99, item.quantity + payload.quantity)
+        item.quantity = min(99, requested)
     await session.flush()
     return await svc.cart_out(session, cart)
 
 
-@router.patch("/carts/{cart_id}/items/{sku}")
+@router.patch("/carts/{cart_id}/items/{sku}", response_model=s.CartOut)
 async def update_cart_item(cart_id: uuid.UUID, sku: str, payload: s.CartItemPatch,
                            session: AsyncSession = Depends(get_session),
                            principal: Principal | None = Depends(get_optional_principal),
                            x_guest_cart_token: str | None = Header(default=None)):
     cart = await svc.resolve_cart(session, cart_id, principal, x_guest_cart_token,
                                   require_active=True)
-    variant, _ = await svc.get_variant_by_sku(session, sku)
+    variant, product = await svc.get_variant_by_sku(session, sku)
+    svc.assert_variant_sellable(variant, product, cart.currency)
     item = (await session.execute(select(m.CartItem).where(
         m.CartItem.cart_id == cart.id,
         m.CartItem.variant_id == variant.id))).scalar_one_or_none()
     if item is None:
         raise not_found("Cart item")
+    _assert_stock(sku, payload.quantity,
+                  await _stock_available(session, variant))
     item.quantity = payload.quantity
     await session.flush()
     return await svc.cart_out(session, cart)
 
 
-@router.delete("/carts/{cart_id}/items/{sku}")
+@router.delete("/carts/{cart_id}/items/{sku}", response_model=s.CartOut)
 async def remove_cart_item(cart_id: uuid.UUID, sku: str,
                            session: AsyncSession = Depends(get_session),
                            principal: Principal | None = Depends(get_optional_principal),
@@ -108,7 +127,7 @@ async def remove_cart_item(cart_id: uuid.UUID, sku: str,
     return await svc.cart_out(session, cart)
 
 
-@router.post("/carts/{cart_id}/coupon")
+@router.post("/carts/{cart_id}/coupon", response_model=s.CartOut)
 async def apply_coupon(cart_id: uuid.UUID, payload: s.CouponIn,
                        session: AsyncSession = Depends(get_session),
                        principal: Principal | None = Depends(get_optional_principal),
@@ -127,7 +146,7 @@ async def apply_coupon(cart_id: uuid.UUID, payload: s.CouponIn,
     return await svc.cart_out(session, cart)
 
 
-@router.delete("/carts/{cart_id}/coupon")
+@router.delete("/carts/{cart_id}/coupon", response_model=s.CartOut)
 async def remove_coupon(cart_id: uuid.UUID,
                         session: AsyncSession = Depends(get_session),
                         principal: Principal | None = Depends(get_optional_principal),
@@ -139,14 +158,34 @@ async def remove_coupon(cart_id: uuid.UUID,
     return await svc.cart_out(session, cart)
 
 
-@router.post("/carts/merge")
+@router.post("/carts/merge", response_model=s.CartMergeOut)
 async def merge_guest_cart(payload: s.CartMergeIn,
                            session: AsyncSession = Depends(get_session),
                            principal: Principal = Depends(get_current_principal)):
     """Guest→user merge (used by Phase 4 login). Transactional; quantities are
-    capped at available stock and every adjustment is reported."""
+    capped at available stock and every adjustment is reported. Repeating
+    the merge with the same guest cart+token after success is idempotent:
+    it returns the current user cart with adjustments=[] and
+    already_merged=true, quantities unchanged. A guest cart already
+    merged into a DIFFERENT user 404s without leaking."""
     guest = await svc.resolve_cart(session, payload.guest_cart_id, None,
-                                   payload.guest_token, require_active=True)
+                                   payload.guest_token)
+    if guest.status == "merged":
+        if guest.merged_into_user_id != principal.user_id:
+            raise not_found("Cart")  # privacy-preserving
+        user_cart = (await session.execute(select(m.Cart).where(
+            m.Cart.user_id == principal.user_id, m.Cart.status == "active")
+            .order_by(m.Cart.created_at.desc()))).scalars().first()
+        if user_cart is None:
+            user_cart = m.Cart(user_id=principal.user_id, currency=guest.currency)
+            session.add(user_cart)
+            await session.flush()
+        out = await svc.cart_out(session, user_cart)
+        out["adjustments"] = []
+        out["already_merged"] = True
+        return out
+    if guest.status != "active":
+        raise conflict("cart_not_active", f"Cart is {guest.status}.")
     user_cart = (await session.execute(select(m.Cart).where(
         m.Cart.user_id == principal.user_id, m.Cart.status == "active")
         .order_by(m.Cart.created_at.desc()))).scalars().first()
@@ -177,9 +216,11 @@ async def merge_guest_cart(payload: s.CartMergeIn,
     if guest.coupon_id and not user_cart.coupon_id:
         user_cart.coupon_id = guest.coupon_id
     guest.status = "merged"
+    guest.merged_into_user_id = principal.user_id
     await session.flush()
     out = await svc.cart_out(session, user_cart)
     out["adjustments"] = adjustments
+    out["already_merged"] = False
     return out
 
 

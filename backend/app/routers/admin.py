@@ -54,7 +54,7 @@ async def admin_list_products(session: AsyncSession = Depends(get_session),
     products = (await session.execute(
         query.order_by(m.Product.name).offset((page - 1) * page_size).limit(page_size)
     )).scalars().unique().all()
-    return svc.page_out([await svc.product_out(session, p) for p in products],
+    return svc.page_out([await svc.product_out(session, p, include_inactive_variants=True) for p in products],
                         total, page, page_size)
 
 
@@ -90,7 +90,7 @@ async def admin_create_product(payload: s.ProductIn,
     except IntegrityError:
         await session.rollback()
         raise conflict("product_conflict", "Slug or SKU already exists.")
-    return await svc.product_out(session, await _product(session, payload.slug))
+    return await svc.product_out(session, await _product(session, payload.slug), include_inactive_variants=True)
 
 
 @router.patch("/products/{slug}")
@@ -117,7 +117,7 @@ async def admin_patch_product(slug: str, payload: s.ProductPatch,
     await svc.audit(session, admin.user_id, "product.update", "product", slug,
                     {"fields": sorted(data)})
     await session.flush()
-    return await svc.product_out(session, await _product(session, slug))
+    return await svc.product_out(session, await _product(session, slug), include_inactive_variants=True)
 
 
 @router.delete("/products/{slug}")

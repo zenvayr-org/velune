@@ -561,3 +561,119 @@ test("Phase 6.3/6.5: Google cancellation copy, email login, demo payments", () =
     assert.ok(!checkout.includes(field), field);
   }
 });
+
+import {
+  ContractError, catalogQueryString, parseApiCart, parseApiPage,
+  parseApiProduct, toProduct,
+} from "../lib/api/contracts.ts";
+
+const apiProductFixture = (overrides = {}) => ({
+  id: "11111111-1111-4111-8111-111111111111",
+  slug: "sculpted-blazer", name: "Sculpted blazer",
+  description: "Tailored.", category: { slug: "tailoring", name: "Tailoring" },
+  collections: [{ slug: "atelier", name: "Atelier" }],
+  gender: "women", fabric: null, occasion: ["evening"],
+  price_minor: 24000, compare_at_price_minor: null, currency: "USD",
+  status: "published", is_new: true, is_trending: false,
+  rating_avg: 4.8, review_count: 12, images: [],
+  variants: [
+    { id: "22222222-2222-4222-8222-222222222222", sku: "blazer-scarlet-m",
+      product_slug: "sculpted-blazer", size: "M", color: "Scarlet",
+      color_hex: null, price_minor: 24000, currency: "USD",
+      stock_available: 3, is_active: true },
+    { id: "33333333-3333-4333-8333-333333333333", sku: "blazer-scarlet-l",
+      product_slug: "sculpted-blazer", size: "L", color: "Scarlet",
+      color_hex: "#ac1024", price_minor: 25000, currency: "USD",
+      stock_available: 0, is_active: false },
+  ],
+  created_at: "2026-12-28T00:00:00Z",
+  ...overrides,
+});
+
+test("Phase 7.1: DTO validation accepts real shapes, rejects drift", () => {
+  const parsed = parseApiProduct(apiProductFixture());
+  assert.equal(parsed.price_minor, 24000);
+  const ui = toProduct(parsed);
+  assert.equal(ui.price, 240);
+  assert.equal(ui.images.length, 0); // missing image stays missing
+  assert.equal(ui.variants.length, 1); // disabled variant excluded
+  assert.equal(ui.variants[0].id, "blazer-scarlet-m"); // stable SKU id
+  assert.equal(ui.variants[0].price, 240);
+  for (const bad of [
+    apiProductFixture({ slug: "Not A Slug" }),
+    apiProductFixture({ price_minor: 240.5 }),
+    apiProductFixture({ price_minor: -1 }),
+    apiProductFixture({ currency: "usd" }),
+    apiProductFixture({ created_at: "not-a-date" }),
+    apiProductFixture({ gender: "kids" }),
+    apiProductFixture({ rating_avg: 9 }),
+    apiProductFixture({ variants: [{ sku: "x" }] }),
+  ]) {
+    assert.throws(() => parseApiProduct(bad), ContractError);
+  }
+  const page = parseApiPage(
+    { items: [apiProductFixture()], total: 1, page: 1, page_size: 12 },
+    parseApiProduct);
+  assert.equal(page.total, 1);
+  assert.throws(() => parseApiPage(
+    { items: [apiProductFixture()], total: 1, page: 0, page_size: 12 },
+    parseApiProduct), ContractError);
+});
+
+test("Phase 7.1: catalog query maps filters/sort/pagination to API params", () => {
+  const qs = new URLSearchParams(catalogQueryString({
+    category: ["Tailoring", "Suits"], color: ["Scarlet", "Plum"],
+    size: ["M"], minPriceMinor: 15000, maxPriceMinor: 25000,
+    inStock: true, isTrending: true, sort: "price-asc", page: 2, pageSize: 12,
+  }));
+  assert.equal(qs.get("category"), "Tailoring,Suits");
+  assert.equal(qs.get("color"), "Scarlet,Plum");
+  assert.equal(qs.get("min_price_minor"), "15000");
+  assert.equal(qs.get("in_stock"), "true");
+  assert.equal(qs.get("sort"), "price_asc");
+  assert.equal(qs.get("page"), "2");
+  const clamped = new URLSearchParams(catalogQueryString({ page: 0, pageSize: 500 }));
+  assert.equal(clamped.get("page"), "1");
+  assert.equal(clamped.get("page_size"), "100");
+});
+
+test("Phase 7.2: cart DTO validates line and totals arithmetic", () => {
+  const cart = parseApiCart({
+    id: "44444444-4444-4444-8444-444444444444", status: "active",
+    currency: "USD", owner: "guest", expires_at: null,
+    items: [
+      { sku: "blazer-scarlet-m", product_slug: "sculpted-blazer",
+        quantity: 1, unit_price_minor: 24000, line_total_minor: 24000,
+        stock_available: 3, is_active: true },
+      { sku: "mini-tote-scarlet-one", product_slug: "mini-tote",
+        quantity: 1, unit_price_minor: 12000, line_total_minor: 12000,
+        stock_available: 5, is_active: true },
+    ],
+    totals: { subtotal_minor: 36000, discount_minor: 3600,
+      shipping_minor: 0, total_minor: 32400, coupon_code: "VELUNE10" },
+    adjustments: [], already_merged: false,
+  });
+  assert.equal(cart.items.length, 2);
+  assert.equal(cart.totals.total_minor, 32400);
+  assert.throws(() => parseApiCart({
+    ...cart, totals: { ...cart.totals, total_minor: 1 },
+  }), ContractError);
+  assert.throws(() => parseApiCart({ ...cart, id: "not-a-uuid" }),
+    ContractError);
+});
+
+test("Phase 7.2: integrated mode never persists private slices", () => {
+  const storeSrc = readFileSync("store/useVeluneStore.ts", "utf8");
+  assert.ok(storeSrc.includes("API_MODE ? [] : state.bag"));
+  assert.ok(storeSrc.includes("API_MODE ? [] : bag"));
+  const syncSrc = readFileSync("lib/api/server-state.ts", "utf8");
+  assert.ok(syncSrc.includes("mergeGuestCart"));
+  assert.ok(syncSrc.includes("already_merged"));
+  assert.ok(syncSrc.includes("clearServerState"));
+  const proxySrc = readFileSync("app/api/store/[...path]/route.ts", "utf8");
+  assert.ok(proxySrc.includes("private, no-store"));
+  assert.ok(proxySrc.includes("saved-looks"));
+  // Browser identity headers are never in the forwarded set.
+  assert.ok(!proxySrc.includes('"x-user-id"'));
+  assert.ok(!proxySrc.includes('"x-role"'));
+});

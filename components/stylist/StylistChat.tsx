@@ -346,6 +346,8 @@ export default function StylistChat({ compact = false }: { compact?: boolean }) 
                       saveOutfit({
                         title: "Stylist outfit",
                         productIds: message.outfit!.items.map((i) => i.product.slug),
+                        variantIds: message.outfit!.items.map(
+                          (i) => i.matching_variant_sku),
                         total: message.outfit!.total_minor / 100,
                         source: "stylist",
                       });
@@ -419,6 +421,9 @@ export default function StylistChat({ compact = false }: { compact?: boolean }) 
                       saveOutfit({
                         title: "Stylist outfit",
                         productIds: message.productIds!,
+                        variantIds: message.productIds!
+                          .map((id) => variantFor(id)?.id)
+                          .filter((id): id is string => Boolean(id)),
                         total: message.total ?? 0,
                         source: "stylist",
                       });

@@ -27,7 +27,9 @@
     "lint": "eslint",
     "start": "next start",
     "test": "node --experimental-strip-types --test tests/foundation.test.mjs",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "contract:check": "node scripts/check-openapi-contract.mjs",
+    "contract:export": "backend/.venv/bin/python scripts/export_openapi.py"
   },
   "version": "0.1.0"
 }

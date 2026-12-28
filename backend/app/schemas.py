@@ -33,6 +33,18 @@ class ImageOut(BaseModel):
     alt: str
     position: int
     presentation: dict | None = None
+    # Phase 6.2 provider metadata (null for seeded/legacy rows).
+    provider: str | None = None
+    public_id: str | None = None
+    version: int | None = None
+    width: int | None = None
+    height: int | None = None
+    format: str | None = None
+
+
+class CategoryRef(BaseModel):
+    slug: str
+    name: str
 
 
 class VariantOut(BaseModel):
@@ -55,8 +67,8 @@ class ProductOut(BaseModel):
     slug: str
     name: str
     description: str
-    category: dict  # {slug, name}
-    collections: list[dict]
+    category: CategoryRef
+    collections: list[CategoryRef]
     gender: str
     fabric: str | None = None
     occasion: list[str] = []
@@ -100,6 +112,37 @@ class ReviewOut(BaseModel):
     body: str
     status: str
     created_at: datetime
+
+
+class ProductPage(BaseModel):
+    items: list[ProductOut]
+    total: int
+    page: int
+    page_size: int
+
+
+class VariantPage(BaseModel):
+    items: list[VariantOut]
+    total: int
+    page: int
+    page_size: int
+
+
+class ReviewPage(BaseModel):
+    items: list[ReviewOut]
+    total: int
+    page: int
+    page_size: int
+
+
+class VariantStockOut(BaseModel):
+    sku: str
+    stock_available: int
+    in_stock: bool
+    price_minor: int
+    currency: str
+    size: str
+    color: str
 
 
 # ----------------------------------------------------------------- customer
@@ -156,6 +199,62 @@ class SavedLookItemIn(BaseModel):
     quantity: int = Field(default=1, ge=1, le=99)
 
 
+class PreferencesOut(PreferencesIn):
+    pass
+
+
+class WishlistAddOut(BaseModel):
+    product_slug: str
+    wishlisted: bool
+
+
+class SavedLookItemOut(BaseModel):
+    sku: str
+    product_slug: str
+    size: str
+    color: str
+    quantity: int
+
+
+class SavedLookOut(BaseModel):
+    id: uuid.UUID
+    title: str
+    source: str
+    currency: str
+    total_minor_snapshot: int | None = None
+    items: list[SavedLookItemOut] = []
+    created_at: datetime
+
+
+class SavedLookRevalidateItemOut(BaseModel):
+    sku: str
+    product_slug: str
+    size: str
+    color: str
+    quantity: int
+    unit_price_minor: int
+    currency: str
+    stock_available: int
+    available: bool
+    # null when available; else one of: product_unpublished,
+    # variant_inactive, insufficient_stock, currency_mismatch.
+    reason: str | None = None
+
+
+class SavedLookRevalidateOut(BaseModel):
+    saved_look_id: uuid.UUID
+    currency: str
+    items: list[SavedLookRevalidateItemOut] = []
+    # Sum over available items only, at current server prices.
+    total_minor: int
+    total_minor_snapshot: int | None = None
+    partial: bool
+
+
+class SavedLookAddToCartIn(BaseModel):
+    confirm_partial: bool = False
+
+
 class ReviewIn(BaseModel):
     product_slug: str = Field(min_length=1, max_length=160)
     rating: int = Field(ge=1, le=5)
@@ -185,6 +284,66 @@ class CouponIn(BaseModel):
 class CartMergeIn(BaseModel):
     guest_cart_id: uuid.UUID
     guest_token: str = Field(min_length=16, max_length=200)
+
+
+class CartLineOut(BaseModel):
+    sku: str
+    product_slug: str
+    product_name: str
+    size: str
+    color: str
+    quantity: int
+    unit_price_minor: int
+    line_total_minor: int
+    currency: str
+    is_active: bool
+    product_status: str
+    stock_available: int
+
+
+class CartTotalsOut(BaseModel):
+    currency: str
+    subtotal_minor: int
+    discount_minor: int
+    shipping_minor: int
+    total_minor: int
+    coupon_code: str | None = None
+    free_shipping: bool
+    free_shipping_threshold_minor: int
+    shipping_method: str
+
+
+class CartOut(BaseModel):
+    id: uuid.UUID
+    status: str
+    currency: str
+    owner: Literal["customer", "guest"]
+    items: list[CartLineOut] = []
+    totals: CartTotalsOut
+    expires_at: datetime | None = None
+    # Present only once, at guest cart creation; null otherwise.
+    guest_token: str | None = None
+
+
+class CartAdjustmentOut(BaseModel):
+    sku: str
+    wanted: int
+    kept: int
+
+
+class CartMergeOut(CartOut):
+    adjustments: list[CartAdjustmentOut] = []
+    # True when this guest cart was already merged into this user and the
+    # repeat call changed nothing (idempotent replay).
+    already_merged: bool = False
+
+
+class SavedLookAddToCartOut(BaseModel):
+    cart: CartOut
+    added: list[str] = []
+    skipped: list[str] = []
+    adjustments: list[CartAdjustmentOut] = []
+    revalidation: SavedLookRevalidateOut
 
 
 # ----------------------------------------------------------------- checkout

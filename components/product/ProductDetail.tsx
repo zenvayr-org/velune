@@ -33,7 +33,10 @@ import {
   similarProducts,
 } from "@/lib/recommendations";
 import type { Product, ProductImage } from "@/lib/types";
-import { STORE_API_ENABLED } from "@/lib/api/store-client";
+import {
+  STORE_API_ENABLED, StoreApiError, storeApi, type ApiReview,
+} from "@/lib/api/store-client";
+import { ProductCardSkeleton } from "@/components/ui/Skeleton";
 import {
   CompleteTheLookSection, PersonalizedSection, SimilarSection,
 } from "@/components/ai/RecommendationRail";
@@ -59,9 +62,13 @@ function imageStyle(image: ProductImage, colour: string) {
  * size selection with stock, size guide, quantity, bag/wishlist,
  * accordions, mock reviews and simulated-AI styling sections.
  */
-export default function ProductDetail({ product: seedProduct }: { product: Product }) {
+function ProductDetailView({ product: seedProduct }: { product: Product }) {
   const catalog = useCatalog();
-  const product = catalog.find((p) => p.id === seedProduct.id) ?? seedProduct;
+  // API mode: seedProduct was just fetched by slug from FastAPI and is
+  // authoritative (price/stock); demo mode applies local admin overrides.
+  const product = STORE_API_ENABLED
+    ? seedProduct
+    : catalog.find((p) => p.id === seedProduct.id) ?? seedProduct;
   const addToBag = useVeluneStore((s) => s.addToBag);
   const setBagOpen = useVeluneStore((s) => s.setBagOpen);
   const wishlist = useVeluneStore((s) => s.wishlist);
@@ -92,7 +99,7 @@ export default function ProductDetail({ product: seedProduct }: { product: Produ
 
   const gallery: ProductImage[] = (() => {
     const base = [...product.images];
-    if (product.category !== "Footwear") {
+    if (!STORE_API_ENABLED && product.category !== "Footwear") {
       base.push(
         { src: RUNWAY_PORTRAIT, alt: `${displayName} on the runway` },
         { src: RUNWAY_TORSO_DETAIL, alt: `${displayName} garment detail` },
@@ -115,7 +122,16 @@ export default function ProductDetail({ product: seedProduct }: { product: Produ
     .map((id) => catalog.find((p) => p.id === id)?.category)
     .filter((c): c is string => Boolean(c));
   const recommended = recommendedForYou(catalog, 4, [product.id], taste);
-  const reviews = mockReviews(product);
+  const demoReviews = mockReviews(product);
+  const [apiReviews, setApiReviews] = useState<ApiReview[] | null>(null);
+  useEffect(() => {
+    if (!STORE_API_ENABLED) return;
+    const controller = new AbortController();
+    storeApi.reviews(product.slug, controller.signal)
+      .then((page) => setApiReviews(page.items))
+      .catch(() => { if (!controller.signal.aborted) setApiReviews([]); });
+    return () => controller.abort();
+  }, [product.slug]);
 
   const step = (delta: number) =>
     setIndex((i) => (i + delta + gallery.length) % gallery.length);
@@ -163,10 +179,10 @@ export default function ProductDetail({ product: seedProduct }: { product: Produ
             >
               <div
                 role="img"
-                aria-label={`${displayName} in ${colour} — image ${index + 1} of ${gallery.length}`}
+                aria-label={image ? `${displayName} in ${colour} — image ${index + 1} of ${gallery.length}` : `${displayName} — photography coming soon`}
                 className="absolute inset-0 bg-cover bg-center transition-transform duration-300"
                 style={{
-                  ...imageStyle(image, colour),
+                  ...(image ? imageStyle(image, colour) : {}),
                   transform: zooming ? "scale(1.7)" : "scale(1)",
                   transformOrigin: origin,
                 }}
@@ -249,9 +265,9 @@ export default function ProductDetail({ product: seedProduct }: { product: Produ
                   />
                 ))}
               </span>
-              {product.rating.toFixed(1)} · {product.reviewCount} reviews (demo)
+              {product.rating.toFixed(1)} · {product.reviewCount} reviews{STORE_API_ENABLED ? "" : " (demo)"}
             </p>
-            <p className="font-display mt-4 text-[36px] leading-none">{money(product.price)}</p>
+            <p className="font-display mt-4 text-[36px] leading-none">{money(variant?.price ?? product.price)}</p>
             <p className="mt-4 max-w-lg text-[15px] leading-relaxed text-ink-soft">
               {colourwayText(product.description, colour, colors.map((c) => c.color))}
             </p>
@@ -340,7 +356,7 @@ export default function ProductDetail({ product: seedProduct }: { product: Produ
                 <button
                   type="button"
                   aria-label="Increase quantity"
-                  onClick={() => setQuantity((q) => Math.min(9, q + 1))}
+                  onClick={() => setQuantity((q) => Math.min(variant?.stock ?? 9, q + 1))}
                   className="grid size-10 cursor-pointer place-items-center rounded-full transition hover:bg-white"
                 >
                   <Plus className="size-4" strokeWidth={1.6} />
@@ -357,7 +373,7 @@ export default function ProductDetail({ product: seedProduct }: { product: Produ
                 }}
                 className="h-[52px] flex-1 cursor-pointer rounded-full bg-ink px-6 text-[15px] font-medium whitespace-nowrap text-ivory transition hover:bg-crimson disabled:cursor-not-allowed disabled:opacity-50"
               >
-                Add to bag · {money(product.price * quantity)}
+                Add to bag · {money((variant?.price ?? product.price) * quantity)}
               </button>
               <button
                 type="button"
@@ -452,16 +468,27 @@ export default function ProductDetail({ product: seedProduct }: { product: Produ
 
         {/* Reviews */}
         <section aria-labelledby="reviews-title" className="mt-20">
-          <p className="eyebrow text-ink-muted">Reviews · demo</p>
+          <p className="eyebrow text-ink-muted">Reviews{STORE_API_ENABLED ? "" : " · demo"}</p>
           <h2 id="reviews-title" className="display-title mt-3 text-[38px] sm:text-[50px]">
             Worn &amp; <span className="display-italic">loved.</span>
           </h2>
           <p className="mt-3 flex items-center gap-2 text-sm text-ink-soft">
             <Star className="size-4 fill-gold text-gold" strokeWidth={1.5} />
-            {product.rating.toFixed(1)} average from {product.reviewCount} demo reviews
+            {product.rating.toFixed(1)} average from {product.reviewCount} {STORE_API_ENABLED ? "" : "demo "}reviews
           </p>
+          {STORE_API_ENABLED && apiReviews !== null && apiReviews.length === 0 && (
+            <p className="glass-panel mt-8 max-w-xl rounded-[1.5rem] p-7 text-sm text-ink-soft">
+              No approved reviews yet for this piece.
+            </p>
+          )}
           <div className="mt-8 grid gap-5 md:grid-cols-3">
-            {reviews.map((review) => (
+            {(STORE_API_ENABLED
+              ? (apiReviews ?? []).map((r) => ({
+                  author: r.author_name, title: r.title || "Review",
+                  body: r.body, rating: r.rating,
+                  date: new Date(r.created_at).toLocaleDateString(),
+                }))
+              : demoReviews).map((review) => (
               <article key={review.author + review.title} className="glass-panel rounded-[1.5rem] p-6">
                 <p className="flex" aria-label={`${review.rating} out of 5 stars`}>
                   {Array.from({ length: 5 }, (_, i) => (
@@ -560,4 +587,79 @@ function ProductRow({
       </div>
     </section>
   );
+}
+
+/**
+ * Phase 7.1: in API mode the detail page always fetches the product by
+ * slug from FastAPI (fresh price/stock, archived = 404) and never falls
+ * back to the seed/mock product. Demo mode keeps the seed behaviour.
+ */
+export default function ProductDetail({ product: seedProduct }: { product: Product }) {
+  const [remote, setRemote] = useState<Product | null>(null);
+  const [state, setState] = useState<"loading" | "ready" | "missing" | "error">(
+    STORE_API_ENABLED ? "loading" : "ready");
+  const [error, setError] = useState("");
+  const [nonce, setNonce] = useState(0);
+
+  useEffect(() => {
+    if (!STORE_API_ENABLED) return;
+    const controller = new AbortController();
+    storeApi.getProduct(seedProduct.slug, controller.signal)
+      .then((product) => { setRemote(product); setState("ready"); })
+      .catch((err) => {
+        if (controller.signal.aborted) return;
+        if (err instanceof StoreApiError && err.status === 404) {
+          setState("missing");
+        } else {
+          setState("error");
+          setError(err instanceof Error ? err.message : "Product could not load.");
+        }
+      });
+    return () => controller.abort();
+  }, [seedProduct.slug, nonce]);
+
+  if (!STORE_API_ENABLED) return <ProductDetailView product={seedProduct} />;
+  if (state === "loading") {
+    return (
+      <main className={`${container} pt-36 pb-24`} role="status" aria-label="Loading product">
+        <div className="grid gap-10 lg:grid-cols-2">
+          <ProductCardSkeleton />
+          <div className="space-y-4">
+            <ProductCardSkeleton />
+          </div>
+        </div>
+      </main>
+    );
+  }
+  if (state === "missing") {
+    return (
+      <main className={`${container} pt-40 pb-24`}>
+        <p className="eyebrow text-ink-muted">404 · Lost on the runway</p>
+        <h1 className="display-title mt-4 text-[52px]">
+          This look <span className="display-italic">does not exist.</span>
+        </h1>
+        <p className="mt-4 max-w-md text-sm text-ink-soft">
+          It may have been archived or the link is incorrect.
+        </p>
+        <Link href="/collections" className="mt-8 inline-flex h-11 items-center rounded-full bg-ink px-6 text-sm font-medium text-ivory transition hover:bg-crimson">
+          Collections
+        </Link>
+      </main>
+    );
+  }
+  if (state === "error" || !remote) {
+    return (
+      <main className={`${container} pt-40 pb-24`}>
+        <div role="alert" className="glass-panel max-w-xl rounded-[1.5rem] p-8">
+          <h1 className="font-display text-[30px]">This piece could not load.</h1>
+          <p className="mt-3 text-sm text-ink-soft">{error}</p>
+          <button type="button" onClick={() => { setState("loading"); setNonce((n) => n + 1); }}
+            className="mt-6 h-11 cursor-pointer rounded-full bg-ink px-7 text-sm font-medium text-ivory transition hover:bg-crimson">
+            Retry
+          </button>
+        </div>
+      </main>
+    );
+  }
+  return <ProductDetailView key={remote.id} product={remote} />;
 }

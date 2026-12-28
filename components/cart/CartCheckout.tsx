@@ -9,7 +9,10 @@ import { couponRate } from "@/lib/admin";
 import { useCatalog } from "@/lib/useCatalog";
 import { money } from "@/lib/format";
 import type { DemoOrder, PaymentMethod } from "@/lib/types";
-import { STORE_API_ENABLED, customerApi } from "@/lib/api/store-client";
+import {
+  STORE_API_ENABLED, StoreApiError, customerApi,
+} from "@/lib/api/store-client";
+import { syncCartFromServer } from "@/lib/api/server-state";
 import { useVeluneStore } from "@/store/useVeluneStore";
 
 export function BagLines({ compact = false }: { compact?: boolean }) {
@@ -32,16 +35,16 @@ export function BagLines({ compact = false }: { compact?: boolean }) {
           <li key={`${item.productId}-${item.variantId}`} className="flex gap-4 border-b hairline py-5">
             <Link href={`/products/${product.slug}`} aria-label={product.name}
               className="glass-soft aspect-[3/4] w-20 shrink-0 overflow-hidden rounded-xl bg-cover bg-center sm:w-24"
-              style={{ backgroundImage: `url("${image.src}")`, backgroundSize: image.crop?.size ?? "cover",
+              style={image ? { backgroundImage: `url("${image.src}")`, backgroundSize: image.crop?.size ?? "cover",
                 backgroundPosition: image.crop?.position ?? image.position ?? "center",
-                filter: image.exactColour ? undefined : (colourwayFilter(variant?.color) ?? image.filter) }} />
+                filter: image.exactColour ? undefined : (colourwayFilter(variant?.color) ?? image.filter) } : undefined} />
             <div className="min-w-0 flex-1">
               <div className="flex items-baseline justify-between gap-3">
                 <Link href={`/products/${product.slug}`} className="font-display text-lg leading-tight transition hover:text-crimson">{product.name}</Link>
-                <p className="text-sm font-medium">{money(product.price * item.quantity)}</p>
+                <p className="text-sm font-medium">{money((variant?.price ?? product.price) * item.quantity)}</p>
               </div>
               <p className="mt-0.5 text-[12px] tracking-wide text-ink-muted">
-                {variant ? `${variant.color} · Size ${variant.size}` : ""} · {money(product.price)} each
+                {variant ? `${variant.color} · Size ${variant.size}` : ""} · {money(variant?.price ?? product.price)} each
               </p>
               <div className="mt-3 flex flex-wrap items-center gap-2">
                 <span className="glass-soft inline-flex items-center rounded-full">
@@ -73,17 +76,33 @@ export function BagLines({ compact = false }: { compact?: boolean }) {
 }
 
 function useTotals() {
+  const serverCart = useVeluneStore((s) => s.serverCart);
   const bag = useVeluneStore((s) => s.bag);
   const discountCode = useVeluneStore((s) => s.discountCode);
   const shippingMethod = useVeluneStore((s) => s.shippingMethod);
   const coupons = useVeluneStore((s) => s.coupons);
   const settings = useVeluneStore((s) => s.storeSettings);
   const catalog = useCatalog();
-  return useMemo(() => cartTotals(bag, catalog, discountCode, shippingMethod, {
-    discountRate: couponRate(coupons, discountCode),
-    freeShippingThreshold: settings.freeShippingThreshold,
-    rates: { standard: settings.standardShipping, express: settings.expressShipping },
-  }), [bag, catalog, coupons, discountCode, settings, shippingMethod]);
+  return useMemo(() => {
+    // Phase 7.2 API mode: totals are the server's, never recomputed
+    // from possibly stale catalog prices in the browser.
+    if (STORE_API_ENABLED && serverCart) {
+      const subtotal = serverCart.subtotalMinor / 100;
+      const discount = serverCart.discountMinor / 100;
+      return {
+        subtotal, discount,
+        discountRate: subtotal > 0 ? discount / subtotal : 0,
+        shipping: serverCart.shippingMinor / 100,
+        total: serverCart.totalMinor / 100,
+        freeShipping: serverCart.shippingMinor === 0,
+      };
+    }
+    return cartTotals(bag, catalog, discountCode, shippingMethod, {
+      discountRate: couponRate(coupons, discountCode),
+      freeShippingThreshold: settings.freeShippingThreshold,
+      rates: { standard: settings.standardShipping, express: settings.expressShipping },
+    });
+  }, [serverCart, bag, catalog, coupons, discountCode, settings, shippingMethod]);
 }
 
 export function OrderSummary({ showShippingChoice = true }: { showShippingChoice?: boolean }) {
@@ -96,7 +115,27 @@ export function OrderSummary({ showShippingChoice = true }: { showShippingChoice
   const coupons = useVeluneStore((s) => s.coupons);
   const settings = useVeluneStore((s) => s.storeSettings);
   const [codeError, setCodeError] = useState<string | null>(null);
-  const apply = () => {
+  const serverCart = useVeluneStore((s) => s.serverCart);
+  const apply = async () => {
+    if (STORE_API_ENABLED) {
+      if (!serverCart) { setCodeError("Your server bag is still loading."); return; }
+      const saved = JSON.parse(
+        localStorage.getItem("velune-guest-cart") ?? "null") as
+        { id: string; token: string } | null;
+      const guestToken = saved?.id === serverCart.id ? saved.token : undefined;
+      try {
+        const cart = codeInput.trim()
+          ? await customerApi.applyCoupon(
+              serverCart.id, codeInput.trim().toUpperCase(), guestToken)
+          : await customerApi.removeCoupon(serverCart.id, guestToken);
+        syncCartFromServer(cart);
+        setCodeError(null);
+      } catch (err) {
+        setCodeError(err instanceof StoreApiError ? err.message
+          : "That code could not be applied.");
+      }
+      return;
+    }
     if (!codeInput.trim()) { setDiscountCode(""); setCodeError(null); return; }
     if (couponRate(coupons, codeInput) > 0) { setDiscountCode(codeInput.trim().toUpperCase()); setCodeError(null); }
     else setCodeError("That code is not valid in this demo. Try VELUNE10.");
@@ -109,11 +148,11 @@ export function OrderSummary({ showShippingChoice = true }: { showShippingChoice
         <input id="discount-code" value={codeInput} onChange={(e) => setCodeInput(e.target.value)}
           placeholder="Discount code (try VELUNE10)"
           className="glass-soft h-11 w-full min-w-0 rounded-full px-4 text-sm outline-none placeholder:text-ink-muted/70" />
-        <button type="button" onClick={apply}
+        <button type="button" onClick={() => void apply()}
           className="h-11 shrink-0 cursor-pointer rounded-full bg-ink px-5 text-sm font-medium text-ivory transition hover:bg-crimson">Apply</button>
       </div>
       {codeError && <p role="alert" className="mt-2 text-sm text-crimson">{codeError}</p>}
-      {totals.discount > 0 && <p className="mt-2 text-sm text-ink-soft">Demo code {discountCode} applied — {Math.round(totals.discountRate * 100)}% off.</p>}
+      {totals.discount > 0 && <p className="mt-2 text-sm text-ink-soft">{STORE_API_ENABLED ? "Code" : "Demo code"} {discountCode} applied — {Math.round(totals.discountRate * 100)}% off.</p>}
       {showShippingChoice && (
         <fieldset className="mt-6">
           <legend className="eyebrow text-ink-muted">Delivery (demo rates)</legend>
@@ -137,7 +176,9 @@ export function OrderSummary({ showShippingChoice = true }: { showShippingChoice
           <dt className="font-medium">Total</dt><dd className="font-display text-[28px]">{money(totals.total)}</dd>
         </div>
       </dl>
-      <p className="mt-3 text-[12px] text-ink-muted">Simulated totals. No real payment is taken in this frontend demo.</p>
+      <p className="mt-3 text-[12px] text-ink-muted">{STORE_API_ENABLED
+        ? "Totals verified by the store API. Payment remains simulated — no real money moves."
+        : "Simulated totals. No real payment is taken in this frontend demo."}</p>
     </div>
   );
 }
@@ -247,11 +288,11 @@ export function CheckoutContent() {
         let cartId: string;
         let guestToken: string | undefined;
         if (signedIn) {
+          // The account cart already holds exactly these lines (7.2
+          // server mirror) — re-adding would double quantities.
           const cart = await customerApi.createCart();
           cartId = cart.id;
-          for (const item of bag) {
-            await customerApi.addItem(cartId, item.variantId, item.quantity);
-          }
+          syncCartFromServer(cart);
         } else {
           const saved = JSON.parse(localStorage.getItem("velune-guest-cart") ?? "null") as
             { id: string; token: string } | null;
@@ -260,7 +301,8 @@ export function CheckoutContent() {
           guestToken = saved.token;
         }
         if (discountCode) {
-          await customerApi.applyCoupon(cartId, discountCode, guestToken);
+          syncCartFromServer(await customerApi.applyCoupon(
+            cartId, discountCode, guestToken));
         }
         const placed = await customerApi.checkout({
           cart_id: cartId, email: form.email,

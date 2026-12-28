@@ -28,6 +28,8 @@ export interface ProductVariant {
   color: string;
   colorHex: string;
   stock: number;
+  /** Variant price in dollars when the API prices variants individually. */
+  price?: number;
 }
 
 export interface Product {
@@ -74,6 +76,8 @@ export interface SavedOutfit {
   id: string;
   title: string;
   productIds: string[];
+  /** Stable variant SKUs (API mode); productIds alone cannot be ordered. */
+  variantIds?: string[];
   total: number;
   source: "atelier" | "stylist";
   createdAt: string;

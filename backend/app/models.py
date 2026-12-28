@@ -431,6 +431,11 @@ class Cart(Base):
     currency: Mapped[str] = mapped_column(String(3), default="USD", server_default=text("'USD'"), nullable=False)
     status: Mapped[str] = mapped_column(String(16), default="active", server_default=text("'active'"), nullable=False)
     coupon_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("coupons.id", ondelete="SET NULL"))
+    # Phase 7.2: set when a guest cart is merged into a user cart, so a
+    # repeat merge by the same user is an idempotent no-op and a merge
+    # attempt by a different user is rejected without leaking.
+    merged_into_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"))
     created_at: Mapped[datetime] = _created()
     updated_at: Mapped[datetime] = _updated()
     expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

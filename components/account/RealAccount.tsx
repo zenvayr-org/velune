@@ -8,9 +8,12 @@ import ProductCard from "@/components/ui/ProductCard";
 import { ORDER_FLOW, orderStepIndex, validateAddress, validateAuth, type Address } from "@/lib/account";
 import { money } from "@/lib/format";
 import { useCatalog } from "@/lib/useCatalog";
+import { safeCallbackUrl } from "@/lib/auth-redirect";
+import { clearServerState, syncCartFromServer } from "@/lib/api/server-state";
 import {
   StoreApiError, accountApi, customerApi,
   type ApiAddress, type ApiOrder, type ApiProfile,
+  type SavedLookRevalidation,
 } from "@/lib/api/store-client";
 import { useVeluneStore } from "@/store/useVeluneStore";
 
@@ -44,6 +47,11 @@ const fromAddress = (a: Omit<Address, "id">): Omit<ApiAddress, "id"> => ({
 
 function RealAuthPanel({ googleEnabled }: { googleEnabled: boolean }) {
   const notify = useVeluneStore((s) => s.notify);
+  const router = useRouter();
+  const returnTo = typeof window === "undefined" ? "/account"
+    : safeCallbackUrl(new URLSearchParams(window.location.search)
+        .get("callbackUrl")
+        ?? new URLSearchParams(window.location.search).get("next"));
   const [mode, setMode] = useState<"login" | "register" | "forgot">("login");
   const [form, setForm] = useState({ name: "", email: "", password: "" });
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -97,6 +105,7 @@ function RealAuthPanel({ googleEnabled }: { googleEnabled: boolean }) {
               : "Email or password is incorrect.");
         } else {
           notify("Signed in", "Welcome back to VÉLUNE.");
+          if (returnTo !== "/account") router.push(returnTo);
         }
       }
     } catch (err) {
@@ -118,7 +127,7 @@ function RealAuthPanel({ googleEnabled }: { googleEnabled: boolean }) {
         </p>
         <div className="mt-7 flex flex-wrap gap-3">
           <button type="button" className={ghost} disabled={!googleEnabled}
-            onClick={() => void signIn("google", { callbackUrl: "/account" })}>
+            onClick={() => void signIn("google", { callbackUrl: returnTo })}>
             <span aria-hidden className="font-display text-lg">G</span>
             {googleEnabled ? "Continue with Google" : "Google sign-in pending configuration"}
           </button>
@@ -168,7 +177,6 @@ export default function RealAccount({ googleEnabled }: { googleEnabled: boolean 
   const router = useRouter();
   const catalog = useCatalog();
   const notify = useVeluneStore((s) => s.notify);
-  const clearPrivateData = useVeluneStore((s) => s.clearPrivateData);
   const wishlist = useVeluneStore((s) => s.wishlist);
   const preferences = useVeluneStore((s) => s.preferences);
   const setPreferences = useVeluneStore((s) => s.setPreferences);
@@ -182,6 +190,9 @@ export default function RealAccount({ googleEnabled }: { googleEnabled: boolean 
   const [addrErrors, setAddrErrors] = useState<Record<string, string>>({});
   const [editingAddr, setEditingAddr] = useState<string | null>(null);
   const [profileName, setProfileName] = useState("");
+  const [revalidations, setRevalidations] =
+    useState<Record<string, SavedLookRevalidation>>({});
+  const [outfitBusy, setOutfitBusy] = useState("");
   const [passwords, setPasswords] = useState({ current: "", next: "" });
 
   const load = useCallback(async () => {
@@ -250,7 +261,8 @@ export default function RealAccount({ googleEnabled }: { googleEnabled: boolean 
   const logout = async () => {
     try { await customerApi.logout(); } catch { /* Auth.js signOut also revokes */ }
     await signOut({ redirect: false });
-    clearPrivateData();
+    clearServerState();
+    setProfile(null); setOrders([]); setAddresses([]); setSavedLooks([]);
     notify("Signed out", "Your session has been revoked.");
     router.refresh();
   };
@@ -348,8 +360,61 @@ export default function RealAccount({ googleEnabled }: { googleEnabled: boolean 
           <p className="eyebrow text-ink-muted">{o.source}</p><h3 className="mt-2 font-display text-[24px]">{o.title}</h3>
           <p className="mt-1 text-sm text-ink-soft">{o.productIds.map((id) => catalog.find((p) => p.id === id)?.name ?? id).join(" · ")}</p>
           <p className="mt-2 text-sm font-medium">{money(o.total)}</p>
-          <button type="button" className={`${ghost} mt-4`} onClick={async () => { await customerApi.deleteSavedLook(o.id); await load(); }}>
-            <Trash2 className="size-4" /> Remove</button></article>)}
+          {revalidations[o.id] && (
+            <div className="mt-3 rounded-2xl bg-white/60 px-4 py-3 text-sm text-ink-soft" role="status">
+              {revalidations[o.id].partial
+                ? "Some pieces are unavailable now:"
+                : `All pieces available · ${money(revalidations[o.id].total_minor / 100)} at today's prices.`}
+              <ul className="mt-1.5 space-y-1">
+                {revalidations[o.id].items.map((i) => (
+                  <li key={i.sku}>
+                    {i.product_slug} · {i.color} · {i.size} — {i.available
+                      ? money(i.unit_price_minor / 100)
+                      : `unavailable (${i.reason ?? "out of stock"})`}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          <div className="mt-4 flex flex-wrap gap-2">
+            <button type="button" className={ghost} disabled={outfitBusy === o.id}
+              onClick={async () => {
+                setOutfitBusy(o.id);
+                try {
+                  const check = await customerApi.revalidateSavedLook(o.id);
+                  setRevalidations((r) => ({ ...r, [o.id]: check }));
+                  if (!check.partial) {
+                    const added = await customerApi.addSavedLookToCart(o.id, false);
+                    syncCartFromServer(added.cart);
+                    notify("Outfit added to bag", money(check.total_minor / 100));
+                  }
+                } catch (err) {
+                  notify("Outfit not added", err instanceof StoreApiError
+                    ? err.message : "Please try again.");
+                } finally { setOutfitBusy(""); }
+              }}>
+              <Package className="size-4" /> Add outfit to bag
+            </button>
+            {revalidations[o.id]?.partial && (
+              <button type="button" className={btn} disabled={outfitBusy === o.id}
+                onClick={async () => {
+                  setOutfitBusy(o.id);
+                  try {
+                    const added = await customerApi.addSavedLookToCart(o.id, true);
+                    syncCartFromServer(added.cart);
+                    notify("Available pieces added",
+                      `Skipped: ${added.skipped.join(", ") || "none"}`);
+                  } catch (err) {
+                    notify("Outfit not added", err instanceof StoreApiError
+                      ? err.message : "Please try again.");
+                  } finally { setOutfitBusy(""); }
+                }}>
+                Add available pieces only
+              </button>
+            )}
+            <button type="button" className={ghost} onClick={async () => { await customerApi.deleteSavedLook(o.id); await load(); }}>
+              <Trash2 className="size-4" /> Remove</button>
+          </div></article>)}
       </div>}
 
       {tab === "preferences" && <div className="glass-panel mt-8 rounded-[1.5rem] p-6 sm:p-8">
@@ -380,7 +445,7 @@ export default function RealAccount({ googleEnabled }: { googleEnabled: boolean 
             await customerApi.changePassword(passwords.current, passwords.next);
             notify("Password changed", "Sign in again with your new password.");
             await signOut({ redirect: false });
-            clearPrivateData();
+            clearServerState();
             router.refresh();
           } catch (err) {
             notify("Password not changed",

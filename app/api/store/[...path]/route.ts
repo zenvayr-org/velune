@@ -51,6 +51,7 @@ const ALLOWED: { pattern: RegExp; methods: string[] }[] = [
   { pattern: /^me\/wishlist\/[a-z0-9-]+$/, methods: ["DELETE"] },
   { pattern: /^me\/saved-looks$/, methods: ["GET", "POST"] },
   { pattern: new RegExp(`^me/saved-looks/${UUID}$`), methods: ["DELETE"] },
+  { pattern: new RegExp(`^me/saved-looks/${UUID}/(revalidate|add-to-cart)$`), methods: ["POST"] },
   { pattern: /^me\/reviews$/, methods: ["GET", "POST"] },
   { pattern: /^me\/orders$/, methods: ["GET"] },
   { pattern: new RegExp(`^me/orders/${UUID}(/tracking)?$`), methods: ["GET"] },
@@ -121,8 +122,11 @@ const ALLOWED_QUERY = new Set([
 const FORWARDED_HEADERS = ["content-type", "idempotency-key", "x-guest-cart-token", "x-guest-session"];
 
 function error(status: number, code: string, message: string) {
+  const requestId = crypto.randomUUID();
   return NextResponse.json(
-    { error: { code, message, details: {}, request_id: null } }, { status });
+    { error: { code, message, details: {}, request_id: requestId } },
+    { status, headers: { "cache-control": "private, no-store",
+                         "x-request-id": requestId } });
 }
 
 async function proxy(req: NextRequest, ctx: { params: Promise<{ path: string[] }> }) {
@@ -131,8 +135,16 @@ async function proxy(req: NextRequest, ctx: { params: Promise<{ path: string[] }
     return error(503, "store_api_not_configured",
       "Store API is not configured on this deployment.");
   }
-  const path = (await ctx.params).path.join("/");
-  const rule = ALLOWED.find((r) => r.pattern.test(path));
+  const segments = (await ctx.params).path;
+  // Reject traversal/empty/backslash segments before allowlist matching:
+  // an encoded ".." or "/" must never reshape the upstream path.
+  if (segments.some((seg) => !seg || seg === "." || seg === ".."
+      || seg.includes("/") || seg.includes("\\") || seg.includes("\0"))) {
+    return error(404, "not_found", "Route not allowed.");
+  }
+  const path = segments.map(encodeURIComponent).join("/");
+  const rawPath = segments.join("/");
+  const rule = ALLOWED.find((r) => r.pattern.test(rawPath));
   if (!rule || !rule.methods.includes(req.method)) {
     return error(404, "not_found", "Route not allowed.");
   }
@@ -195,17 +207,30 @@ async function proxy(req: NextRequest, ctx: { params: Promise<{ path: string[] }
         signal: AbortSignal.timeout(path.startsWith("ai/") ? 30_000 : 10_000),
         cache: "no-store",
       });
-    if (path.startsWith("admin/media/local-assets/")) {
+    // Phase 7.1 cache policy: anything personal, cart, admin or AI-
+    // personalized is private/no-store; public catalog reads must
+    // revalidate so admin edits appear on refresh.
+    const isPublicCatalog = req.method === "GET" && /^(products|categories|collections|variants|search|health|ready)(\/|$)/.test(rawPath);
+    const cacheControl = isPublicCatalog
+      ? "public, max-age=0, must-revalidate"
+      : "private, no-store";
+    const passthrough = new Headers({
+      "content-type": res.headers.get("content-type") ?? "application/json",
+      "cache-control": cacheControl,
+    });
+    for (const name of ["x-request-id", "retry-after"]) {
+      const value = res.headers.get(name);
+      if (value) passthrough.set(name, value);
+    }
+    if (rawPath.startsWith("admin/media/local-assets/")) {
+      passthrough.set("cache-control", "private, no-store");
       return new NextResponse(await res.arrayBuffer(), {
-        status: res.status,
-        headers: { "content-type": res.headers.get("content-type") ?? "image/jpeg",
-                   "cache-control": "private, no-store" },
+        status: res.status, headers: passthrough,
       });
     }
     const text = await res.text();
     return new NextResponse(text || null, {
-      status: res.status,
-      headers: { "content-type": res.headers.get("content-type") ?? "application/json" },
+      status: res.status, headers: passthrough,
     });
   } catch {
     return error(502, "store_api_unreachable", "Store API could not be reached.");

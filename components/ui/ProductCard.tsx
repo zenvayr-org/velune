@@ -42,11 +42,11 @@ export default function ProductCard({ product }: { product: Product }) {
   const setQuickViewId = useVeluneStore((s) => s.setQuickViewId);
   const wished = wishlist.includes(product.id);
   const image = product.images[0];
-  const alternate: ProductImage = product.images[1] ?? {
+  const alternate: ProductImage | undefined = product.images[1] ?? (image ? {
     src: RUNWAY_TORSO_DETAIL,
     alt: `${product.name} alternate view`,
     filter: image.filter,
-  };
+  } : undefined);
   const colors = productColors(product);
   const soldOut = productStock(product) === 0;
   const firstAvailable =
@@ -60,11 +60,24 @@ export default function ProductCard({ product }: { product: Product }) {
           aria-label={`View ${product.name}`}
           className="relative block aspect-[3/4] w-full cursor-pointer overflow-hidden"
         >
-          <CardImage image={image} className="group-hover:scale-[1.03] group-hover:opacity-0" />
-          <CardImage
-            image={alternate}
-            className="scale-[1.08] opacity-0 group-hover:scale-100 group-hover:opacity-100"
-          />
+          {image ? (
+            <>
+              <CardImage image={image} className="group-hover:scale-[1.03] group-hover:opacity-0" />
+              {alternate && (
+                <CardImage
+                  image={alternate}
+                  className="scale-[1.08] opacity-0 group-hover:scale-100 group-hover:opacity-100"
+                />
+              )}
+            </>
+          ) : (
+            <div role="img" aria-label={`${product.name} — photography coming soon`}
+              className="absolute inset-0 grid place-items-center bg-gradient-to-br from-blush-100 via-lavender-100 to-blush-200 p-6 text-center">
+              <span className="display-italic text-[22px] text-ink-soft">
+                Photography coming soon
+              </span>
+            </div>
+          )}
         </Link>
         {product.isNew && !soldOut && (
           <span className="eyebrow absolute top-3 left-3 rounded-full bg-white/80 px-3 py-1 text-[10px] backdrop-blur">
@@ -99,8 +112,9 @@ export default function ProductCard({ product }: { product: Product }) {
           </button>
           <button
             type="button"
-            disabled={soldOut}
+            disabled={soldOut || !firstAvailable}
             onClick={() => {
+              if (!firstAvailable) return;
               addToBag(product.id, firstAvailable.id);
               notify("Added to bag", `${product.name} · ${firstAvailable.color} · ${firstAvailable.size}`);
             }}

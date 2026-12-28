@@ -4,6 +4,7 @@ import { money } from "@/lib/format";
 import {
   StoreApiError, adminApi, type ApiOrder, type ApiProduct,
 } from "@/lib/api/store-client";
+import { refreshCatalog } from "@/lib/useCatalog";
 import { useVeluneStore } from "@/store/useVeluneStore";
 import AssistantPanel from "@/components/admin/AssistantPanel";
 import MediaUploader from "@/components/admin/MediaUploader";
@@ -59,6 +60,8 @@ export default function RealAdmin() {
       await fn();
       notify(done, "Saved through the store API.");
       await load();
+      // Phase 7.1: public catalog refreshes after admin edits.
+      await refreshCatalog(true);
     } catch (err) {
       notify("Not saved", err instanceof StoreApiError ? err.message : "Please try again.");
     }

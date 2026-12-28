@@ -22,7 +22,7 @@ import {
 } from "@/lib/assets";
 import { money } from "@/lib/format";
 import { mockCollections, mockLooks } from "@/lib/mock-data";
-import { useCatalog } from "@/lib/useCatalog";
+import { useCatalog, useRemoteCollections } from "@/lib/useCatalog";
 import { recommendPersonalized } from "@/lib/personalization";
 import { STORE_API_ENABLED } from "@/lib/api/store-client";
 import { PersonalizedSection } from "@/components/ai/RecommendationRail";
@@ -604,6 +604,15 @@ export default function HomePage() {
     bagIds: [...new Set(bag.map((i) => i.productId))],
   }, 12).filter((r) => !trendingIds.has(r.product.id)).slice(0, 4);
   const viewedProducts = recentlyViewed.map(productById).filter(Boolean).slice(0, 4);
+  const remoteCollections = useRemoteCollections();
+  const collectionCards = STORE_API_ENABLED
+    ? (remoteCollections ?? []).map((c) => ({
+        id: c.slug, name: c.name, tagline: c.tagline ?? "",
+        image: { src: c.image_src ?? "", alt: c.image_alt ?? c.name,
+                 position: undefined as string | undefined,
+                 filter: undefined as string | undefined },
+      }))
+    : mockCollections;
 
   return (
     <main className="overflow-x-clip">
@@ -618,7 +627,7 @@ export default function HomePage() {
           href="/collections"
         />
         <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
-          {mockCollections.map((collection, index) => (
+          {collectionCards.map((collection, index) => (
             <Reveal key={collection.id} delay={index * 0.08}>
               <Link
                 href={`/collections?collection=${encodeURIComponent(collection.name)}`}
@@ -628,11 +637,11 @@ export default function HomePage() {
                   role="img"
                   aria-label={collection.image.alt}
                   className="aspect-[3/4] w-full bg-[#d9c3d4] bg-cover transition duration-700 group-hover:scale-[1.05]"
-                  style={{
+                  style={collection.image.src ? {
                     backgroundImage: `url("${collection.image.src}")`,
                     backgroundPosition: collection.image.position ?? "center",
                     filter: collection.image.filter,
-                  }}
+                  } : undefined}
                 />
                 <div
                   aria-hidden

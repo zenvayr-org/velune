@@ -2,13 +2,18 @@
 
 import { ArrowRight, Sparkles } from "lucide-react";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import ProductCard from "@/components/ui/ProductCard";
 import { money } from "@/lib/format";
 import { lookTotal, mockLooks, productById } from "@/lib/mock-data";
 import type { Product } from "@/lib/types";
 import { useVeluneStore } from "@/store/useVeluneStore";
-import { STORE_API_ENABLED } from "@/lib/api/store-client";
+import {
+  STORE_API_ENABLED, StoreApiError, customerApi,
+  type SavedLookRevalidation,
+} from "@/lib/api/store-client";
+import { syncCartFromServer } from "@/lib/api/server-state";
+import { useCatalog } from "@/lib/useCatalog";
 import { PersonalizedSection } from "@/components/ai/RecommendationRail";
 
 const container = "mx-auto w-full max-w-[1600px] px-4 sm:px-6 lg:px-10";
@@ -92,6 +97,48 @@ export function SavedLooksContent() {
   const addToBag = useVeluneStore((s) => s.addToBag);
   const setBagOpen = useVeluneStore((s) => s.setBagOpen);
   const notify = useVeluneStore((s) => s.notify);
+  const catalog = useCatalog();
+  const [checks, setChecks] = useState<Record<string, SavedLookRevalidation>>({});
+  const productFor = (id: string) => STORE_API_ENABLED
+    ? catalog.find((p) => p.id === id)
+    : productById(id);
+  const addOutfit = async (outfitId: string, confirmPartial: boolean) => {
+    const outfit = savedOutfits.find((o) => o.id === outfitId);
+    if (!outfit) return;
+    if (STORE_API_ENABLED && /^[0-9a-f-]{36}$/i.test(outfit.id)) {
+      try {
+        if (!confirmPartial) {
+          const check = await customerApi.revalidateSavedLook(outfit.id);
+          setChecks((c) => ({ ...c, [outfit.id]: check }));
+          if (check.partial) {
+            notify("Some pieces unavailable",
+              "Review the outfit, then confirm adding the available pieces.");
+            return;
+          }
+        }
+        const added = await customerApi.addSavedLookToCart(
+          outfit.id, confirmPartial);
+        syncCartFromServer(added.cart);
+        notify(added.revalidation.partial ? "Available pieces added" : "Outfit added to bag",
+          outfit.title);
+        setBagOpen(true);
+      } catch (err) {
+        notify("Outfit not added", err instanceof StoreApiError
+          ? err.message : "Please try again.");
+      }
+      return;
+    }
+    outfit.productIds.forEach((id, i) => {
+      const product = productFor(id);
+      const variant = product?.variants.find(
+        (v) => v.id === outfit.variantIds?.[i])
+        ?? product?.variants.find((v) => v.stock > 0)
+        ?? product?.variants[0];
+      if (variant) addToBag(id, variant.id);
+    });
+    notify("Outfit added to bag", outfit.title);
+    setBagOpen(true);
+  };
   return (
     <>
       {savedOutfits.length > 0 && (
@@ -103,12 +150,12 @@ export function SavedLooksContent() {
             {savedOutfits.map((outfit) => (
               <article key={outfit.id} className="glass-panel rounded-[1.5rem] p-6">
                 <p className="eyebrow text-ink-muted">
-                  {outfit.source === "atelier" ? "AI Atelier" : "AI stylist"} · simulated demo
+                  {outfit.source === "atelier" ? "AI Atelier" : "AI stylist"}{STORE_API_ENABLED ? " · saved to your account" : " · simulated demo"}
                 </p>
                 <h3 className="font-display mt-3 text-[26px]">{outfit.title}</h3>
                 <ul className="mt-3 space-y-1.5 text-sm text-ink-soft">
                   {outfit.productIds.map((id) => {
-                    const product = productById(id);
+                    const product = productFor(id);
                     return product ? (
                       <li key={id} className="flex items-baseline justify-between gap-3">
                         <Link href={`/products/${product.slug}`} className="transition hover:text-crimson">
@@ -120,24 +167,31 @@ export function SavedLooksContent() {
                   })}
                 </ul>
                 <p className="mt-3 text-sm font-medium">Total · {money(outfit.total)}</p>
+                {checks[outfit.id]?.partial && (
+                  <div role="status" className="mt-3 rounded-2xl bg-white/60 px-4 py-3 text-sm text-ink-soft">
+                    Unavailable now: {checks[outfit.id].items
+                      .filter((i) => !i.available)
+                      .map((i) => `${i.product_slug} (${i.reason ?? "out of stock"})`)
+                      .join(", ")}. Available total {money(checks[outfit.id].total_minor / 100)}.
+                  </div>
+                )}
                 <div className="mt-5 flex flex-wrap gap-2.5">
                   <button
                     type="button"
-                    onClick={() => {
-                      outfit.productIds.forEach((id) => {
-                        const product = productById(id);
-                        const variant =
-                          product?.variants.find((v) => v.stock > 0) ??
-                          product?.variants[0];
-                        if (variant) addToBag(id, variant.id);
-                      });
-                      notify("Outfit added to bag", outfit.title);
-                      setBagOpen(true);
-                    }}
+                    onClick={() => void addOutfit(outfit.id, false)}
                     className="inline-flex h-11 cursor-pointer items-center rounded-full bg-ink px-6 text-sm font-medium text-ivory transition hover:bg-crimson"
                   >
                     Add outfit to bag
                   </button>
+                  {checks[outfit.id]?.partial && (
+                    <button
+                      type="button"
+                      onClick={() => void addOutfit(outfit.id, true)}
+                      className="glass-soft inline-flex h-11 cursor-pointer items-center rounded-full px-5 text-sm font-medium transition hover:bg-white/70"
+                    >
+                      Add available pieces only
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => removeSavedOutfit(outfit.id)}

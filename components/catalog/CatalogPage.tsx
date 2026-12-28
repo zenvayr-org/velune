@@ -3,7 +3,7 @@
 import { SlidersHorizontal, Sparkles, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Drawer } from "@/components/ui/Dialog";
 import ProductCard from "@/components/ui/ProductCard";
 import {
@@ -16,8 +16,10 @@ import {
   type SortKey,
 } from "@/lib/catalog";
 import { money } from "@/lib/format";
+import { STORE_API_ENABLED, storeApi } from "@/lib/api/store-client";
 import { mockCollections } from "@/lib/mock-data";
-import { useCatalog } from "@/lib/useCatalog";
+import { useCatalog, useRemoteCollections } from "@/lib/useCatalog";
+import { ProductCardSkeleton } from "@/components/ui/Skeleton";
 import type { Product } from "@/lib/types";
 
 const container = "mx-auto w-full max-w-[1600px] px-4 sm:px-6 lg:px-10";
@@ -108,10 +110,123 @@ export default function CatalogPage({
   const catalog = useCatalog();
   const scoped = useMemo(() => baseProducts(base, catalog), [base, catalog]);
   const facets = useMemo(() => catalogFacets(scoped), [scoped]);
-  const results = useMemo(() => applyFilters(scoped, filters), [scoped, filters]);
+  const demoResults = useMemo(() => applyFilters(scoped, filters), [scoped, filters]);
   const activeCount = activeFilterCount(filters);
 
+  // Phase 7.1 API mode: filters/sort/pagination run on FastAPI against
+  // the real database. Obsolete responses are aborted; an out-of-range
+  // page resets to page 1; errors show a retry, never mock products.
+  const initialPage = Math.max(1,
+    Number(new URLSearchParams(initialQuery).get("page")) || 1);
+  const [serverItems, setServerItems] = useState<Product[]>([]);
+  const [serverTotal, setServerTotal] = useState(0);
+  const [pagesLoaded, setPagesLoaded] = useState(0);
+  const [serverState, setServerState] =
+    useState<"loading" | "ready" | "error">("loading");
+  const [serverError, setServerError] = useState("");
+  const [retryNonce, setRetryNonce] = useState(0);
+  const requestGen = useRef(0);
+  const filterKey = serializeFilters(filters);
+  const baseKey = JSON.stringify(base);
+
+  const serverQuery = (page: number) => {
+    const genders = base.gender
+      ? [base.gender, "unisex"].filter(
+          (g) => !filters.gender.length || filters.gender.includes(g))
+      : filters.gender;
+    return {
+      category: base.category ? [base.category] : filters.category,
+      collection: filters.collection,
+      gender: genders,
+      fabric: filters.fabric, occasion: filters.occasion,
+      color: filters.color, size: filters.size,
+      minPriceMinor: filters.minPrice !== null ? filters.minPrice * 100 : null,
+      maxPriceMinor: filters.maxPrice !== null ? filters.maxPrice * 100 : null,
+      inStock: filters.inStockOnly,
+      isNew: base.flag === "isNew" ? true : undefined,
+      isTrending: base.flag === "isTrending" || filters.trendingOnly
+        ? true : undefined,
+      sort: filters.sort, page, pageSize: PAGE_SIZE,
+    };
+  };
+
+  useEffect(() => {
+    if (!STORE_API_ENABLED) return;
+    const gen = ++requestGen.current;
+    const controller = new AbortController();
+    (async () => {
+      try {
+        const first = await storeApi.listProductsPage(
+          serverQuery(1), controller.signal);
+        if (gen !== requestGen.current) return;
+        let items = first.items;
+        let loaded = 1;
+        const wanted = Math.min(initialPage,
+          Math.max(1, Math.ceil(first.total / PAGE_SIZE)));
+        for (let page = 2; page <= wanted; page++) {
+          const next = await storeApi.listProductsPage(
+            serverQuery(page), controller.signal);
+          if (gen !== requestGen.current) return;
+          items = [...items, ...next.items];
+          loaded = page;
+        }
+        setServerItems(items);
+        setServerTotal(first.total);
+        setPagesLoaded(loaded);
+        setServerState("ready");
+        setServerError("");
+        if (initialPage > wanted) {
+          const query = serializeFilters(filters);
+          router.replace(query ? `${pathname}?${query}` : pathname,
+            { scroll: false });
+        }
+      } catch (err) {
+        if (gen !== requestGen.current
+            || (err as Error)?.name === "AbortError") return;
+        setServerState("error");
+        setServerError(err instanceof Error
+          ? err.message : "Catalog could not be loaded.");
+      }
+    })();
+    return () => controller.abort();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filterKey, baseKey, retryNonce]);
+
+  const loadMoreServer = async () => {
+    const gen = ++requestGen.current;
+    const controller = new AbortController();
+    try {
+      const next = await storeApi.listProductsPage(
+        serverQuery(pagesLoaded + 1), controller.signal);
+      if (gen !== requestGen.current) return;
+      setServerItems((items) => [...items, ...next.items]);
+      setServerTotal(next.total);
+      setPagesLoaded(pagesLoaded + 1);
+      const params = new URLSearchParams(serializeFilters(filters));
+      params.set("page", String(pagesLoaded + 1));
+      router.replace(`${pathname}?${params}`, { scroll: false });
+    } catch (err) {
+      if ((err as Error)?.name === "AbortError") return;
+      setServerState("error");
+      setServerError(err instanceof Error
+        ? err.message : "More pieces could not be loaded.");
+    }
+  };
+
+  const results = STORE_API_ENABLED ? serverItems : demoResults;
+  const resultCount = STORE_API_ENABLED ? serverTotal : demoResults.length;
+  const remoteCollections = useRemoteCollections();
+  const collectionCards = STORE_API_ENABLED
+    ? (remoteCollections ?? []).map((c) => ({
+        id: c.slug, name: c.name, tagline: c.tagline ?? "",
+        image: { src: c.image_src ?? "", alt: c.image_alt ?? c.name,
+          position: undefined as string | undefined,
+          filter: undefined as string | undefined },
+      }))
+    : mockCollections;
+
   const update = (next: CatalogFilters) => {
+    if (STORE_API_ENABLED) setServerState("loading");
     setFilters(next);
     setVisible(PAGE_SIZE);
     const query = serializeFilters(next);
@@ -325,7 +440,7 @@ export default function CatalogPage({
 
         {showCollections && (
           <div className="mt-10 grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
-            {mockCollections.map((collection) => (
+            {collectionCards.filter((c) => c.image.src).map((collection) => (
               <link
                 key={`preload-${collection.id}`}
                 rel="preload"
@@ -333,7 +448,7 @@ export default function CatalogPage({
                 href={collection.image.src}
               />
             ))}
-            {mockCollections.map((collection) => (
+            {collectionCards.map((collection) => (
               <Link
                 key={collection.id}
                 href={`/collections?collection=${encodeURIComponent(collection.name)}`}
@@ -367,7 +482,7 @@ export default function CatalogPage({
           <div id="catalog-results" className="scroll-mt-32">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <p className="text-sm text-ink-soft" role="status">
-                {results.length} {results.length === 1 ? "piece" : "pieces"}
+                {resultCount} {resultCount === 1 ? "piece" : "pieces"}
                 {activeCount > 0 && ` · ${activeCount} filter${activeCount === 1 ? "" : "s"} active`}
               </p>
               <div className="flex items-center gap-2">
@@ -420,7 +535,26 @@ export default function CatalogPage({
               </div>
             )}
 
-            {results.length === 0 ? (
+            {STORE_API_ENABLED && serverState === "loading"
+              && results.length === 0 ? (
+              <div className="mt-8 grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 xl:grid-cols-3 2xl:grid-cols-4"
+                role="status" aria-label="Loading pieces">
+                {Array.from({ length: 8 }, (_, i) => (
+                  <ProductCardSkeleton key={i} />
+                ))}
+              </div>
+            ) : STORE_API_ENABLED && serverState === "error" ? (
+              <div role="alert" className="glass-panel mt-10 rounded-[1.5rem] p-10 text-center">
+                <p className="font-display text-[30px]">The catalog <span className="display-italic">could not load.</span></p>
+                <p className="mx-auto mt-3 max-w-sm text-sm leading-relaxed text-ink-soft">
+                  {serverError} No demo pieces are shown in place of the live catalog.
+                </p>
+                <button type="button" onClick={() => { setServerState("loading"); setRetryNonce((n) => n + 1); }}
+                  className="mt-6 h-11 cursor-pointer rounded-full bg-ink px-7 text-sm font-medium text-ivory transition hover:bg-crimson">
+                  Retry
+                </button>
+              </div>
+            ) : results.length === 0 ? (
               <div className="glass-panel mt-10 rounded-[1.5rem] p-10 text-center">
                 <p className="font-display text-[30px]">No pieces match <span className="display-italic">that edit.</span></p>
                 <p className="mx-auto mt-3 max-w-sm text-sm leading-relaxed text-ink-soft">
@@ -437,18 +571,24 @@ export default function CatalogPage({
             ) : (
               <>
                 <div className="mt-8 grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 xl:grid-cols-3 2xl:grid-cols-4">
-                  {results.slice(0, visible).map((product) => (
+                  {(STORE_API_ENABLED ? results : results.slice(0, visible)).map((product) => (
                     <ProductCard key={product.id} product={product} />
                   ))}
                 </div>
-                {visible < results.length && (
+                {(STORE_API_ENABLED
+                    ? results.length < resultCount
+                    : visible < results.length) && (
                   <div className="mt-12 text-center">
                     <button
                       type="button"
-                      onClick={() => setVisible((v) => v + PAGE_SIZE)}
+                      onClick={() => STORE_API_ENABLED
+                        ? void loadMoreServer()
+                        : setVisible((v) => v + PAGE_SIZE)}
                       className="h-12 cursor-pointer rounded-full bg-ink px-8 text-sm font-medium text-ivory transition hover:bg-crimson"
                     >
-                      Load more · {results.length - visible} remaining
+                      Load more · {(STORE_API_ENABLED
+                        ? resultCount - results.length
+                        : results.length - visible)} remaining
                     </button>
                   </div>
                 )}
@@ -468,7 +608,7 @@ export default function CatalogPage({
           }}
           className="mt-7 h-12 w-full cursor-pointer rounded-full bg-crimson text-sm font-medium text-ivory transition hover:bg-ink"
         >
-          Show {results.length} {results.length === 1 ? "piece" : "pieces"}
+          Show {resultCount} {resultCount === 1 ? "piece" : "pieces"}
         </button>
       </Drawer>
     </main>

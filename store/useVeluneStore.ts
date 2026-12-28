@@ -45,6 +45,17 @@ interface VeluneState {
   setReviewState: (id: string, status: string) => void;
   setStoreSettings: (s: StoreSettings) => void;
   toasts: Toast[];
+  /** Phase 7.2: server cart snapshot (totals/prices) in API mode.
+   *  Transient only — never persisted; FastAPI is the source of truth. */
+  serverCart: {
+    id: string; currency: string; status: string;
+    subtotalMinor: number; discountMinor: number;
+    shippingMinor: number; totalMinor: number; couponCode: string | null;
+  } | null;
+  setServerCart: (cart: VeluneState["serverCart"]) => void;
+  setBag: (bag: BagItem[]) => void;
+  setWishlist: (wishlist: string[]) => void;
+  setSavedOutfits: (outfits: SavedOutfit[]) => void;
   bagOpen: boolean;
   setBagOpen: (open: boolean) => void;
   quickViewId: string | null;
@@ -92,17 +103,24 @@ export interface PersistedVeluneState {
   extraCategories: string[];
 }
 
+const API_MODE = process.env.NEXT_PUBLIC_STORE_API_ENABLED === "1";
+
 export const persistedSlice = (state: VeluneState): PersistedVeluneState => ({
-  bag: state.bag,
-  wishlist: state.wishlist,
-  savedLooks: state.savedLooks,
-  savedOutfits: state.savedOutfits,
+  // Phase 7.2: in integrated mode cart/wishlist/saved outfits live on the
+  // server; Zustand holds them transiently and localStorage must not
+  // resurrect a previous customer's (or the demo's) private state.
+  bag: API_MODE ? [] : state.bag,
+  wishlist: API_MODE ? [] : state.wishlist,
+  savedLooks: API_MODE ? [] : state.savedLooks,
+  savedOutfits: API_MODE ? [] : state.savedOutfits,
   recentlyViewed: state.recentlyViewed,
   searchHistory: state.searchHistory,
-  demoOrders: state.demoOrders,
-  discountCode: state.discountCode,
+  demoOrders: API_MODE ? [] : state.demoOrders,
+  discountCode: API_MODE ? "" : state.discountCode,
   shippingMethod: state.shippingMethod,
-  user: state.user, addresses: state.addresses, preferences: state.preferences,
+  user: API_MODE ? null : state.user,
+  addresses: API_MODE ? [] : state.addresses,
+  preferences: API_MODE ? DEFAULT_PREFERENCES : state.preferences,
   productOverrides: state.productOverrides, customProducts: state.customProducts,
   coupons: state.coupons, orderStatuses: state.orderStatuses,
   reviewStates: state.reviewStates, storeSettings: state.storeSettings, extraCategories: state.extraCategories,
@@ -134,6 +152,9 @@ export function mergePersisted(
           typeof o.title === "string" &&
           Array.isArray(o.productIds) &&
           o.productIds.every((id) => typeof id === "string") &&
+          (o.variantIds === undefined ||
+            (Array.isArray(o.variantIds) &&
+             o.variantIds.every((id) => typeof id === "string"))) &&
           Number.isFinite(o.total),
       )
     : [];
@@ -146,18 +167,18 @@ export function mergePersisted(
     : [];
   return {
     ...current,
-    bag,
-    wishlist: [...new Set(strings(data.wishlist))],
-    savedLooks: strings(data.savedLooks),
-    savedOutfits,
+    bag: API_MODE ? [] : bag,
+    wishlist: API_MODE ? [] : [...new Set(strings(data.wishlist))],
+    savedLooks: API_MODE ? [] : strings(data.savedLooks),
+    savedOutfits: API_MODE ? [] : savedOutfits,
     recentlyViewed: strings(data.recentlyViewed).slice(0, 12),
     searchHistory: strings(data.searchHistory).slice(0, 10),
-    demoOrders,
-    discountCode: typeof data.discountCode === "string" ? data.discountCode : "",
+    demoOrders: API_MODE ? [] : demoOrders,
+    discountCode: !API_MODE && typeof data.discountCode === "string" ? data.discountCode : "",
     shippingMethod: data.shippingMethod === "express" ? "express" : "standard",
-    user: data.user && typeof data.user.email === "string" ? data.user : null,
-    addresses: Array.isArray(data.addresses) ? data.addresses.filter((a) => a && typeof a.id === "string") : [],
-    preferences: data.preferences && Array.isArray(data.preferences.sizes) ? data.preferences : DEFAULT_PREFERENCES,
+    user: !API_MODE && data.user && typeof data.user.email === "string" ? data.user : null,
+    addresses: !API_MODE && Array.isArray(data.addresses) ? data.addresses.filter((a) => a && typeof a.id === "string") : [],
+    preferences: !API_MODE && data.preferences && Array.isArray(data.preferences.sizes) ? data.preferences : DEFAULT_PREFERENCES,
     productOverrides: data.productOverrides && typeof data.productOverrides === "object" ? data.productOverrides : {},
     customProducts: Array.isArray(data.customProducts) ? data.customProducts.filter((p) => p && typeof p.id === "string" && Array.isArray(p.variants)) : [],
     coupons: Array.isArray(data.coupons) && data.coupons.length ? data.coupons : DEFAULT_COUPONS,
@@ -208,6 +229,7 @@ export const useVeluneStore = create<VeluneState>()(
     user: null, addresses: [], demoOrders: [], orderStatuses: {},
     wishlist: [], savedOutfits: [], savedLooks: [],
     preferences: DEFAULT_PREFERENCES, bag: [], discountCode: "",
+    serverCart: null, recentlyViewed: [], searchHistory: [],
   }),
   updateProfile: (name, email) => set((st) => ({ user: st.user ? { ...st.user, name, email } : st.user })),
   saveAddress: (address) => set((st) => ({ addresses: st.addresses.some((a) => a.id === address.id) ? st.addresses.map((a) => a.id === address.id ? address : a) : [...st.addresses, address] })),
@@ -221,6 +243,11 @@ export const useVeluneStore = create<VeluneState>()(
   setReviewState: (id, status) => set((st) => ({ reviewStates: { ...st.reviewStates, [id]: status } })),
   setStoreSettings: (storeSettings) => set({ storeSettings }),
   toasts: [],
+  serverCart: null,
+  setServerCart: (serverCart) => set({ serverCart }),
+  setBag: (bag) => set({ bag }),
+  setWishlist: (wishlist) => set({ wishlist: [...new Set(wishlist)] }),
+  setSavedOutfits: (savedOutfits) => set({ savedOutfits }),
   bagOpen: false,
   setBagOpen: (open) => set({ bagOpen: open }),
   quickViewId: null,

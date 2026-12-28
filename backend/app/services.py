@@ -66,7 +66,10 @@ def variant_out(v: m.ProductVariant, product: m.Product) -> dict:
     }
 
 
-async def product_out(session: AsyncSession, p: m.Product) -> dict:
+async def product_out(session: AsyncSession, p: m.Product,
+                      include_inactive_variants: bool = False) -> dict:
+    """Public/customer/AI serialization hides disabled variants; admin
+    passes include_inactive_variants=True so it can see/reactivate them."""
     category = await session.get(m.Category, p.category_id)
     collections = (await session.execute(
         select(m.Collection).join(m.CollectionProduct)
@@ -77,7 +80,8 @@ async def product_out(session: AsyncSession, p: m.Product) -> dict:
         .where(m.ProductTag.product_id == p.id, m.Tag.kind == "occasion"))).scalars().all()
     return {
         "id": p.id, "slug": p.slug, "name": p.name, "description": p.description,
-        "category": {"slug": category.slug, "name": category.name} if category else {},
+        "category": ({"slug": category.slug, "name": category.name} if category
+                     else {"slug": "", "name": ""}),
         "collections": [{"slug": c.slug, "name": c.name} for c in collections],
         "gender": p.gender, "fabric": p.fabric, "occasion": list(occasions),
         "price_minor": p.price_minor, "compare_at_price_minor": p.compare_at_price_minor,
@@ -89,7 +93,8 @@ async def product_out(session: AsyncSession, p: m.Product) -> dict:
                     "public_id": i.public_id, "version": i.version,
                     "width": i.width, "height": i.height, "format": i.format}
                    for i in p.images],
-        "variants": [variant_out(v, p) for v in p.variants],
+        "variants": [variant_out(v, p) for v in p.variants
+                     if include_inactive_variants or v.is_active],
         "created_at": p.source_created_at or p.created_at,
     }
 

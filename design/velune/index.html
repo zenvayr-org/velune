@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#eadce8">
+<title>VÉLUNE — AI Atelier</title>
+<meta name="description" content="Explore a tailored look from the VÉLUNE collection, try colorways and save your edit.">
+<link rel="preload" href="assets/runway.png" as="image">
+<link rel="stylesheet" href="atelier.css">
+<script defer src="atelier.js"></script>
+</head>
+<body>
+<svg aria-hidden="true" style="position:absolute;width:0;height:0"><defs><filter id="midnight" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0.16000000000000003 0.84 0 0 0 0.12 0.88 0 0 0 0.21 -0.21 1 0 0 0 0 0 1 0" result="color"/><feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  4 -4 0 0 -.27" result="mask"/><feComposite in="color" in2="mask" operator="in" result="suit"/><feComposite in="suit" in2="SourceGraphic" operator="over"/></filter><filter id="plum" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0.5700000000000001 0.43 0 0 0 0.08 0.92 0 0 0 0.36 -0.36 1 0 0 0 0 0 1 0" result="color"/><feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  4 -4 0 0 -.27" result="mask"/><feComposite in="color" in2="mask" operator="in" result="suit"/><feComposite in="suit" in2="SourceGraphic" operator="over"/></filter></defs></svg>
+<main class="atelier" id="atelier">
+<header>
+<button class="wordmark" data-act="home" aria-label="Vélune home">VÉLUNE</button>
+<nav aria-label="Atelier navigation">
+<button data-act="collection">Collections</button>
+<button data-act="home" aria-current="page">AI Atelier</button>
+<button data-act="saved">Saved looks</button>
+</nav>
+<button data-act="bag" class="bag"><svg viewBox="0 0 26 28" aria-hidden="true"><path d="M4 8h18l2 16q0 2-2 2H4q-2 0-2-2zM8 11V7C8-1 18-1 18 7v4"/></svg><span id="bagCount">Bag (0)</span></button>
+</header>
+<div class="stage">
+<div class="backdrop" role="img" aria-label="Model wearing a scarlet suit and carrying a miniature black tote on a mirrored runway">
+<div class="tint"></div></div>
+<div class="original" hidden><div class="portrait"></div></div>
+<svg class="threads" aria-hidden="true" viewBox="0 0 1586 992" preserveAspectRatio="none"><path d="M891 260L1080 327H1122 M701 602L1122 652"/></svg>
+<button class="spot jacket" data-product="0" aria-label="View sculpted blazer"></button>
+<button class="spot tote" data-product="2" aria-label="View mini tote"></button>
+<div class="switch" role="group" aria-label="Preview mode">
+<button data-act="original" aria-pressed="false">Original</button>
+<button data-act="try" aria-pressed="true">AI try-on</button>
+</div>
+</div>
+<section class="title">
+<p>AI STYLING STUDIO</p>
+<h1>Virtual <i>Fitting Room</i></h1>
+</section>
+<section class="styling" aria-label="Styling options">
+<button class="photo glass" data-act="photo"><span class="portrait"></span><span><strong>Your photo</strong><u>Change</u></span></button>
+<input id="upload" type="file" hidden accept="image/jpeg,image/png,image/webp">
+<form id="prompt" class="glass">
+<input id="request" aria-label="Describe a look" maxlength="120" value="A bold look for fashion week" required>
+<button aria-label="Preview a matching look" type="submit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+</form>
+<button data-act="another" class="another"><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M11 1q0 10 10 10-10 0-10 10Q11 11 1 11 11 11 11 1Z"/></svg>Generate another look</button>
+</section>
+<section class="shop glass" aria-labelledby="shopTitle">
+<h2 id="shopTitle">Shop the look</h2>
+<div id="products"></div>
+<button class="black add" data-act="addAll">Add look to bag <span>$520</span></button>
+</section>
+</main>
+<dialog id="drawer" aria-labelledby="panelTitle">
+<div class="panelHead"><h2 id="panelTitle"></h2><button class="close" data-act="close" aria-label="Close panel">×</button></div>
+<div id="panel"></div></dialog>
+<div id="notice" role="status" aria-live="polite"></div>
+</body>
+</html>

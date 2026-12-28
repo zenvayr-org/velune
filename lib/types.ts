@@ -1,0 +1,89 @@
+/**
+ * Core VÉLUNE domain types. Frontend phase runs on mock data implementing
+ * these shapes; later FastAPI/Gemini services return the same contracts.
+ */
+
+export type Gender = "women" | "men" | "unisex";
+
+export interface ProductImage {
+  /** Public path or remote URL. */
+  src: string;
+  alt: string;
+  /**
+   * Optional CSS background crop (used while catalog photography is cropped
+   * from the supplied reference artwork).
+   */
+  crop?: { size: string; position: string };
+}
+
+export interface ProductVariant {
+  id: string;
+  size: string;
+  color: string;
+  colorHex: string;
+  stock: number;
+}
+
+export interface Product {
+  id: string;
+  slug: string;
+  name: string;
+  price: number;
+  compareAtPrice?: number;
+  category: string;
+  gender: Gender;
+  collection: string;
+  description: string;
+  fabric: string;
+  occasion: string[];
+  images: ProductImage[];
+  variants: ProductVariant[];
+  rating: number;
+  reviewCount: number;
+  isNew?: boolean;
+  isTrending?: boolean;
+}
+
+export interface Collection {
+  id: string;
+  slug: string;
+  name: string;
+  tagline: string;
+  image: ProductImage;
+}
+
+/** A preset styling colorway for the AI Atelier (Step 5). */
+export interface Look {
+  id: string;
+  name: string;
+  swatch: string;
+  prompt: string;
+  productIds: string[];
+}
+
+export interface BagItem {
+  productId: string;
+  variantId: string;
+  quantity: number;
+}
+
+export interface User {
+  id: string;
+  name: string;
+  email: string;
+}
+
+export type OrderStatus =
+  | "placed"
+  | "confirmed"
+  | "shipped"
+  | "delivered"
+  | "cancelled";
+
+export interface Order {
+  id: string;
+  status: OrderStatus;
+  items: BagItem[];
+  subtotal: number;
+  placedAt: string;
+}

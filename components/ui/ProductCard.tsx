@@ -1,0 +1,72 @@
+"use client";
+
+import { Heart, Plus } from "lucide-react";
+import { money } from "@/lib/format";
+import type { Product } from "@/lib/types";
+import { useVeluneStore } from "@/store/useVeluneStore";
+
+/**
+ * Editorial product card. Photography may be a reference-artwork crop
+ * (background-position) until dedicated catalog photos exist.
+ */
+export default function ProductCard({ product }: { product: Product }) {
+  const wishlist = useVeluneStore((s) => s.wishlist);
+  const toggleWishlist = useVeluneStore((s) => s.toggleWishlist);
+  const addToBag = useVeluneStore((s) => s.addToBag);
+  const notify = useVeluneStore((s) => s.notify);
+  const wished = wishlist.includes(product.id);
+  const image = product.images[0];
+
+  return (
+    <article className="group">
+      <div className="glass-soft relative overflow-hidden rounded-[1.2rem]">
+        <div
+          role="img"
+          aria-label={image.alt}
+          className={`w-full bg-cover bg-center transition duration-700 group-hover:scale-[1.03] ${
+            image.crop ? "aspect-[156/148]" : "aspect-[3/4]"
+          }`}
+          style={{
+            backgroundImage: `url("${image.src}")`,
+            backgroundSize: image.crop?.size ?? "cover",
+            backgroundPosition: image.crop?.position ?? "center",
+          }}
+        />
+        {product.isNew && (
+          <span className="eyebrow absolute top-3 left-3 rounded-full bg-white/80 px-3 py-1 text-[10px] backdrop-blur">
+            New
+          </span>
+        )}
+        <button
+          type="button"
+          aria-label={wished ? `Remove ${product.name} from wishlist` : `Save ${product.name} to wishlist`}
+          aria-pressed={wished}
+          onClick={() => toggleWishlist(product.id)}
+          className="absolute top-3 right-3 grid size-9 cursor-pointer place-items-center rounded-full bg-white/80 backdrop-blur transition hover:bg-white"
+        >
+          <Heart
+            className={`size-4 ${wished ? "fill-crimson text-crimson" : "text-ink"}`}
+            strokeWidth={1.6}
+          />
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            addToBag(product.id, product.variants[0].id);
+            notify("Added to bag", product.name);
+          }}
+          className="absolute right-3 bottom-3 inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full bg-ink px-4 text-[13px] font-medium text-ivory opacity-0 transition duration-300 group-hover:opacity-100 focus-visible:opacity-100 max-lg:opacity-100"
+        >
+          <Plus className="size-4" strokeWidth={1.8} /> Add
+        </button>
+      </div>
+      <div className="flex items-baseline justify-between gap-3 px-1 pt-3">
+        <h3 className="font-display text-[19px] leading-tight">{product.name}</h3>
+        <p className="text-sm text-ink-soft">{money(product.price)}</p>
+      </div>
+      <p className="px-1 text-[13px] tracking-wide text-ink-muted">
+        {product.collection}
+      </p>
+    </article>
+  );
+}

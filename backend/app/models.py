@@ -475,6 +475,13 @@ class Order(Base):
     total_minor: Mapped[int] = mapped_column(Integer, nullable=False)
     shipping_method: Mapped[str] = mapped_column(String(16), default="standard", server_default=text("'standard'"), nullable=False)
     coupon_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("coupons.id", ondelete="SET NULL"))
+    # Stock reservation lifecycle (Phase 3): none|reserved|consumed|released|restocked.
+    # Transitions are conditional updates, so release/restock happens exactly once.
+    reservation_status: Mapped[str] = mapped_column(
+        String(16), default="none", server_default=text("'none'"), nullable=False)
+    reservation_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    cart_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("carts.id", ondelete="SET NULL"))
+    guest_token_hash: Mapped[str | None] = mapped_column(String(128))
     placed_at: Mapped[datetime] = _created()
     created_at: Mapped[datetime] = _created()
     updated_at: Mapped[datetime] = _updated()

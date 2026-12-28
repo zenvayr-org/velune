@@ -1,0 +1,205 @@
+"""Public catalog endpoints. Archived/unpublished products are excluded."""
+from fastapi import APIRouter, Depends, Query
+from sqlalchemy import func, or_, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app import models as m
+from app import services as svc
+from app.deps import get_session
+from app.errors import not_found, unprocessable
+
+router = APIRouter(tags=["catalog"])
+
+SORTS = {"featured", "price_asc", "price_desc", "rating", "newest", "name"}
+
+
+async def _list_products(session, *, q=None, category=None, collection=None,
+                         gender=None, fabric=None, occasion=None,
+                         min_price_minor=None, max_price_minor=None, size=None,
+                         color=None, in_stock=None, is_new=None, is_trending=None,
+                         sort="featured", page=1, page_size=24):
+    if sort not in SORTS:
+        raise unprocessable("invalid_sort", f"sort must be one of {sorted(SORTS)}.")
+    page, page_size = svc.paginate_params(page, page_size)
+    query = select(m.Product).options(*svc.PRODUCT_LOAD).where(m.Product.status == "published")
+    count_q = select(func.count()).select_from(m.Product).where(m.Product.status == "published")
+
+    def both(cond):
+        nonlocal query, count_q
+        query, count_q = query.where(cond), count_q.where(cond)
+
+    if category:
+        sub = select(m.Category.id).where(m.Category.slug == category)
+        both(m.Product.category_id.in_(sub))
+    if collection:
+        sub = (select(m.CollectionProduct.product_id).join(m.Collection)
+               .where(m.Collection.slug == collection))
+        both(m.Product.id.in_(sub))
+    if gender:
+        both(m.Product.gender == gender)
+    if fabric:
+        both(func.lower(m.Product.fabric) == fabric.lower())
+    if min_price_minor is not None:
+        both(m.Product.price_minor >= min_price_minor)
+    if max_price_minor is not None:
+        both(m.Product.price_minor <= max_price_minor)
+    if is_new is not None:
+        both(m.Product.is_new == is_new)
+    if is_trending is not None:
+        both(m.Product.is_trending == is_trending)
+    if occasion:
+        sub = (select(m.ProductTag.product_id).join(m.Tag)
+               .where(m.Tag.kind == "occasion",
+                      func.lower(m.Tag.name) == occasion.lower()))
+        both(m.Product.id.in_(sub))
+    if size or color or in_stock:
+        sub = select(m.ProductVariant.product_id).where(m.ProductVariant.is_active)
+        if size:
+            sub = sub.where(func.lower(m.ProductVariant.size) == size.lower())
+        if color:
+            sub = sub.where(func.lower(m.ProductVariant.color) == color.lower())
+        if in_stock:
+            sub = sub.join(m.Inventory, m.Inventory.variant_id == m.ProductVariant.id).where(
+                m.Inventory.stock_on_hand - m.Inventory.stock_reserved > 0)
+        both(m.Product.id.in_(sub))
+    if q:
+        like = f"%{q.lower()}%"
+        tag_sub = (select(m.ProductTag.product_id).join(m.Tag)
+                   .where(func.lower(m.Tag.name).like(like)))
+        cat_sub = select(m.Category.id).where(func.lower(m.Category.name).like(like))
+        both(or_(func.lower(m.Product.name).like(like),
+                 func.lower(m.Product.description).like(like),
+                 func.lower(m.Product.slug).like(like),
+                 m.Product.id.in_(tag_sub), m.Product.category_id.in_(cat_sub)))
+
+    order = {
+        "featured": (m.Product.is_trending.desc(), m.Product.rating_avg.desc()),
+        "price_asc": (m.Product.price_minor.asc(),),
+        "price_desc": (m.Product.price_minor.desc(),),
+        "rating": (m.Product.rating_avg.desc(),),
+        "newest": (m.Product.source_created_at.desc().nullslast(), m.Product.created_at.desc()),
+        "name": (m.Product.name.asc(),),
+    }[sort]
+    total = (await session.execute(count_q)).scalar_one()
+    products = (await session.execute(
+        query.order_by(*order, m.Product.slug)
+        .offset((page - 1) * page_size).limit(page_size))).scalars().unique().all()
+    items = [await svc.product_out(session, p) for p in products]
+    return svc.page_out(items, total, page, page_size)
+
+
+@router.get("/products")
+async def list_products(
+    session: AsyncSession = Depends(get_session),
+    q: str | None = None, category: str | None = None, collection: str | None = None,
+    gender: str | None = None, fabric: str | None = None, occasion: str | None = None,
+    min_price_minor: int | None = Query(default=None, ge=0),
+    max_price_minor: int | None = Query(default=None, ge=0),
+    size: str | None = None, color: str | None = None,
+    in_stock: bool | None = None, is_new: bool | None = None,
+    is_trending: bool | None = None, sort: str = "featured",
+    page: int = 1, page_size: int = 24):
+    return await _list_products(
+        session, q=q, category=category, collection=collection, gender=gender,
+        fabric=fabric, occasion=occasion, min_price_minor=min_price_minor,
+        max_price_minor=max_price_minor, size=size, color=color, in_stock=in_stock,
+        is_new=is_new, is_trending=is_trending, sort=sort, page=page, page_size=page_size)
+
+
+@router.get("/search")
+async def text_search(session: AsyncSession = Depends(get_session),
+                      q: str = Query(min_length=1), page: int = 1, page_size: int = 24,
+                      sort: str = "featured"):
+    """Plain text search. Semantic/visual AI search arrives in Phase 5."""
+    return await _list_products(session, q=q, sort=sort, page=page, page_size=page_size)
+
+
+@router.get("/products/{slug}")
+async def get_product(slug: str, session: AsyncSession = Depends(get_session)):
+    return await svc.product_out(session, await svc.get_published_product(session, slug))
+
+
+@router.get("/products/{slug}/reviews")
+async def product_reviews(slug: str, session: AsyncSession = Depends(get_session),
+                          page: int = 1, page_size: int = 24):
+    product = await svc.get_published_product(session, slug)
+    page, page_size = svc.paginate_params(page, page_size)
+    base = select(m.Review).where(m.Review.product_id == product.id,
+                                  m.Review.status == "approved")
+    total = (await session.execute(
+        select(func.count()).select_from(base.subquery()))).scalar_one()
+    reviews = (await session.execute(
+        base.order_by(m.Review.created_at.desc())
+        .offset((page - 1) * page_size).limit(page_size))).scalars().all()
+    return svc.page_out([{
+        "id": r.id, "product_slug": slug, "author_name": r.author_name,
+        "rating": r.rating, "title": r.title, "body": r.body, "status": r.status,
+        "created_at": r.created_at} for r in reviews], total, page, page_size)
+
+
+@router.get("/categories")
+async def list_categories(session: AsyncSession = Depends(get_session)):
+    rows = (await session.execute(
+        select(m.Category).order_by(m.Category.sort_order, m.Category.name))).scalars().all()
+    return [{"id": c.id, "slug": c.slug, "name": c.name, "sort_order": c.sort_order}
+            for c in rows]
+
+
+@router.get("/collections")
+async def list_collections(session: AsyncSession = Depends(get_session)):
+    rows = (await session.execute(
+        select(m.Collection, func.count(m.CollectionProduct.product_id))
+        .outerjoin(m.CollectionProduct,
+                   m.CollectionProduct.collection_id == m.Collection.id)
+        .group_by(m.Collection.id)
+        .order_by(m.Collection.sort_order, m.Collection.name))).all()
+    return [{"id": c.id, "slug": c.slug, "name": c.name, "tagline": c.tagline,
+             "image_src": c.image_src, "image_alt": c.image_alt,
+             "sort_order": c.sort_order, "product_count": count} for c, count in rows]
+
+
+@router.get("/collections/{slug}")
+async def get_collection(slug: str, session: AsyncSession = Depends(get_session)):
+    c = (await session.execute(
+        select(m.Collection).where(m.Collection.slug == slug))).scalar_one_or_none()
+    if c is None:
+        raise not_found("Collection")
+    return {"id": c.id, "slug": c.slug, "name": c.name, "tagline": c.tagline,
+            "image_src": c.image_src, "image_alt": c.image_alt, "sort_order": c.sort_order}
+
+
+@router.get("/variants")
+async def list_variants(session: AsyncSession = Depends(get_session),
+                        product_slug: str | None = None, size: str | None = None,
+                        color: str | None = None, page: int = 1, page_size: int = 50):
+    page, page_size = svc.paginate_params(page, page_size)
+    query = (select(m.ProductVariant, m.Product)
+             .join(m.Product, m.ProductVariant.product_id == m.Product.id)
+             .where(m.Product.status == "published", m.ProductVariant.is_active))
+    if product_slug:
+        query = query.where(m.Product.slug == product_slug)
+    if size:
+        query = query.where(func.lower(m.ProductVariant.size) == size.lower())
+    if color:
+        query = query.where(func.lower(m.ProductVariant.color) == color.lower())
+    total = (await session.execute(
+        select(func.count()).select_from(query.subquery()))).scalar_one()
+    rows = (await session.execute(
+        query.order_by(m.ProductVariant.sku)
+        .offset((page - 1) * page_size).limit(page_size))).all()
+    # inventory is lazy; load explicitly
+    items = []
+    for variant, product in rows:
+        await session.refresh(variant, ["inventory"])
+        items.append(svc.variant_out(variant, product))
+    return svc.page_out(items, total, page, page_size)
+
+
+@router.get("/variants/{sku}/stock")
+async def variant_stock(sku: str, session: AsyncSession = Depends(get_session)):
+    variant, product = await svc.get_variant_by_sku(session, sku)
+    if product.status != "published":
+        raise not_found("Variant")
+    out = svc.variant_out(variant, product)
+    return {"sku": sku, "stock_available": out["stock_available"],
+            "in_stock": out["stock_available"] > 0 and variant.is_active}

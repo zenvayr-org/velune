@@ -1,7 +1,7 @@
 [project]
 name = "velune-backend"
 version = "0.1.0"
-description = "VÉLUNE backend — Phase 2 database layer (FastAPI arrives in Phase 3)"
+description = "VÉLUNE backend — Phase 3 FastAPI commerce API"
 requires-python = ">=3.12"
 
 [tool.pytest.ini_options]

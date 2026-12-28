@@ -5,6 +5,7 @@ import QuickView from "@/components/catalog/QuickView";
 import SiteFooter from "@/components/layout/SiteFooter";
 import SiteHeader from "@/components/layout/SiteHeader";
 import FloatingStylist from "@/components/stylist/FloatingStylist";
+import StoreApiSync from "@/components/layout/StoreApiSync";
 import StoreHydration from "@/components/layout/StoreHydration";
 import ToastViewport from "@/components/ui/ToastViewport";
 import { RUNWAY_HERO } from "@/lib/assets";
@@ -54,6 +55,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       </head>
       <body>
         <StoreHydration />
+        <StoreApiSync />
         <SiteHeader />
         {children}
         <SiteFooter />

@@ -1,7 +1,8 @@
-# VÉLUNE backend — Phase 2 (database layer)
+# VÉLUNE backend — Phase 3 (FastAPI commerce API)
 
 Python 3.12, SQLAlchemy 2 async + asyncpg, Alembic, Pydantic settings,
-PostgreSQL + pgvector. No HTTP endpoints yet (Phase 3 adds FastAPI).
+PostgreSQL + pgvector, FastAPI `/api/v1` (see [`../docs/api.md`](../docs/api.md)).
+Payments simulated; live auth arrives in Phase 4; AI endpoints return 503 until Phase 5.
 Schema/field map: [`../docs/data-model.md`](../docs/data-model.md).
 
 ## Setup (Bash)
@@ -57,3 +58,10 @@ node --experimental-strip-types scripts/export-catalog.mjs   # from repo root
   deployment, no real payments or AI calls in this phase.
 - Embeddings are pending (`NULL` vector) until SigLIP 2 / MiniLM checkpoint
   dimensions are confirmed.
+
+## Run the API (development)
+
+```bash
+uvicorn app.main:app --reload --port 8000   # OpenAPI at /docs
+python -m app.release_expired               # release expired stock reservations
+```

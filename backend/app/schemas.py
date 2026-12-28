@@ -1,0 +1,348 @@
+"""Pydantic input/output schemas. Money is integer minor units + currency.
+
+Frontend mapping (lib/types.ts): Product.price (dollars) = price_minor/100,
+ProductVariant.id = sku, ProductVariant.stock = stock_available,
+Product.category/collection = category.name / collection name,
+Product.occasion = occasion tag names, rating = rating_avg.
+Password hashes, tokens and internal settings never appear in outputs.
+"""
+import uuid
+from datetime import datetime
+from typing import Any, Literal
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+Gender = Literal["women", "men", "unisex"]
+ProductStatus = Literal["draft", "published", "archived"]
+ShippingMethod = Literal["standard", "express"]
+PaymentMethod = Literal["easypaisa", "jazzcash", "cod", "card-demo"]
+OrderStatus = Literal["placed", "confirmed", "processing", "shipped", "delivered", "cancelled"]
+
+
+class Page(BaseModel):
+    items: list[Any]
+    total: int
+    page: int
+    page_size: int
+
+
+# ------------------------------------------------------------------ catalog
+class ImageOut(BaseModel):
+    id: uuid.UUID
+    src: str
+    alt: str
+    position: int
+    presentation: dict | None = None
+
+
+class VariantOut(BaseModel):
+    id: uuid.UUID
+    sku: str
+    product_slug: str
+    size: str
+    color: str
+    color_hex: str | None = None
+    price_minor: int
+    currency: str
+    is_active: bool
+    stock_on_hand: int
+    stock_reserved: int
+    stock_available: int
+
+
+class ProductOut(BaseModel):
+    id: uuid.UUID
+    slug: str
+    name: str
+    description: str
+    category: dict  # {slug, name}
+    collections: list[dict]
+    gender: str
+    fabric: str | None = None
+    occasion: list[str] = []
+    price_minor: int
+    compare_at_price_minor: int | None = None
+    currency: str
+    status: str
+    is_new: bool
+    is_trending: bool
+    rating_avg: float
+    review_count: int
+    images: list[ImageOut] = []
+    variants: list[VariantOut] = []
+    created_at: datetime
+
+
+class CategoryOut(BaseModel):
+    id: uuid.UUID
+    slug: str
+    name: str
+    sort_order: int
+
+
+class CollectionOut(BaseModel):
+    id: uuid.UUID
+    slug: str
+    name: str
+    tagline: str | None = None
+    image_src: str | None = None
+    image_alt: str | None = None
+    sort_order: int
+    product_count: int = 0
+
+
+class ReviewOut(BaseModel):
+    id: uuid.UUID
+    product_slug: str
+    author_name: str
+    rating: int
+    title: str
+    body: str
+    status: str
+    created_at: datetime
+
+
+# ----------------------------------------------------------------- customer
+class ProfileOut(BaseModel):
+    id: uuid.UUID
+    email: str
+    display_name: str
+    status: str
+    email_verified: bool
+    roles: list[str]
+
+
+class ProfilePatch(BaseModel):
+    display_name: str = Field(min_length=1, max_length=200)
+
+
+class AddressIn(BaseModel):
+    label: str = Field(default="Home", max_length=50)
+    recipient_name: str = Field(min_length=1, max_length=200)
+    line1: str = Field(min_length=1, max_length=300)
+    line2: str | None = Field(default=None, max_length=300)
+    city: str = Field(min_length=1, max_length=120)
+    postal_code: str = Field(min_length=1, max_length=32)
+    country: str = Field(min_length=1, max_length=120)
+    phone: str | None = Field(default=None, max_length=32)
+    is_default: bool = False
+
+
+class AddressOut(AddressIn):
+    id: uuid.UUID
+
+
+class PreferencesIn(BaseModel):
+    sizes: list[str] = []
+    colours: list[str] = []
+    occasions: list[str] = []
+    newsletter: bool = True
+    order_updates: bool = True
+
+
+class WishlistIn(BaseModel):
+    product_slug: str = Field(min_length=1, max_length=160)
+
+
+class SavedLookIn(BaseModel):
+    title: str = Field(min_length=1, max_length=300)
+    source: Literal["atelier", "stylist", "manual"] = "manual"
+    items: list["SavedLookItemIn"] = Field(min_length=1)
+
+
+class SavedLookItemIn(BaseModel):
+    sku: str = Field(min_length=1, max_length=120)
+    quantity: int = Field(default=1, ge=1, le=99)
+
+
+class ReviewIn(BaseModel):
+    product_slug: str = Field(min_length=1, max_length=160)
+    rating: int = Field(ge=1, le=5)
+    title: str = Field(default="", max_length=300)
+    body: str = Field(default="", max_length=5000)
+
+
+# --------------------------------------------------------------------- cart
+class CartItemIn(BaseModel):
+    sku: str = Field(min_length=1, max_length=120)
+    quantity: int = Field(ge=1, le=99)
+
+
+class CartItemPatch(BaseModel):
+    quantity: int = Field(ge=1, le=99)
+
+
+class CouponIn(BaseModel):
+    code: str = Field(min_length=1, max_length=64)
+
+    @field_validator("code")
+    @classmethod
+    def _norm(cls, v: str) -> str:
+        return v.strip().upper()
+
+
+class CartMergeIn(BaseModel):
+    guest_cart_id: uuid.UUID
+    guest_token: str = Field(min_length=16, max_length=200)
+
+
+# ----------------------------------------------------------------- checkout
+class CheckoutAddress(BaseModel):
+    recipient_name: str = Field(min_length=1, max_length=200)
+    line1: str = Field(min_length=1, max_length=300)
+    line2: str | None = Field(default=None, max_length=300)
+    city: str = Field(min_length=1, max_length=120)
+    postal_code: str = Field(min_length=1, max_length=32)
+    country: str = Field(min_length=1, max_length=120)
+    phone: str | None = Field(default=None, max_length=32)
+
+
+class CheckoutIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")  # no card/wallet fields, ever
+    cart_id: uuid.UUID
+    email: str = Field(min_length=3, max_length=320)
+    address: CheckoutAddress
+    shipping_method: ShippingMethod = "standard"
+    payment_method: PaymentMethod
+    currency: str = Field(default="USD", pattern=r"^[A-Z]{3}$")
+    # Client may echo its computed total; server recomputes and rejects mismatch.
+    expected_total_minor: int | None = Field(default=None, ge=0)
+
+    @field_validator("email")
+    @classmethod
+    def _email(cls, v: str) -> str:
+        v = v.strip().lower()
+        if "@" not in v or v.startswith("@") or v.endswith("@"):
+            raise ValueError("invalid email")
+        return v
+
+
+class SimulatePaymentIn(BaseModel):
+    outcome: Literal["success", "failure", "cod"]
+
+
+class OrderTransitionIn(BaseModel):
+    status: OrderStatus
+    note: str | None = Field(default=None, max_length=300)
+
+
+# -------------------------------------------------------------------- admin
+class VariantIn(BaseModel):
+    sku: str = Field(min_length=1, max_length=120)
+    size: str = Field(min_length=1, max_length=32)
+    color: str = Field(min_length=1, max_length=80)
+    color_hex: str | None = Field(default=None, max_length=9)
+    price_minor: int | None = Field(default=None, ge=0)
+    stock_on_hand: int = Field(default=0, ge=0)
+    is_active: bool = True
+
+
+class VariantPatch(BaseModel):
+    size: str | None = Field(default=None, max_length=32)
+    color: str | None = Field(default=None, max_length=80)
+    color_hex: str | None = Field(default=None, max_length=9)
+    price_minor: int | None = Field(default=None, ge=0)
+    stock_on_hand: int | None = Field(default=None, ge=0)
+    is_active: bool | None = None
+
+
+class ImageIn(BaseModel):
+    src: str = Field(min_length=1)
+    alt: str = Field(default="", max_length=400)
+    position: int = Field(ge=0)
+    presentation: dict | None = None
+
+
+class ProductIn(BaseModel):
+    slug: str = Field(pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$", max_length=160)
+    name: str = Field(min_length=1, max_length=300)
+    description: str = ""
+    category_slug: str = Field(min_length=1, max_length=120)
+    gender: Gender
+    fabric: str | None = Field(default=None, max_length=120)
+    price_minor: int = Field(ge=0)
+    compare_at_price_minor: int | None = Field(default=None, ge=0)
+    currency: str = Field(default="USD", pattern=r"^[A-Z]{3}$")
+    status: ProductStatus = "published"
+    is_new: bool = False
+    is_trending: bool = False
+    variants: list[VariantIn] = []
+    images: list[ImageIn] = []
+
+
+class ProductPatch(BaseModel):
+    name: str | None = Field(default=None, max_length=300)
+    description: str | None = None
+    category_slug: str | None = None
+    gender: Gender | None = None
+    fabric: str | None = None
+    price_minor: int | None = Field(default=None, ge=0)
+    compare_at_price_minor: int | None = Field(default=None, ge=0)
+    status: ProductStatus | None = None
+    is_new: bool | None = None
+    is_trending: bool | None = None
+
+
+class CategoryIn(BaseModel):
+    slug: str = Field(pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$", max_length=120)
+    name: str = Field(min_length=1, max_length=200)
+    sort_order: int = 0
+
+
+class CollectionIn(BaseModel):
+    slug: str = Field(pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$", max_length=120)
+    name: str = Field(min_length=1, max_length=200)
+    tagline: str | None = Field(default=None, max_length=300)
+    image_src: str | None = None
+    image_alt: str | None = Field(default=None, max_length=300)
+    sort_order: int = 0
+
+
+class CouponAdminIn(BaseModel):
+    code: str = Field(min_length=1, max_length=64)
+    percent_off: int = Field(ge=1, le=100)
+    is_active: bool = True
+    min_subtotal_minor: int = Field(default=0, ge=0)
+    max_redemptions: int | None = Field(default=None, ge=1)
+    starts_at: datetime | None = None
+    ends_at: datetime | None = None
+
+    @field_validator("code")
+    @classmethod
+    def _norm(cls, v: str) -> str:
+        return v.strip().upper()
+
+
+class CouponPatch(BaseModel):
+    percent_off: int | None = Field(default=None, ge=1, le=100)
+    is_active: bool | None = None
+    min_subtotal_minor: int | None = Field(default=None, ge=0)
+    max_redemptions: int | None = Field(default=None, ge=1)
+    starts_at: datetime | None = None
+    ends_at: datetime | None = None
+
+
+class ReviewModerationIn(BaseModel):
+    status: Literal["pending", "approved", "rejected"]
+
+
+# ----------------------------------------------------------------------- AI
+class VisualSearchIn(BaseModel):
+    image_url: str | None = None
+    limit: int = Field(default=12, ge=1, le=50)
+
+
+class SemanticSearchIn(BaseModel):
+    query: str = Field(min_length=1, max_length=500)
+    limit: int = Field(default=12, ge=1, le=50)
+
+
+class StylistIn(BaseModel):
+    message: str = Field(min_length=1, max_length=2000)
+    history: list[dict] = []
+
+
+class AiResultOut(BaseModel):
+    status: Literal["unavailable"] = "unavailable"
+    detail: str
+    products: list[ProductOut] = []

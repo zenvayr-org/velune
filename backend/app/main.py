@@ -1,0 +1,114 @@
+"""VÉLUNE FastAPI app (Phase 3). Development only; not publicly deployed.
+
+Run: uvicorn app.main:app --reload --port 8000  (from backend/)
+OpenAPI: /docs and /openapi.json (disabled when APP_ENV=production).
+"""
+import logging
+import time
+import uuid
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from sqlalchemy import text
+from starlette.exceptions import HTTPException as StarletteHTTPException
+
+from app.config import get_settings
+from app.db import make_engine, make_session_factory
+from app.errors import ApiError
+from app.routers import admin, ai, cart_checkout, customer, public
+
+logger = logging.getLogger("velune.api")
+
+
+def create_app(session_factory=None) -> FastAPI:
+    settings = get_settings()
+    is_prod = settings.app_env == "production"
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        engine = None
+        if app.state.session_factory is None and settings.database_url:
+            engine = make_engine(settings.database_url)
+            app.state.session_factory = make_session_factory(engine)
+        yield
+        if engine is not None:
+            await engine.dispose()
+
+    app = FastAPI(
+        title="VÉLUNE Store API", version="0.3.0",
+        description="Phase 3 commerce API. Payments simulated; live auth in "
+                    "Phase 4; AI endpoints unavailable until Phase 5.",
+        docs_url=None if is_prod else "/docs",
+        redoc_url=None if is_prod else "/redoc",
+        openapi_url=None if is_prod else "/openapi.json",
+        lifespan=lifespan)
+    app.state.session_factory = session_factory
+
+    @app.middleware("http")
+    async def request_context(request: Request, call_next):
+        request_id = request.headers.get("x-request-id") or uuid.uuid4().hex
+        request.state.request_id = request_id
+        start = time.perf_counter()
+        response = await call_next(request)
+        response.headers["x-request-id"] = request_id
+        # Never log bodies/headers: credentials and tokens must stay out of logs.
+        logger.info("%s %s -> %s (%.0fms) rid=%s", request.method, request.url.path,
+                    response.status_code, (time.perf_counter() - start) * 1000, request_id)
+        return response
+
+    def error_body(request: Request, code: str, message: str, details=None) -> dict:
+        return {"error": {"code": code, "message": message, "details": details or {},
+                          "request_id": getattr(request.state, "request_id", None)}}
+
+    @app.exception_handler(ApiError)
+    async def api_error_handler(request: Request, exc: ApiError):
+        return JSONResponse(status_code=exc.status,
+                            content=error_body(request, exc.code, exc.message, exc.details))
+
+    @app.exception_handler(RequestValidationError)
+    async def validation_handler(request: Request, exc: RequestValidationError):
+        details = {"fields": [{"loc": [str(p) for p in e["loc"]], "msg": e["msg"]}
+                              for e in exc.errors()]}
+        return JSONResponse(status_code=422, content=error_body(
+            request, "validation_error", "Request validation failed.", details))
+
+    @app.exception_handler(StarletteHTTPException)
+    async def http_handler(request: Request, exc: StarletteHTTPException):
+        code = {404: "not_found", 405: "method_not_allowed"}.get(exc.status_code, "http_error")
+        return JSONResponse(status_code=exc.status_code,
+                            content=error_body(request, code, str(exc.detail)))
+
+    @app.exception_handler(Exception)
+    async def unhandled_handler(request: Request, exc: Exception):
+        logger.exception("unhandled error rid=%s", getattr(request.state, "request_id", None))
+        return JSONResponse(status_code=500, content=error_body(
+            request, "internal_error", "Internal server error."))
+
+    @app.get("/health", tags=["health"])
+    async def health():
+        return {"status": "ok", "service": "velune-api", "phase": 3}
+
+    @app.get("/ready", tags=["health"])
+    async def ready(request: Request):
+        factory = getattr(request.app.state, "session_factory", None)
+        if factory is None:
+            raise ApiError(503, "database_not_configured", "Database is not configured.")
+        try:
+            async with factory() as session:
+                await session.execute(text("SELECT 1"))
+        except Exception:
+            raise ApiError(503, "database_unavailable", "Database check failed.")
+        return {"status": "ready"}
+
+    for router in (public.router, customer.router, cart_checkout.router,
+                   admin.router, ai.router):
+        app.include_router(router, prefix="/api/v1")
+    # Health/readiness also under /api/v1 for the Next.js proxy allowlist.
+    app.add_api_route("/api/v1/health", health, methods=["GET"], tags=["health"])
+    app.add_api_route("/api/v1/ready", ready, methods=["GET"], tags=["health"])
+    return app
+
+
+app = create_app()

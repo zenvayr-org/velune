@@ -16,12 +16,11 @@ export default async function Page({
   const initialQuery = params.toString();
   return (
     <CatalogPage
-        key={initialQuery}
         initialQuery={initialQuery}
         eyebrow="Men"
         title="Midnight"
         italic="tailoring."
-        intro="Scarlet, midnight and burgundy suiting for men, plus unisex essentials. Filter the edit below."
+        intro="Scarlet, midnight and burgundy suiting for men, plus unisex essentials. Garment-detail imagery until dedicated menswear photography arrives. Filter the edit below."
         base={{ gender: "men" }}
     />
   );

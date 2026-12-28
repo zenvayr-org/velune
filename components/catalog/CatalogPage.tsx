@@ -86,6 +86,24 @@ export default function CatalogPage({
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [visible, setVisible] = useState(PAGE_SIZE);
 
+  // Keep filters in sync when the URL changes outside this component
+  // (back/forward, collection-card links). Pages no longer remount on
+  // query change, so the mobile filter drawer stays open while filtering.
+  const [prevQuery, setPrevQuery] = useState(initialQuery);
+  if (prevQuery !== initialQuery) {
+    setPrevQuery(initialQuery);
+    const next = parseFilters(new URLSearchParams(initialQuery));
+    if (serializeFilters(next) !== serializeFilters(filters)) setFilters(next);
+  }
+
+  const scrollToResults = () => {
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    document.getElementById("catalog-results")?.scrollIntoView({
+      behavior: reduce ? "auto" : "smooth",
+      block: "start",
+    });
+  };
+
   const scoped = useMemo(() => baseProducts(base), [base.gender, base.category, base.flag]); // eslint-disable-line react-hooks/exhaustive-deps
   const facets = useMemo(() => catalogFacets(scoped), [scoped]);
   const results = useMemo(() => applyFilters(scoped, filters), [scoped, filters]);
@@ -96,6 +114,10 @@ export default function CatalogPage({
     setVisible(PAGE_SIZE);
     const query = serializeFilters(next);
     router.push(query ? `${pathname}?${query}` : pathname, { scroll: false });
+    // Bring the results back into view when filtering from low in the
+    // sidebar (Step 3 polish). Not on first load, and not while the
+    // mobile drawer is open — that scrolls when the drawer closes.
+    if (!drawerOpen) requestAnimationFrame(scrollToResults);
   };
 
   const toggle = (key: keyof CatalogFilters, value: string) => {
@@ -111,7 +133,7 @@ export default function CatalogPage({
   const clearAll = () =>
     update({ ...filters, category: [], gender: [], color: [], size: [], fabric: [], occasion: [], collection: [], minPrice: null, maxPrice: null, inStockOnly: false });
 
-  const chips: { label: string; clear: () => void }[] = [
+  const filterChips: { label: string; clear: () => void }[] = [
     ...(["category", "gender", "color", "size", "fabric", "occasion", "collection"] as const).flatMap(
       (key) =>
         filters[key].map((value) => ({
@@ -135,29 +157,42 @@ export default function CatalogPage({
   ];
 
   const filterPanel = (
-    <div className="space-y-7">
+    <div className="space-y-6">
       <FilterGroup title="Category">
-        {facets.category.map((value) => (
-          <CheckRow
-            key={value}
-            label={value}
-            checked={filters.category.includes(value)}
-            onChange={() => toggle("category", value)}
-          />
-        ))}
+        {base.category ? (
+          // Scoped page (e.g. /footwear): show the scope as checked and
+          // locked instead of an unchecked box (Step 3 polish).
+          <CheckRow label={base.category} checked disabled onChange={() => {}} />
+        ) : (
+          facets.category.map((value) => (
+            <CheckRow
+              key={value}
+              label={value}
+              checked={filters.category.includes(value)}
+              onChange={() => toggle("category", value)}
+            />
+          ))
+        )}
       </FilterGroup>
-      {!base.gender && (
-        <FilterGroup title="Gender">
-          {facets.gender.map((value) => (
+      <FilterGroup title="Gender">
+        {base.gender ? (
+          <CheckRow
+            label={`${base.gender[0].toUpperCase() + base.gender.slice(1)} + unisex`}
+            checked
+            disabled
+            onChange={() => {}}
+          />
+        ) : (
+          facets.gender.map((value) => (
             <CheckRow
               key={value}
               label={value[0].toUpperCase() + value.slice(1)}
               checked={filters.gender.includes(value)}
               onChange={() => toggle("gender", value)}
             />
-          ))}
-        </FilterGroup>
-      )}
+          ))
+        )}
+      </FilterGroup>
       <FilterGroup title="Collection">
         {facets.collection.map((value) => (
           <CheckRow
@@ -198,7 +233,7 @@ export default function CatalogPage({
                 aria-label={`Filter by colour ${color}`}
                 title={color}
                 onClick={() => toggle("color", color)}
-                className={`size-9 cursor-pointer rounded-full border-2 transition ${
+                className={`size-9 cursor-pointer rounded-full border-2 ring-1 ring-ink/15 transition ${
                   active ? "scale-110 border-ink" : "border-white/90"
                 }`}
                 style={{ background: colorHex }}
@@ -206,9 +241,9 @@ export default function CatalogPage({
             );
           })}
         </div>
-        {filters.color.length > 0 && (
-          <p className="pt-1 text-[13px] text-ink-muted">{filters.color.join(", ")}</p>
-        )}
+        <p className="pt-1 text-[13px] text-ink-muted" aria-live="polite">
+          {filters.color.length > 0 ? filters.color.join(", ") : "All colours"}
+        </p>
       </FilterGroup>
       <FilterGroup title="Size">
         <div className="flex flex-wrap gap-2">
@@ -286,6 +321,14 @@ export default function CatalogPage({
         {showCollections && (
           <div className="mt-10 grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
             {mockCollections.map((collection) => (
+              <link
+                key={`preload-${collection.id}`}
+                rel="preload"
+                as="image"
+                href={collection.image.src}
+              />
+            ))}
+            {mockCollections.map((collection) => (
               <Link
                 key={collection.id}
                 href={`/collections?collection=${encodeURIComponent(collection.name)}`}
@@ -294,9 +337,10 @@ export default function CatalogPage({
                 <div
                   role="img"
                   aria-label={collection.image.alt}
-                  className="aspect-[16/10] w-full bg-cover bg-center transition duration-700 group-hover:scale-[1.05]"
+                  className="aspect-[16/10] w-full bg-[#d9c3d4] bg-cover transition duration-700 group-hover:scale-[1.05]"
                   style={{
                     backgroundImage: `url("${collection.image.src}")`,
+                    backgroundPosition: collection.image.position ?? "center",
                     filter: collection.image.filter,
                   }}
                 />
@@ -312,10 +356,10 @@ export default function CatalogPage({
 
         <div className="mt-12 grid gap-10 lg:grid-cols-[250px_1fr]">
           <aside className="hidden lg:block" aria-label="Product filters">
-            <div className="glass-panel sticky top-28 rounded-[1.5rem] p-6">{filterPanel}</div>
+            <div className="glass-panel sticky top-28 max-h-[calc(100svh-8.5rem)] overflow-y-auto rounded-[1.5rem] p-6 [scrollbar-width:thin]">{filterPanel}</div>
           </aside>
 
-          <div>
+          <div id="catalog-results" className="scroll-mt-32">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <p className="text-sm text-ink-soft" role="status">
                 {results.length} {results.length === 1 ? "piece" : "pieces"}
@@ -347,9 +391,9 @@ export default function CatalogPage({
               </div>
             </div>
 
-            {chips.length > 0 && (
+            {filterChips.length > 0 && (
               <div className="mt-4 flex flex-wrap items-center gap-2">
-                {chips.map((chip) => (
+                {filterChips.map((chip) => (
                   <button
                     key={chip.label}
                     type="button"
@@ -413,7 +457,10 @@ export default function CatalogPage({
         {filterPanel}
         <button
           type="button"
-          onClick={() => setDrawerOpen(false)}
+          onClick={() => {
+            setDrawerOpen(false);
+            requestAnimationFrame(scrollToResults);
+          }}
           className="mt-7 h-12 w-full cursor-pointer rounded-full bg-crimson text-sm font-medium text-ivory transition hover:bg-ink"
         >
           Show {results.length} {results.length === 1 ? "piece" : "pieces"}
@@ -436,20 +483,28 @@ function CheckRow({
   label,
   checked,
   onChange,
+  disabled = false,
 }: {
   label: string;
   checked: boolean;
   onChange: () => void;
+  disabled?: boolean;
 }) {
   return (
-    <label className="flex cursor-pointer items-center gap-2.5 rounded-full px-3 py-1.5 text-sm text-ink-soft transition hover:bg-white/60">
+    <label
+      className={`flex items-center gap-2.5 rounded-full px-3 py-1.5 text-sm text-ink-soft transition ${
+        disabled ? "cursor-default bg-white/50 font-medium" : "cursor-pointer hover:bg-white/60"
+      }`}
+    >
       <input
         type="checkbox"
         checked={checked}
+        disabled={disabled}
         onChange={onChange}
         className="size-4 accent-[#ac1024]"
       />
       {label}
+      {disabled && <span className="text-[11px] tracking-wide text-ink-muted">this page</span>}
     </label>
   );
 }

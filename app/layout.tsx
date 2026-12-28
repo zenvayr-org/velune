@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import QuickView from "@/components/catalog/QuickView";
 import SiteFooter from "@/components/layout/SiteFooter";
 import SiteHeader from "@/components/layout/SiteHeader";
+import StoreHydration from "@/components/layout/StoreHydration";
 import ToastViewport from "@/components/ui/ToastViewport";
 import { RUNWAY_HERO } from "@/lib/assets";
 import "./globals.css";
@@ -43,6 +44,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <link rel="preload" as="image" href={RUNWAY_HERO} fetchPriority="high" />
       </head>
       <body>
+        <StoreHydration />
         <SiteHeader />
         {children}
         <SiteFooter />

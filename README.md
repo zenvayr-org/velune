@@ -4,11 +4,12 @@ Luxury fashion storefront with an AI styling atelier, built in 12 sequential
 frontend steps (see `PLAN-12-STEPS.md`). Visual identity comes from the
 supplied reference design in `design/velune/`.
 
-**Current status: Step 3 — product collections and catalog.**
+**Current status: Step 3 complete and polished — product collections and catalog.**
 Navigation and cinematic homepage (Step 2) plus catalog pages for
 collections, men, women, new arrivals, accessories, footwear and trending
 over a 36-product mock catalog with URL-synced filters, sorting, load more,
-quick view and quick add. Product details (Step 4) and the full AI Atelier
+quick view and quick add. Bag, wishlist and saved looks persist in
+localStorage. Product details (Step 4) and the full AI Atelier
 (Step 5) arrive in their own steps.
 
 ## Stack

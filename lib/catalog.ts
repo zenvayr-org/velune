@@ -178,3 +178,34 @@ export const activeFilterCount = (filters: CatalogFilters): number =>
   MULTI_KEYS.reduce((sum, key) => sum + filters[key].length, 0) +
   (filters.minPrice !== null || filters.maxPrice !== null ? 1 : 0) +
   (filters.inStockOnly ? 1 : 0);
+
+/**
+ * Display name for a selected colourway (Step 3 polish): replaces a
+ * leading colour word in the product name ("Scarlet fluid trousers" in
+ * Plum becomes "Plum fluid trousers"); otherwise prefixes the colour.
+ */
+export function colourwayName(name: string, color: string, colors: string[]): string {
+  if (!color) return name;
+  const [first, ...rest] = name.split(" ");
+  if (colors.some((c) => c.toLowerCase() === first.toLowerCase())) {
+    return first.toLowerCase() === color.toLowerCase()
+      ? name
+      : `${color} ${rest.join(" ")}`;
+  }
+  return name.toLowerCase().includes(color.toLowerCase()) ? name : `${color} ${name}`;
+}
+
+/** Description with colour words swapped to the selected colourway. */
+export function colourwayText(text: string, color: string, colors: string[]): string {
+  if (!color) return text;
+  let out = text;
+  for (const c of colors) {
+    if (c.toLowerCase() === color.toLowerCase()) continue;
+    out = out.replace(new RegExp(`\\b${c}\\b`, "gi"), (match) =>
+      match[0] === match[0].toUpperCase()
+        ? color[0].toUpperCase() + color.slice(1)
+        : color.toLowerCase(),
+    );
+  }
+  return out;
+}

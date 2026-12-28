@@ -41,6 +41,8 @@ test("homepage sections have data: collections, new, trending, men, women", () =
 
 import {
   applyFilters,
+  colourwayName,
+  colourwayText,
   catalogFacets,
   EMPTY_FILTERS,
   parseFilters,
@@ -108,4 +110,57 @@ test("sorting and URL round-trip", () => {
   assert.ok(facets.category.includes("Footwear"));
   assert.ok(facets.size.includes("UK 8"));
   assert.ok(facets.priceBounds[1] > facets.priceBounds[0]);
+});
+
+import { mergePersisted, persistedSlice, useVeluneStore } from "../store/useVeluneStore.ts";
+
+test("bag/wishlist/saved looks persist; transient UI state does not", () => {
+  const store = useVeluneStore.getState();
+  store.addToBag("sculpted-blazer", "blazer-plum-m", 2);
+  store.toggleWishlist("mini-tote");
+  store.toggleSavedLook("plum");
+  store.notify("Added to bag");
+  const slice = persistedSlice(useVeluneStore.getState());
+  assert.deepEqual(slice.bag, [
+    { productId: "sculpted-blazer", variantId: "blazer-plum-m", quantity: 2 },
+  ]);
+  assert.deepEqual(slice.wishlist, ["mini-tote"]);
+  assert.deepEqual(slice.savedLooks, ["plum"]);
+  assert.equal("toasts" in slice, false);
+  assert.equal("bagOpen" in slice, false);
+
+  // Simulated reload: merge the persisted slice into a fresh state.
+  const fresh = { ...useVeluneStore.getState(), bag: [], wishlist: [], savedLooks: [] };
+  const restored = mergePersisted(JSON.parse(JSON.stringify(slice)), fresh);
+  assert.equal(restored.bag[0].quantity, 2);
+  assert.deepEqual(restored.wishlist, ["mini-tote"]);
+
+  // Corrupt storage is sanitized, never trusted blindly.
+  const sanitized = mergePersisted(
+    { bag: [{ productId: 7 }, null, { productId: "a", variantId: "b", quantity: 1 }], wishlist: [1, "x"] },
+    fresh,
+  );
+  assert.deepEqual(sanitized.bag, [{ productId: "a", variantId: "b", quantity: 1 }]);
+  assert.deepEqual(sanitized.wishlist, ["x"]);
+  assert.deepEqual(mergePersisted(undefined, fresh).bag, []);
+});
+
+test("quick-view title/description follow the selected colour", () => {
+  const colors = ["Scarlet", "Plum"];
+  assert.equal(colourwayName("Scarlet fluid trousers", "Plum", colors), "Plum fluid trousers");
+  assert.equal(colourwayName("Scarlet fluid trousers", "Scarlet", colors), "Scarlet fluid trousers");
+  assert.equal(colourwayName("Sculpted blazer", "Plum", colors), "Plum Sculpted blazer");
+  assert.equal(
+    colourwayText("Scarlet crepe trousers.", "Plum", colors),
+    "Plum crepe trousers.",
+  );
+});
+
+test("footwear/accessory names match the supplied black shoe/bag artwork", () => {
+  for (const product of mockProducts) {
+    assert.ok(!/noir/i.test(product.name), product.name);
+    for (const variant of product.variants) assert.notEqual(variant.color, "Noir");
+  }
+  const heels = mockProducts.filter((p) => p.category === "Footwear");
+  assert.ok(heels.every((p) => p.images[0].src.includes("c_crop")));
 });

@@ -16,7 +16,6 @@ export default async function Page({
   const initialQuery = params.toString();
   return (
     <CatalogPage
-        key={initialQuery}
         initialQuery={initialQuery}
         eyebrow="Footwear"
         title="Pointed,"

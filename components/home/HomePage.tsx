@@ -17,8 +17,8 @@ import {
   COLOURWAY_FILTERS,
   RUNWAY_HERO,
   RUNWAY_PORTRAIT,
-  RUNWAY_PORTRAIT_CLOSE,
   RUNWAY_PORTRAIT_RIGHT,
+  RUNWAY_TORSO_DETAIL,
 } from "@/lib/assets";
 import { money } from "@/lib/format";
 import {
@@ -638,9 +638,10 @@ export default function HomePage() {
                 <div
                   role="img"
                   aria-label={collection.image.alt}
-                  className="aspect-[3/4] w-full bg-cover bg-center transition duration-700 group-hover:scale-[1.05]"
+                  className="aspect-[3/4] w-full bg-[#d9c3d4] bg-cover transition duration-700 group-hover:scale-[1.05]"
                   style={{
                     backgroundImage: `url("${collection.image.src}")`,
+                    backgroundPosition: collection.image.position ?? "center",
                     filter: collection.image.filter,
                   }}
                 />
@@ -724,9 +725,9 @@ export default function HomePage() {
               eyebrow: "Men",
               title: "Midnight",
               italic: "tailoring.",
-              image: RUNWAY_PORTRAIT_CLOSE,
+              image: RUNWAY_TORSO_DETAIL,
               filter: "hue-rotate(215deg) saturate(0.5) brightness(0.7)",
-              alt: "Men's midnight tailoring on the runway",
+              alt: "Men's midnight tailoring, garment detail",
             },
           ].map((panel, index) => (
             <Reveal key={panel.href} delay={index * 0.08}>

@@ -1,10 +1,10 @@
 "use client";
 
 import { Heart, Minus, Plus, Star } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Modal } from "@/components/ui/Dialog";
 import { colourwayFilter } from "@/lib/assets";
-import { productColors, productStock } from "@/lib/catalog";
+import { colourwayName, colourwayText, productColors, productStock } from "@/lib/catalog";
 import { money } from "@/lib/format";
 import { productById } from "@/lib/mock-data";
 import { useVeluneStore } from "@/store/useVeluneStore";
@@ -23,17 +23,21 @@ export default function QuickView() {
   const toggleWishlist = useVeluneStore((s) => s.toggleWishlist);
   const notify = useVeluneStore((s) => s.notify);
   const product = quickViewId ? productById(quickViewId) : undefined;
+  // Dialog title follows the selected colourway (Step 3 polish); the body
+  // reports it up so the Modal stays mounted for focus restore on close.
+  const [title, setTitle] = useState("Quick view");
 
   return (
     <Modal
       open={Boolean(product)}
-      title={product?.name ?? "Quick view"}
+      title={product ? title : "Quick view"}
       onClose={() => setQuickViewId(null)}
     >
       {product && (
         <QuickViewBody
           key={product.id}
           productId={product.id}
+          onTitleChange={setTitle}
           wished={wishlist.includes(product.id)}
           onToggleWishlist={() => toggleWishlist(product.id)}
           onAdd={(variantId, quantity, label) => {
@@ -50,11 +54,13 @@ export default function QuickView() {
 
 function QuickViewBody({
   productId,
+  onTitleChange,
   wished,
   onToggleWishlist,
   onAdd,
 }: {
   productId: string;
+  onTitleChange: (title: string) => void;
   wished: boolean;
   onToggleWishlist: () => void;
   onAdd: (variantId: string, quantity: number, label: string) => void;
@@ -62,6 +68,10 @@ function QuickViewBody({
   const product = productById(productId)!;
   const colors = productColors(product);
   const [color, setColor] = useState(colors[0]?.color ?? "");
+  const displayName = colourwayName(product.name, color, colors.map((c) => c.color));
+  useEffect(() => {
+    onTitleChange(displayName);
+  }, [displayName, onTitleChange]);
   const sizes = product.variants.filter((v) => v.color === color);
   const [size, setSize] = useState(
     () => sizes.find((v) => v.stock > 0)?.size ?? sizes[0]?.size ?? "",
@@ -75,7 +85,7 @@ function QuickViewBody({
     <div className="grid gap-6 sm:grid-cols-[1fr_1.1fr]">
       <div
         role="img"
-        aria-label={`${product.name} in ${color}`}
+        aria-label={`${displayName} in ${color}`}
         className="relative aspect-[3/4] overflow-hidden rounded-[1.2rem] bg-cover bg-center"
         style={{
           backgroundImage: `url("${image.src}")`,
@@ -95,7 +105,7 @@ function QuickViewBody({
           {product.rating.toFixed(1)} · {product.reviewCount} reviews
         </p>
         <p className="font-display mt-3 text-[30px] leading-none">{money(product.price)}</p>
-        <p className="mt-3 text-sm leading-relaxed text-ink-soft">{product.description}</p>
+        <p className="mt-3 text-sm leading-relaxed text-ink-soft">{colourwayText(product.description, color, colors.map((c) => c.color))}</p>
         <p className="mt-2 text-[13px] text-ink-muted">
           {product.fabric} · {product.occasion.join(" · ")}
         </p>
@@ -109,6 +119,7 @@ function QuickViewBody({
               key={c.color}
               type="button"
               aria-label={`Colour ${c.color}`}
+              title={c.color}
               aria-pressed={color === c.color}
               onClick={() => {
                 setColor(c.color);
@@ -180,7 +191,7 @@ function QuickViewBody({
             disabled={!variant || variant.stock === 0}
             onClick={() =>
               variant &&
-              onAdd(variant.id, quantity, `${product.name} · ${color} · ${size} × ${quantity}`)
+              onAdd(variant.id, quantity, `${displayName} · ${color} · ${size} × ${quantity}`)
             }
             className="h-11 flex-1 cursor-pointer rounded-full bg-ink px-6 text-sm font-medium text-ivory transition hover:bg-crimson disabled:cursor-not-allowed disabled:opacity-50"
           >

@@ -16,6 +16,8 @@ export interface ProductImage {
   crop?: { size: string; position: string };
   /** Optional CSS filter for mock colourways of the same artwork. */
   filter?: string;
+  /** Optional CSS background-position focal point for cover crops. */
+  position?: string;
 }
 
 export interface ProductVariant {

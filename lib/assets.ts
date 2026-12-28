@@ -49,6 +49,25 @@ export const RUNWAY_FEET = runwayCrop(600, 640, 420, 352);
 export const RUNWAY_TOTE = runwayCrop(520, 380, 480, 612);
 /** Architecture/halo crop with model at the edge, for outerwear/editorial variety. */
 export const RUNWAY_HALO = runwayCrop(180, 0, 744, 992);
+/** Halo architecture, model only at the right edge — collection variety. */
+export const RUNWAY_HALO_LEFT = runwayCrop(0, 0, 744, 992);
+/** Metallic ribbon architecture, model only at the left edge. */
+export const RUNWAY_RIBBON = runwayCrop(841, 0, 744, 992);
+/**
+ * Garment-detail crops with no face in frame (Step 3 polish). Used for
+ * menswear/unisex cards so the women's runway model is not presented as
+ * menswear photography, and to vary the catalog grid.
+ */
+export const RUNWAY_TORSO_DETAIL = runwayCrop(620, 190, 390, 520);
+export const RUNWAY_BLAZER_DETAIL = runwayCrop(640, 200, 360, 480);
+export const RUNWAY_TROUSERS_DETAIL = runwayCrop(660, 420, 340, 453);
+/** Tight shoe crops: pointed black shoe large in frame (Step 3 polish). */
+export const RUNWAY_SHOE_RIGHT = runwayCrop(760, 720, 260, 272);
+export const RUNWAY_SHOE_LEFT = runwayCrop(580, 720, 260, 272);
+export const RUNWAY_SHOES_BOTH = runwayCrop(600, 700, 420, 292);
+/** Tight mini-tote crops: bag fills the frame (Step 3 polish). */
+export const RUNWAY_BAG_CLOSE = runwayCrop(560, 480, 240, 320);
+export const RUNWAY_BAG_TIGHT = runwayCrop(590, 510, 170, 227);
 
 /**
  * CSS filters that recolour the scarlet tailoring into the preset

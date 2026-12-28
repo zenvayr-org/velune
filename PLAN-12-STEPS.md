@@ -85,7 +85,22 @@ synchronized with URL parameters, sorting, load more, active-filter chips,
 clear filters, empty state and mobile filter drawer. Pushed to GitHub and
 deployed to Vercel production for Step 3; typecheck/lint/tests/build and
 live route checks passed. Mobile visual still unverified.
-Step 4 (product details) is next — do not start it until the user asks.
+Step 3 polish 2026-12-28 (live-check defects fixed): bag/wishlist/saved
+looks persist in localStorage (SSR-safe rehydration); quick-view title and
+description follow the selected colour; tight shoe/bag crops and honest
+"styled look" names for footwear/accessories; face-free garment-detail
+crops for menswear; four distinct collection cards with preloaded imagery;
+equal-height card text, labelled colour swatches (Noir renamed Charcoal),
+scoped filter facets shown checked/locked, results scroll into view on
+filter change, sticky self-scrolling filter sidebar, opaque hover Add.
+Catalog pages no longer remount on query change (mobile drawer stays open).
+Tests 10/10. Remaining imagery limit: only the supplied runway/reference
+artwork exists, so some poses still repeat across colourways.
+Step 4 (product details) is next under the standing approval below.
 Delivery rule (user, 2026-12-28): when each step is complete, push the code to
 github.com/zenvayr-org/velune AND deploy to Vercel — for every step, not only
 the final one. Email zenvayr@gmail.com before any approval card.
+Standing approval (user, 2026-12-28): Muse may approve improvements/decisions
+for all steps and proceed sequentially without waiting for go-ahead each step.
+Push + deploy each step; email before approval cards. No spending/registrations/
+real payments/backend/secrets under this approval.

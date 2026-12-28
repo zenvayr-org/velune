@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { createJSONStorage, persist } from "zustand/middleware";
 import type { BagItem } from "@/lib/types";
 
 export interface Toast {
@@ -27,11 +28,65 @@ interface VeluneState {
 
 let toastId = 0;
 
+/** Slice of state persisted to localStorage (Step 3 polish). */
+export interface PersistedVeluneState {
+  bag: BagItem[];
+  wishlist: string[];
+  savedLooks: string[];
+}
+
+export const persistedSlice = (state: VeluneState): PersistedVeluneState => ({
+  bag: state.bag,
+  wishlist: state.wishlist,
+  savedLooks: state.savedLooks,
+});
+
+/** Validate a rehydrated payload so stale/corrupt storage cannot break the UI. */
+export function mergePersisted(
+  persisted: unknown,
+  current: VeluneState,
+): VeluneState {
+  const data = (persisted ?? {}) as Partial<PersistedVeluneState>;
+  const bag = Array.isArray(data.bag)
+    ? data.bag.filter(
+        (item): item is BagItem =>
+          Boolean(item) &&
+          typeof item.productId === "string" &&
+          typeof item.variantId === "string" &&
+          Number.isFinite(item.quantity) &&
+          item.quantity > 0,
+      )
+    : [];
+  const strings = (value: unknown): string[] =>
+    Array.isArray(value) ? value.filter((v): v is string => typeof v === "string") : [];
+  return {
+    ...current,
+    bag,
+    wishlist: strings(data.wishlist),
+    savedLooks: strings(data.savedLooks),
+  };
+}
+
+/** localStorage in the browser; an in-memory shim elsewhere (tests/SSR). */
+const memoryStorage = (() => {
+  const map = new Map<string, string>();
+  return {
+    getItem: (key: string) => map.get(key) ?? null,
+    setItem: (key: string, value: string) => void map.set(key, value),
+    removeItem: (key: string) => void map.delete(key),
+  };
+})();
+
 /**
- * Global store foundation (Zustand). Bag, wishlist and saved looks live in
- * memory for Step 1; localStorage persistence arrives with Step 8.
+ * Global store (Zustand). Bag, wishlist and saved looks persist to
+ * localStorage so they survive navigation and reloads (Step 3 polish;
+ * Step 8 builds recommendations on top). skipHydration keeps the first
+ * client render identical to the server HTML; StoreHydration rehydrates
+ * after mount, so there are no hydration mismatches.
  */
-export const useVeluneStore = create<VeluneState>((set) => ({
+export const useVeluneStore = create<VeluneState>()(
+  persist(
+    (set) => ({
   bag: [],
   wishlist: [],
   savedLooks: [],
@@ -99,7 +154,19 @@ export const useVeluneStore = create<VeluneState>((set) => ({
 
   dismissToast: (id) =>
     set((state) => ({ toasts: state.toasts.filter((t) => t.id !== id) })),
-}));
+    }),
+    {
+      name: "velune-store",
+      version: 1,
+      storage: createJSONStorage(() =>
+        typeof window === "undefined" ? memoryStorage : window.localStorage,
+      ),
+      partialize: persistedSlice,
+      merge: mergePersisted,
+      skipHydration: true,
+    },
+  ),
+);
 
 export const bagCount = (bag: BagItem[]): number =>
   bag.reduce((sum, item) => sum + item.quantity, 0);

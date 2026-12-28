@@ -1,7 +1,7 @@
 "use client";
 
 import { Eye, Heart, Plus } from "lucide-react";
-import { RUNWAY_PORTRAIT_CLOSE } from "@/lib/assets";
+import { RUNWAY_TORSO_DETAIL } from "@/lib/assets";
 import { productColors, productStock } from "@/lib/catalog";
 import { money } from "@/lib/format";
 import type { Product, ProductImage } from "@/lib/types";
@@ -18,7 +18,7 @@ function CardImage({ image, className }: { image: ProductImage; className: strin
         backgroundSize: image.crop ? "1440% auto" : "cover",
         backgroundPosition: image.crop
           ? `79.2% ${image.crop.position.split(" ")[1] ?? "center"}`
-          : "center",
+          : (image.position ?? "center"),
         filter: image.filter,
       }}
     />
@@ -42,7 +42,7 @@ export default function ProductCard({ product }: { product: Product }) {
   const wished = wishlist.includes(product.id);
   const image = product.images[0];
   const alternate: ProductImage = product.images[1] ?? {
-    src: RUNWAY_PORTRAIT_CLOSE,
+    src: RUNWAY_TORSO_DETAIL,
     alt: `${product.name} alternate view`,
     filter: image.filter,
   };
@@ -53,7 +53,7 @@ export default function ProductCard({ product }: { product: Product }) {
 
   return (
     <article className="group">
-      <div className="glass-soft relative overflow-hidden rounded-[1.2rem]">
+      <div className="glass-soft relative overflow-hidden rounded-[1.2rem] bg-[#e3cfdd]">
         <button
           type="button"
           onClick={() => setQuickViewId(product.id)}
@@ -104,14 +104,14 @@ export default function ProductCard({ product }: { product: Product }) {
               addToBag(product.id, firstAvailable.id);
               notify("Added to bag", `${product.name} · ${firstAvailable.color} · ${firstAvailable.size}`);
             }}
-            className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full bg-ink px-4 text-[13px] font-medium text-ivory transition duration-300 hover:bg-crimson disabled:cursor-not-allowed disabled:opacity-50 lg:opacity-0 lg:group-hover:opacity-100 lg:focus-visible:opacity-100"
+            className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full bg-ink px-4 text-[13px] font-medium text-ivory shadow-lift transition-[opacity,background-color] duration-200 hover:bg-crimson disabled:cursor-not-allowed disabled:opacity-50 lg:opacity-0 lg:group-hover:opacity-100 lg:focus-visible:opacity-100"
           >
             <Plus className="size-4" strokeWidth={1.8} /> Add
           </button>
         </div>
       </div>
-      <div className="flex items-baseline justify-between gap-3 px-1 pt-3">
-        <h3 className="font-display text-[19px] leading-tight">
+      <div className="flex items-start justify-between gap-3 px-1 pt-3">
+        <h3 className="font-display line-clamp-2 min-h-[2.35em] text-[19px] leading-tight">
           <button
             type="button"
             onClick={() => setQuickViewId(product.id)}
@@ -123,16 +123,23 @@ export default function ProductCard({ product }: { product: Product }) {
         <p className="text-sm text-ink-soft">{money(product.price)}</p>
       </div>
       <div className="flex items-center justify-between gap-3 px-1 pt-1">
-        <p className="text-[13px] tracking-wide text-ink-muted">{product.collection}</p>
-        <span className="flex gap-1" aria-label={`Available in ${colors.map((c) => c.color).join(", ")}`}>
-          {colors.map((c) => (
-            <span
-              key={c.color}
-              title={c.color}
-              className="size-3 rounded-full border border-white/90 shadow-sm"
-              style={{ background: c.colorHex }}
-            />
-          ))}
+        <p className="min-w-0 truncate text-[13px] tracking-wide text-ink-muted">{product.collection}</p>
+        <span className="flex items-center gap-1.5">
+          <span className="flex gap-1" aria-label={`Available in ${colors.map((c) => c.color).join(", ")}`}>
+            {colors.map((c) => (
+              <span
+                key={c.color}
+                title={c.color}
+                role="img"
+                aria-label={c.color}
+                className="size-3 rounded-full border border-white/90 shadow-sm ring-1 ring-ink/15"
+                style={{ background: c.colorHex }}
+              />
+            ))}
+          </span>
+          <span className="text-[11px] tracking-wide text-ink-muted">
+            {colors[0]?.color}{colors.length > 1 ? ` +${colors.length - 1}` : ""}
+          </span>
         </span>
       </div>
     </article>

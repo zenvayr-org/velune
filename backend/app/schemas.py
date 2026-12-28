@@ -138,6 +138,7 @@ class PreferencesIn(BaseModel):
     occasions: list[str] = []
     newsletter: bool = True
     order_updates: bool = True
+    personalization_enabled: bool = True
 
 
 class WishlistIn(BaseModel):
@@ -352,12 +353,23 @@ class AiThumbnailOut(BaseModel):
     alt: str
 
 
+class ProductColorOut(BaseModel):
+    hex: str
+    name: str | None = None
+    proportion: float
+    source: Literal["swatch", "extracted", "admin_override"]
+    extraction_version: str = ""
+
+
 class AiSearchItemOut(BaseModel):
     rank: int
     product: ProductOut
     link: str
     matching_variant_sku: str
     thumbnail: AiThumbnailOut | None = None
+    reason: str | None = None
+    role: str | None = None
+    colors: list[ProductColorOut] = []
 
 
 class AiSearchOut(BaseModel):
@@ -367,6 +379,44 @@ class AiSearchOut(BaseModel):
     mode: Literal["visual", "semantic", "similar"]
     total: int
     results: list[AiSearchItemOut] = []
+
+
+class RecommendationOut(BaseModel):
+    """5.4 feed. Personal data comes only from the authenticated
+    principal (or isolated guest session); no user id is accepted."""
+    status: Literal["ok"] = "ok"
+    mode: Literal["personalized", "curated", "complete_the_look"]
+    personalized: bool = False
+    tracking_enabled: bool = True
+    source_slug: str | None = None
+    total: int
+    results: list[AiSearchItemOut] = []
+
+
+class InteractionEventIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    event_type: Literal["view", "wishlist", "bag", "saved_outfit",
+                        "purchase", "search_click"]
+    product_slug: str = Field(min_length=1, max_length=160)
+    client_event_id: str = Field(min_length=1, max_length=128)
+
+
+class InteractionEventOut(BaseModel):
+    recorded: bool
+    duplicate: bool = False
+    tracking_enabled: bool = True
+
+
+class ColorOverrideIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    colors: list[ProductColorOut] = Field(min_length=1, max_length=3)
+
+
+class ProductColorsOut(BaseModel):
+    product_slug: str
+    colors: list[ProductColorOut] = []
 
 
 class StylistIn(BaseModel):

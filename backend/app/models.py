@@ -195,6 +195,10 @@ class UserPreference(Base):
     occasions: Mapped[list] = mapped_column(JSONB, default=list, server_default=text("'[]'::jsonb"), nullable=False)
     newsletter: Mapped[bool] = mapped_column(Boolean, default=True, server_default=text("true"), nullable=False)
     order_updates: Mapped[bool] = mapped_column(Boolean, default=True, server_default=text("true"), nullable=False)
+    # Phase 5.4 tracking preference: when false, no behavioural events are
+    # recorded and personalization falls back to the curated cold-start feed.
+    personalization_enabled: Mapped[bool] = mapped_column(
+        Boolean, default=True, server_default=text("true"), nullable=False)
     updated_at: Mapped[datetime] = _updated()
 
 
@@ -762,6 +766,9 @@ class Interaction(Base):
     guest_session_hash: Mapped[str | None] = mapped_column(String(128))
     product_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("products.id", ondelete="CASCADE"))
     event_type: Mapped[str] = mapped_column(String(64), nullable=False)
+    # Client-generated idempotency id: duplicate events are recorded once
+    # (unique per user / per guest session, migration 0005).
+    client_event_id: Mapped[str | None] = mapped_column(String(128))
     metadata_: Mapped[dict | None] = mapped_column("metadata", JSONB)
     created_at: Mapped[datetime] = _created()
 
@@ -781,6 +788,47 @@ class SavedRecommendation(Base):
     reason: Mapped[str | None] = mapped_column(String(400))
     created_at: Mapped[datetime] = _created()
     expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class ProductColor(Base):
+    """Representative garment colours (Phase 5.4), <=3 per product/variant.
+
+    source: 'swatch' (approved variant color_hex, preferred), 'extracted'
+    (deterministic K-Means from photo), 'admin_override' (always wins).
+    Effective palette = override rows if any, else swatch, else extracted.
+    """
+
+    __tablename__ = "product_colors"
+    __table_args__ = (
+        CheckConstraint("source IN ('swatch','extracted','admin_override')",
+                        name="ck_product_colors_source"),
+        CheckConstraint("hex ~ '^#[0-9a-fA-F]{6}$'", name="ck_product_colors_hex"),
+        CheckConstraint("proportion > 0 AND proportion <= 1",
+                        name="ck_product_colors_proportion"),
+        CheckConstraint("rank >= 0 AND rank < 3", name="ck_product_colors_rank"),
+        Index("ix_product_colors_product", "product_id", "source"),
+        Index(
+            "uq_product_color_slot", "product_id",
+            text("COALESCE(variant_id, '00000000-0000-0000-0000-000000000000'::uuid)"),
+            "source", "rank", unique=True),
+    )
+
+    id: Mapped[uuid.UUID] = _pk()
+    product_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("products.id", ondelete="CASCADE"), nullable=False)
+    variant_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("product_variants.id", ondelete="CASCADE"))
+    product_image_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("product_images.id", ondelete="SET NULL"))
+    hex: Mapped[str] = mapped_column(String(7), nullable=False)
+    name: Mapped[str | None] = mapped_column(String(80))
+    proportion: Mapped[float] = mapped_column(Numeric(6, 4), nullable=False)
+    rank: Mapped[int] = mapped_column(Integer, nullable=False)
+    source: Mapped[str] = mapped_column(String(16), nullable=False)
+    extraction_version: Mapped[str] = mapped_column(
+        String(64), default="", server_default=text("''"), nullable=False)
+    created_at: Mapped[datetime] = _created()
+    updated_at: Mapped[datetime] = _updated()
 
 
 # Chat history is intentionally NOT modelled yet: the frontend stylist keeps

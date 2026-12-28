@@ -201,5 +201,9 @@ async def variant_stock(sku: str, session: AsyncSession = Depends(get_session)):
     if product.status != "published":
         raise not_found("Variant")
     out = svc.variant_out(variant, product)
+    # Price/size included so the cart can revalidate a recommendation
+    # against live catalog data before adding (Phase 5.4).
     return {"sku": sku, "stock_available": out["stock_available"],
-            "in_stock": out["stock_available"] > 0 and variant.is_active}
+            "in_stock": out["stock_available"] > 0 and variant.is_active,
+            "price_minor": out["price_minor"], "currency": out["currency"],
+            "size": out["size"], "color": out["color"]}

@@ -26,5 +26,6 @@ def upgrade() -> None:
 
 def downgrade() -> None:
     bind = op.get_bind()
-    Base.metadata.drop_all(bind=bind, checkfirst=False)
+    # checkfirst: later migrations (0005) may already have dropped tables
+    Base.metadata.drop_all(bind=bind, checkfirst=True)
     op.execute("DROP EXTENSION IF EXISTS vector")

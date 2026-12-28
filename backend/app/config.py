@@ -52,6 +52,24 @@ class Settings(BaseSettings):
     # --- Phase 5 AI inference (optional; store works without models) -------
     ai_model_dir: str | None = Field(default=None, alias="AI_MODEL_DIR")
     ai_inference_threads: int = Field(default=2, alias="AI_INFERENCE_THREADS")
+    # Phase 5.4 hybrid ranking weights — initial hypotheses, not tuned
+    # values (docs/phase-5.md). Missing signals redistribute proportionally.
+    rank_weight_visual: float = Field(default=0.30, alias="RANK_WEIGHT_VISUAL")
+    rank_weight_history: float = Field(default=0.30, alias="RANK_WEIGHT_HISTORY")
+    rank_weight_semantic: float = Field(default=0.20, alias="RANK_WEIGHT_SEMANTIC")
+    rank_weight_color: float = Field(default=0.10, alias="RANK_WEIGHT_COLOR")
+    rank_weight_popularity: float = Field(
+        default=0.10, alias="RANK_WEIGHT_POPULARITY")
+
+    @property
+    def ranking_weights(self) -> dict[str, float]:
+        return {
+            "visual": self.rank_weight_visual,
+            "history": self.rank_weight_history,
+            "semantic": self.rank_weight_semantic,
+            "color": self.rank_weight_color,
+            "popularity": self.rank_weight_popularity,
+        }
 
     def require(self, name: str) -> str:
         value = getattr(self, name)

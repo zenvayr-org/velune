@@ -82,6 +82,14 @@ const ALLOWED: { pattern: RegExp; methods: string[] }[] = [
   { pattern: /^ai\/visual-search$/, methods: ["POST"] },
   { pattern: /^ai\/semantic-search$/, methods: ["POST"] },
   { pattern: /^ai\/similar\/[a-z0-9-]+$/, methods: ["GET"] },
+  // AI colours / outfits / personalized ranking (Phase 5.4). Personal
+  // feed uses the assertion principal only — no user id is forwarded.
+  { pattern: /^ai\/complete-the-look\/[a-z0-9-]+$/, methods: ["GET"] },
+  { pattern: /^ai\/recommendations$/, methods: ["GET"] },
+  { pattern: /^ai\/events$/, methods: ["POST"] },
+  { pattern: /^ai\/products\/[a-z0-9-]+\/colors$/, methods: ["GET"] },
+  { pattern: /^ai\/admin\/products\/[a-z0-9-]+\/colors$/, methods: ["PUT", "DELETE"] },
+  { pattern: /^ai\/admin\/products\/[a-z0-9-]+\/colors\/extract$/, methods: ["POST"] },
 ];
 
 const MAX_VISUAL_BYTES = 6 * 1024 * 1024; // browser resizes first; FastAPI caps at 5 MiB decoded file
@@ -93,7 +101,7 @@ const ALLOWED_QUERY = new Set([
   "shipping_method", "status", "position", "limit", "currency",
 ]);
 // Browser Authorization / identity / role headers are deliberately absent.
-const FORWARDED_HEADERS = ["content-type", "idempotency-key", "x-guest-cart-token"];
+const FORWARDED_HEADERS = ["content-type", "idempotency-key", "x-guest-cart-token", "x-guest-session"];
 
 function error(status: number, code: string, message: string) {
   return NextResponse.json(

@@ -114,7 +114,8 @@ async def get_preferences(session: AsyncSession = Depends(get_session),
     if pref is None:
         return s.PreferencesIn().model_dump()
     return {"sizes": pref.sizes, "colours": pref.colours, "occasions": pref.occasions,
-            "newsletter": pref.newsletter, "order_updates": pref.order_updates}
+            "newsletter": pref.newsletter, "order_updates": pref.order_updates,
+            "personalization_enabled": pref.personalization_enabled}
 
 
 @router.put("/me/preferences")

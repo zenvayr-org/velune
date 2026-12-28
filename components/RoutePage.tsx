@@ -8,6 +8,8 @@ import { money } from "@/lib/format";
 import { lookTotal, mockLooks, productById } from "@/lib/mock-data";
 import type { Product } from "@/lib/types";
 import { useVeluneStore } from "@/store/useVeluneStore";
+import { STORE_API_ENABLED } from "@/lib/api/store-client";
+import { PersonalizedSection } from "@/components/ai/RecommendationRail";
 
 const container = "mx-auto w-full max-w-[1600px] px-4 sm:px-6 lg:px-10";
 
@@ -199,6 +201,20 @@ export function SavedLooksContent() {
           );
         })}
       </div>
+      {STORE_API_ENABLED && (
+        <>
+          <h2 className="display-title mt-14 text-[34px] sm:text-[42px]">
+            Outfit <span className="display-italic">suggestions</span>
+          </h2>
+          <p className="mt-2 max-w-xl text-sm text-ink-soft">
+            Pieces to build your next saved look, ranked from your own
+            account history or a curated edit.
+          </p>
+          <div className="mt-6">
+            <PersonalizedSection limit={4} />
+          </div>
+        </>
+      )}
     </>
   );
 }

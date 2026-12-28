@@ -33,6 +33,10 @@ import {
   similarProducts,
 } from "@/lib/recommendations";
 import type { Product, ProductImage } from "@/lib/types";
+import { STORE_API_ENABLED } from "@/lib/api/store-client";
+import {
+  CompleteTheLookSection, PersonalizedSection, SimilarSection,
+} from "@/components/ai/RecommendationRail";
 import { useVeluneStore } from "@/store/useVeluneStore";
 
 const container = "mx-auto w-full max-w-[1600px] px-4 sm:px-6 lg:px-10";
@@ -407,9 +411,44 @@ export default function ProductDetail({ product: seedProduct }: { product: Produ
           </div>
         </div>
 
-        <ProductRow title="Complete" italic="the look" note="Simulated AI pairing from the catalog" products={complete} />
-        <ProductRow title="Similar" italic="pieces" products={similar} />
-        <ProductRow title="Recommended" italic="for you" note="Demo recommendations from your wishlist and views on this device" products={recommended} />
+        {STORE_API_ENABLED ? (
+          <>
+            <section className="mt-20">
+              <h2 className="display-title text-[34px] sm:text-[42px]">
+                Complete <span className="display-italic">the look</span>
+              </h2>
+              <p className="mt-2 text-sm text-ink-soft">
+                Complementary pieces from the live catalog; colour harmony
+                is a styling suggestion.
+              </p>
+              <div className="mt-6">
+                <CompleteTheLookSection slug={product.slug} limit={4} />
+              </div>
+            </section>
+            <section className="mt-20">
+              <h2 className="display-title text-[34px] sm:text-[42px]">
+                Similar <span className="display-italic">pieces</span>
+              </h2>
+              <div className="mt-6">
+                <SimilarSection slug={product.slug} limit={4} />
+              </div>
+            </section>
+            <section className="mt-20">
+              <h2 className="display-title text-[34px] sm:text-[42px]">
+                Recommended <span className="display-italic">for you</span>
+              </h2>
+              <div className="mt-6">
+                <PersonalizedSection limit={4} />
+              </div>
+            </section>
+          </>
+        ) : (
+          <>
+            <ProductRow title="Complete" italic="the look" note="Simulated AI pairing from the catalog" products={complete} />
+            <ProductRow title="Similar" italic="pieces" products={similar} />
+            <ProductRow title="Recommended" italic="for you" note="Demo recommendations from your wishlist and views on this device" products={recommended} />
+          </>
+        )}
 
         {/* Reviews */}
         <section aria-labelledby="reviews-title" className="mt-20">

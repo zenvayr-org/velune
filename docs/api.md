@@ -90,7 +90,11 @@ Release expired stock reservations (repeatable, exactly-once):
 | POST `/me/logout`, POST `/me/password` (revokes all sessions) | customer (own) |
 | POST `/internal/auth/register|verify-email|resend-verification|verify-credentials|google|google/link|forgot-password|reset-password|logout|session` | Next.js server only (scoped service auth) |
 | GET/PATCH `/admin/reviews[/{id}]` (moderation) | admin |
-| POST `/ai/visual-search`, `/ai/semantic-search`, `/ai/stylist`, GET `/ai/similar/{slug}` | public, **503 ai_unavailable** until Phase 5 |
+| POST `/ai/visual-search`, `/ai/semantic-search`, GET `/ai/similar/{slug}` | public, real pgvector search (5.3); 503 when model/index unavailable |
+| GET `/ai/complete-the-look/{slug}`, GET `/ai/products/{slug}/colors` | public (5.4 complementary outfit / effective colour palette) |
+| GET `/ai/recommendations`, POST `/ai/events` | principal-only personal feed / deduplicated events; guest via hashed `x-guest-session`; `user_id` param rejected (5.4) |
+| PUT/DELETE `/ai/admin/products/{slug}/colors`, POST `.../colors/extract` | admin colour override / K-Means extraction, audited (5.4) |
+| POST `/ai/stylist` | **503 ai_unavailable** until Phase 5.5 |
 
 Every admin mutation writes an `admin_audit_events` row with the actor.
 Other customers' records return 404 (privacy-preserving).

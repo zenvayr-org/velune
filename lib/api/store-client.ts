@@ -264,10 +264,23 @@ export interface AiSearchFilters {
   currency?: string; min_price_minor?: number; max_price_minor?: number;
   size?: string; color?: string; in_stock?: boolean;
 }
+export interface ProductColor {
+  hex: string; name: string | null; proportion: number;
+  source: "swatch" | "extracted" | "admin_override";
+  extraction_version: string;
+}
 export interface AiSearchItem {
   rank: number; product: ApiProduct; link: string;
   matching_variant_sku: string;
   thumbnail: { src: string; alt: string } | null;
+  reason?: string | null; role?: string | null;
+  colors?: ProductColor[];
+}
+export interface RecommendationResponse {
+  status: "ok";
+  mode: "personalized" | "curated" | "complete_the_look";
+  personalized: boolean; tracking_enabled: boolean;
+  source_slug?: string | null; total: number; results: AiSearchItem[];
 }
 export interface AiSearchResponse {
   status: "ok"; mode: "visual" | "semantic" | "similar";
@@ -329,5 +342,83 @@ export const aiSearchApi = {
     const page = await request<ApiPage<ApiProduct>>(
       `search?q=${encodeURIComponent(query)}&page=1&page_size=12`, { signal });
     return page.items.map(toProduct);
+  },
+};
+
+/** Phase 5.4 colours / outfits / personalized ranking (API mode only).
+ *  Personal data is scoped server-side to the signed-in principal; the
+ *  client never sends a user id. Guests use an isolated guest-session id
+ *  kept in sessionStorage (not a credential, cleared with the tab). */
+function guestSessionId(): string {
+  const key = "velune-guest-session";
+  let id = sessionStorage.getItem(key);
+  if (!id) {
+    id = crypto.randomUUID();
+    sessionStorage.setItem(key, id);
+  }
+  return id;
+}
+
+async function recommendRequest(
+  path: string, signal?: AbortSignal,
+): Promise<RecommendationResponse> {
+  const res = await fetch(`/api/store/${path}`, {
+    signal, headers: { "x-guest-session": guestSessionId() },
+  });
+  const body = await res.json().catch(() => null);
+  if (!res.ok) {
+    const err = body?.error;
+    throw new StoreApiError(res.status, err?.code ?? "ai_error",
+      err?.message ?? `Recommendations failed (${res.status}).`);
+  }
+  return body as RecommendationResponse;
+}
+
+export const aiRecommendApi = {
+  personalized(limit = 12, signal?: AbortSignal) {
+    return recommendRequest(`ai/recommendations?limit=${limit}`, signal);
+  },
+  completeTheLook(slug: string, limit = 6, signal?: AbortSignal) {
+    return recommendRequest(
+      `ai/complete-the-look/${encodeURIComponent(slug)}?limit=${limit}`, signal);
+  },
+  async colors(slug: string, signal?: AbortSignal): Promise<ProductColor[]> {
+    const body = await request<{ product_slug: string; colors: ProductColor[] }>(
+      `ai/products/${encodeURIComponent(slug)}/colors`, { signal });
+    return body.colors;
+  },
+  /** Behavioural event; duplicate client_event_id is recorded once. */
+  async recordEvent(
+    eventType: "view" | "wishlist" | "bag" | "saved_outfit" | "search_click",
+    productSlug: string,
+  ): Promise<void> {
+    await request("ai/events", {
+      method: "POST",
+      headers: { "x-guest-session": guestSessionId() },
+      body: JSON.stringify({
+        event_type: eventType, product_slug: productSlug,
+        client_event_id: crypto.randomUUID(),
+      }),
+    });
+  },
+  /** Revalidate size/price/stock against the live catalog before a
+   *  recommended variant enters the cart. Throws when stale. */
+  async validateVariantForCart(
+    sku: string, expectedPriceMinor?: number,
+  ): Promise<{ size: string; color: string; priceMinor: number }> {
+    const body = await request<{
+      sku: string; in_stock: boolean; stock_available: number;
+      price_minor: number; size: string; color: string;
+    }>(`variants/${encodeURIComponent(sku)}/stock`);
+    if (!body.in_stock) {
+      throw new StoreApiError(409, "out_of_stock",
+        "That size just sold out. Pick another size.");
+    }
+    if (expectedPriceMinor !== undefined
+        && body.price_minor !== expectedPriceMinor) {
+      throw new StoreApiError(409, "price_changed",
+        "The price changed since this was recommended. Review it first.");
+    }
+    return { size: body.size, color: body.color, priceMinor: body.price_minor };
   },
 };

@@ -24,6 +24,8 @@ import { money } from "@/lib/format";
 import { mockCollections, mockLooks } from "@/lib/mock-data";
 import { useCatalog } from "@/lib/useCatalog";
 import { recommendPersonalized } from "@/lib/personalization";
+import { STORE_API_ENABLED } from "@/lib/api/store-client";
+import { PersonalizedSection } from "@/components/ai/RecommendationRail";
 import { useVeluneStore } from "@/store/useVeluneStore";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
@@ -761,17 +763,23 @@ export default function HomePage() {
           href="/for-you"
           linkLabel="Your For You page"
         />
-        <div className="grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 lg:grid-cols-4">
-          {recommended.map(({ product, reason }, index) => (
-            <Reveal key={product.id} delay={index * 0.06}>
-              <ProductCard product={product} />
-              <p className="px-1 pt-2 text-[12px] tracking-wide text-crimson">{reason}</p>
-            </Reveal>
-          ))}
-        </div>
-        <p className="mt-6 text-[12px] text-ink-muted">
-          Demo logic from your views, wishlist and bag on this device only.
-        </p>
+        {STORE_API_ENABLED ? (
+          <PersonalizedSection limit={4} />
+        ) : (
+          <>
+            <div className="grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 lg:grid-cols-4">
+              {recommended.map(({ product, reason }, index) => (
+                <Reveal key={product.id} delay={index * 0.06}>
+                  <ProductCard product={product} />
+                  <p className="px-1 pt-2 text-[12px] tracking-wide text-crimson">{reason}</p>
+                </Reveal>
+              ))}
+            </div>
+            <p className="mt-6 text-[12px] text-ink-muted">
+              Demo logic from your views, wishlist and bag on this device only.
+            </p>
+          </>
+        )}
       </section>
 
       {viewedProducts.length > 0 && (

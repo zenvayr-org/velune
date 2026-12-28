@@ -9,6 +9,10 @@ import { useCatalog } from "@/lib/useCatalog";
 import { completeTheLook, recommendPersonalized, similarProducts } from "@/lib/personalization";
 import type { Product } from "@/lib/types";
 import { useVeluneStore } from "@/store/useVeluneStore";
+import { STORE_API_ENABLED } from "@/lib/api/store-client";
+import {
+  CompleteTheLookSection, PersonalizedSection,
+} from "@/components/ai/RecommendationRail";
 
 export function useInteractions() {
   const recentlyViewed = useVeluneStore((s) => s.recentlyViewed);
@@ -53,6 +57,21 @@ export function ForYouContent() {
   const recommended = recommendPersonalized(catalog, interactions, 8);
   const viewed = recentlyViewed.map(productById).filter((p): p is Product => Boolean(p));
   const anchor = viewed[0];
+  if (STORE_API_ENABLED) {
+    return (
+      <>
+        <Section title="Recommended" italic="for you"
+          note="Ranked by the store API from your own account history, or a curated edit when there is none.">
+          <PersonalizedSection limit={8} />
+        </Section>
+        {anchor && (
+          <Section title="Complete" italic="the look" note={`To finish ${anchor.name}.`}>
+            <CompleteTheLookSection slug={anchor.slug} limit={4} />
+          </Section>
+        )}
+      </>
+    );
+  }
   return (
     <>
       <Section title="Recommended" italic="for you"

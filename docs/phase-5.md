@@ -251,3 +251,97 @@ server filters.
 ### Next dependency (5.4)
 Colour extraction (K-Means), Complete the Look vs similar separation,
 personalized hybrid ranking with principal-scoped history.
+
+## 5.4 — Colours, outfits and personalized ranking ✅ (real local + Neon dev)
+
+### Colours (migration `0005_colors_recommendations`)
+- `product_colors`: ≤3 representative colours per product with proportion,
+  rank, source (`swatch`/`extracted`/`admin_override`) and extraction
+  version. Effective palette precedence: **admin override > approved
+  variant swatch (`color_hex`) > K-Means extraction**; palette falls back
+  to live variant swatches when no rows are stored.
+- Extraction (`app/ai/colors.py`, version `kmeans-v1`): bounded sampling
+  (≤4096 px, centre crop), deterministic K-Means (k≤3, luminance-quantile
+  init, no RNG — repeatable), near-white low-saturation backdrop pixels
+  excluded unless the garment itself is near-white. Harmony
+  (`harmony_score`/`palette_harmony`) is a styling suggestion only.
+- Admin: `PUT/DELETE /ai/admin/products/{slug}/colors` (override/clear,
+  audited, customer = 403), `POST .../colors/extract` (multipart photo,
+  same byte/pixel limits and metadata stripping as 5.3; stored as
+  `extracted`, never overrides swatch/override precedence).
+  `GET /ai/products/{slug}/colors` is public. CLI:
+  `python -m app.ai.extract_colors [--extract]` syncs swatches and
+  optionally extracts where no swatch exists (trusted-host fetch bounds
+  from 5.2); overrides are never touched.
+- Neon dev: `0005` DDL applied via HTTPS SQL (TCP 5432 still blocked from
+  this VM), swatch colours upserted from the catalog twice with identical
+  counts — **49 rows / 36 products**, `alembic_version=0005`. Also adds
+  `user_preferences.personalization_enabled` (tracking preference) and
+  `interactions.client_event_id` with per-owner unique indexes.
+
+### Separate use cases
+- **Similar** (`GET /ai/similar/{id}`, 5.3): embedding neighbours, may be
+  another blazer.
+- **Complete the Look** (`GET /ai/complete-the-look/{id}`): complementary
+  categories only (tailoring/suits/outerwear/knitwear/editorial →
+  trousers/footwear/accessories; trousers → tailoring/footwear/accessories;
+  footwear/accessories likewise), gender-compatible, source and
+  same-category excluded, one best piece per category first (a real
+  outfit), then rank order. Role + reason + colours on each item.
+- **Personalized** (`GET /ai/recommendations`): authenticated principal
+  only — an arbitrary `user_id` query is rejected 422. History = own
+  interactions + wishlist + active bag + saved outfits + orders
+  (purchased excluded from the feed). Guests use an isolated hashed
+  `x-guest-session` history; no other shopper's history is ever read.
+  Tracking off (`personalization_enabled=false`) → curated feed and
+  events are not recorded. Cold-start/no-history → varied curated
+  fallback (trending/new/rating/popularity, category round-robin).
+- `POST /ai/events`: view/wishlist/bag/saved_outfit/purchase/search_click
+  with client-generated `client_event_id`; duplicates recorded once per
+  owner (unique partial indexes + `ON CONFLICT DO NOTHING`).
+- Only published products with an active in-stock variant are eligible,
+  recomputed live per request; `saved_recommendations` (`hybrid-v1`) is
+  refreshed on each personalized read and rows for hidden/out-of-stock
+  products are deleted (invalidation). Variants deduped per product.
+
+### Ranking (initial hypotheses, configurable)
+Weights via env `RANK_WEIGHT_*`, defaults **visual 0.30 / history 0.30 /
+semantic 0.20 / colour 0.10 / popularity 0.10**. Each signal min-max
+normalized across candidates; missing signals (e.g. no embeddings, no
+history) redistribute their weight proportionally. Visual = SigLIP image
+cosine, semantic = MiniLM text cosine (never compared across spaces),
+history = category/gender/fabric affinity + preferred colours, colour =
+palette harmony, popularity = log orders + trending + review volume.
+These weights are untuned hypotheses to evaluate in 5.7. No score is
+exposed as a probability.
+
+### Frontend (API mode; demo unchanged and labelled)
+Proxy allowlist: `ai/complete-the-look/*`, `ai/recommendations`,
+`ai/events`, `ai/products/*/colors`, `ai/admin/products/*/colors[/extract]`
+(+ `x-guest-session` header forwarding; assertion still server-minted).
+Home feed, For You, product Complete/Similar/Recommended sections and
+saved-looks outfit suggestions call the real endpoints when
+`NEXT_PUBLIC_STORE_API_ENABLED=1`, with loading/error states and no fake
+fallback. Colour swatches render from the effective palette. Add-to-bag
+from a recommendation revalidates size/price/stock live
+(`GET /variants/{sku}/stock` now also returns price/size/colour) and
+refuses stale price/stock; cart/checkout still recompute server-side.
+
+### Tests
+- Backend **55/55** (46 regression + 9 new `test_phase5_recommend.py`:
+  extraction avoids white backdrop + deterministic + harmony ordering,
+  weight redistribution, complete-look complementary/available-only/
+  dedupe/variety, cold-start curated varied + `user_id` 422,
+  separate-account isolation, tracking-off, duplicate events once +
+  guest isolation, stale-stock/hidden invalidation incl. saved rows,
+  colour override wins/customer 403/clear restores swatch/extract stored).
+  `0001` downgrade now `checkfirst=True` (0005 drops its own table first).
+- Frontend **28/28**, typecheck ✅ lint ✅ production build ✅ (demo mode).
+- Skipped/unverified: live browser check of API-mode rails (needs local
+  FastAPI+Next with env; endpoints covered by API tests), extraction
+  quality on real per-product photos (catalog is shared-artwork crops;
+  swatches preferred), weight tuning (5.7 evaluation).
+
+### Next dependency (5.5)
+Catalog-grounded stylist: local planner first, optional Gemini adapter
+behind a server-only flag, budget/stock/currency enforced in backend.

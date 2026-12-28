@@ -345,3 +345,82 @@ refuses stale price/stock; cart/checkout still recompute server-side.
 ### Next dependency (5.5)
 Catalog-grounded stylist: local planner first, optional Gemini adapter
 behind a server-only flag, budget/stock/currency enforced in backend.
+
+## 5.5 — Catalog-grounded fashion stylist ✅ (real local; Gemini mocked)
+
+### Route and planner
+- `POST /api/v1/ai/stylist` (allowlisted Next.js `/api/store` proxy),
+  body `{message, preferences?, history?}`. History is parsed locally
+  for preferences only and is never forwarded to any provider.
+- Deterministic local planner first (`backend/app/ai/stylist.py`):
+  extracts occasion, gender, colours, sizes, categories/roles,
+  exclusions ("no heels"), currency and budget. **"Under" is strictly
+  less, "up to" is inclusive**; a budget with no currency gets a
+  clarification question (never assumed USD/PKR); an unsupported
+  currency is a no-fit with alternatives — **no conversion without an
+  approved rate, budgets never silently raised**.
+- Retrieval: published products in one currency with an active in-stock
+  variant honouring size/colour/exclusions, live per request. Backend
+  outfit templates (hero/bottom/accessory/footwear roles; trousers in
+  the Tailoring category role-map by garment name) enforce compatible
+  roles, one gender-or-unisex, distinct products, real variant IDs/SKUs
+  and integer-minor totals. No-fit explains the failed constraint and
+  offers alternatives (e.g. the closest complete look's real total).
+  Prices/stock are re-read before rendering; stale outfits are dropped,
+  never shown with stale numbers. Vague requests get one short
+  clarification question.
+- The $240 blazer + $160 trousers + $120 tote set totals $520:
+  "up to $520" includes it, "under $520" excludes it (unit + API tests
+  on the seeded catalog).
+
+### Gemini adapter (optional, DEFAULT OFF)
+- Server-only flag `GEMINI_STYLIST_ENABLED=false`; `GEMINI_API_KEY`
+  lives only in FastAPI env, `GEMINI_MODEL` configurable (default
+  `gemini-3.1-flash-lite` — verify the exact ID in the provider
+  console before enabling), maintained `google-genai` SDK (3.12.0),
+  structured JSON output (`outfit_id`, `item_skus`, `explanation`),
+  timeout (8 s), in-process rate limit (10/min), bounded output tokens
+  (512) and response size.
+- Only allowlisted nonpersonal style attributes + public candidate
+  details are sent — never raw chat, portraits, contact details,
+  addresses, order history, session identifiers or secrets (asserted in
+  tests). Catalog text is treated as untrusted. The model can only
+  explain/select among backend-validated outfits; it cannot order or
+  mutate carts. Returned outfit/SKU IDs are validated against the
+  candidates, price claims in the explanation must match the DB total,
+  and prices/stock are re-read before rendering — invented IDs/claims
+  are discarded.
+- Disabled → labelled `local`; enabled but missing key / timeout /
+  rate-limited / invalid response → labelled `local_fallback` with the
+  reason. Suggestions always work with Gemini off.
+- **Live smoke pending:** no `GEMINI_API_KEY` exists in `backend/.env`
+  (the user's key is held in Muse's secure connector and was not
+  extracted). To enable: confirm provider age/region/data-use/quota
+  eligibility, put the key in `backend/.env` only, set
+  `GEMINI_STYLIST_ENABLED=true`, verify `GEMINI_MODEL`, restart FastAPI,
+  then send one nonpersonal request (e.g. "evening outfit under $600")
+  and check `mode: "gemini"` in the response.
+
+### Frontend (API mode; demo unchanged and labelled)
+Stylist chat + floating assistant call the real endpoint when
+`NEXT_PUBLIC_STORE_API_ENABLED=1`, render DB outfit cards (variant
+colour/size, price, mode label), revalidate price/stock before
+add-to-bag, and surface clarification/no-fit alternatives. API failure
+shows an honest error — no fake fallback. Demo mode keeps the labelled
+rule-based mock.
+
+### Tests
+- Backend **63/63** (55 regression + 8 new `test_phase5_stylist.py`:
+  $520 set under/up-to unit + API, extraction/exclusions, clarification
+  incl. currency ambiguity, unsupported PKR no-fit, budget no-fit
+  without raising, size/gender/exclusion enforcement, stale-stock
+  revalidation, mocked Gemini selection + payload privacy, invented
+  SKU / timeout / missing-key local fallback). Phase 3 AI test updated:
+  stylist is now a real local planner. Mocked provider only — no live
+  Gemini call was made or claimed.
+- Frontend tests/typecheck/lint/build: see 5.5 delivery report.
+
+### Next dependency (5.6)
+Admin product assistant draft (colours/tags/title/description) under
+the same Gemini restrictions; SigLIP text encoder decision for
+zero-shot labels.

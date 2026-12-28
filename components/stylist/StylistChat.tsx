@@ -10,6 +10,12 @@ import {
   type StylistMessage,
   type StylistPreferences,
 } from "@/lib/ai/stylist-service";
+import {
+  STORE_API_ENABLED,
+  aiRecommendApi,
+  aiStylistApi,
+  type StylistOutfit,
+} from "@/lib/api/store-client";
 import { money } from "@/lib/format";
 import { mockProducts, productById } from "@/lib/mock-data";
 import { useVeluneStore } from "@/store/useVeluneStore";
@@ -19,8 +25,16 @@ const service = createStylistService(mockProducts);
 
 const WELCOME: StylistMessage = {
   role: "stylist",
-  text: "Bonjour — I am your VÉLUNE stylist (simulated demo). Tell me the occasion, colours, size or budget, and I will compose a look from the collection.",
+  text: STORE_API_ENABLED
+    ? "Bonjour — I am your VÉLUNE stylist. I compose looks from the live catalog and honour your budget exactly. Tell me the occasion, colours, size or budget."
+    : "Bonjour — I am your VÉLUNE stylist (simulated demo). Tell me the occasion, colours, size or budget, and I will compose a look from the collection.",
 };
+
+/** API-mode outfit attached to a stylist message (DB prices/stock). */
+interface ApiOutfitMessage extends StylistMessage {
+  outfit?: StylistOutfit;
+  modeLabel?: string;
+}
 
 const PREFERENCE_CHIPS = [
   "Wedding",
@@ -49,7 +63,7 @@ export default function StylistChat({ compact = false }: { compact?: boolean }) 
   const saveOutfit = useVeluneStore((s) => s.saveOutfit);
   const notify = useVeluneStore((s) => s.notify);
 
-  const [messages, setMessages] = useState<StylistMessage[]>([WELCOME]);
+  const [messages, setMessages] = useState<ApiOutfitMessage[]>([WELCOME]);
   const [preferences, setPreferences] =
     useState<StylistPreferences>(EMPTY_PREFERENCES);
   const [suggestions, setSuggestions] = useState<string[]>(STYLIST_SUGGESTIONS);
@@ -128,6 +142,49 @@ export default function StylistChat({ compact = false }: { compact?: boolean }) 
     setInput("");
     setTyping(true);
     timer.current = setTimeout(async () => {
+      if (STORE_API_ENABLED) {
+        try {
+          const reply = await aiStylistApi.reply(text, {
+            occasion: preferences.occasion,
+            gender: preferences.gender,
+            colors: preferences.colours,
+            sizes: preferences.size ? [preferences.size] : [],
+            // The storefront prices in USD; the backend never converts.
+            currency: "USD",
+            budget_minor: preferences.budget
+              ? preferences.budget * 100 : undefined,
+            budget_strict: true,
+          });
+          setSuggestions(reply.suggestions.length
+            ? reply.suggestions : STYLIST_SUGGESTIONS);
+          const outfit = reply.outfits[0];
+          const extra = [
+            reply.clarification_question,
+            ...reply.alternatives,
+            reply.outfits.length > 1
+              ? `I also composed ${reply.outfits.length - 1} alternative look(s) inside the same constraints — ask me to restyle for a different direction.`
+              : null,
+          ].filter(Boolean).join(" ");
+          setMessages((current) => [...current, {
+            role: "stylist",
+            text: extra ? `${reply.message} ${extra}` : reply.message,
+            outfit,
+            total: outfit ? outfit.total_minor / 100 : undefined,
+            modeLabel: reply.mode === "gemini"
+              ? "Gemini-assisted · catalog prices"
+              : reply.mode === "local_fallback"
+                ? "Catalog planner · local fallback"
+                : "Catalog planner · local",
+          }]);
+        } catch {
+          setMessages((current) => [...current, {
+            role: "stylist",
+            text: "The stylist service could not be reached, so I have not composed a look. Shopping, cart and checkout still work — please try again in a moment.",
+          }]);
+        }
+        setTyping(false);
+        return;
+      }
       const reply = await service.reply(text, history, preferences);
       setPreferences(reply.preferences);
       setSuggestions(reply.suggestions);
@@ -175,12 +232,28 @@ export default function StylistChat({ compact = false }: { compact?: boolean }) 
     setBagOpen(true);
   };
 
+  const addApiOutfit = async (outfit: StylistOutfit) => {
+    try {
+      for (const item of outfit.items) {
+        await aiRecommendApi.validateVariantForCart(
+          item.matching_variant_sku, item.price_minor);
+      }
+      outfit.items.forEach((item) =>
+        addToBag(item.product.slug, item.matching_variant_sku));
+      notify("Outfit added to bag", money(outfit.total_minor / 100));
+      setBagOpen(true);
+    } catch {
+      notify("Price or stock changed",
+        "That look just changed in the catalog — ask me to restyle it.");
+    }
+  };
+
   return (
     <div className={`flex flex-col ${compact ? "h-full" : ""}`}>
       <div className="flex flex-wrap items-center justify-between gap-2 px-1 pb-3">
         <p className="eyebrow flex items-center gap-2 text-ink-muted">
           <Sparkles className="size-4" strokeWidth={1.5} />
-          AI stylist · simulated demo
+          {STORE_API_ENABLED ? "AI stylist · catalog planner" : "AI stylist · simulated demo"}
         </p>
         <button
           type="button"
@@ -222,6 +295,69 @@ export default function StylistChat({ compact = false }: { compact?: boolean }) 
             >
               {message.text}
             </p>
+            {message.outfit && (
+              <div className="glass-panel mt-3 rounded-[1.4rem] p-4">
+                {message.modeLabel && (
+                  <p className="pb-1 text-[11px] tracking-[0.14em] text-ink-muted uppercase">
+                    {message.modeLabel}
+                  </p>
+                )}
+                <ul>
+                  {message.outfit.items.map((item) => (
+                    <li key={item.matching_variant_sku} className="flex items-center gap-3.5 border-b hairline py-3 last:border-0">
+                      <Link
+                        href={item.link}
+                        aria-label={`View ${item.product.name}`}
+                        className="glass-soft aspect-[3/4] w-12 shrink-0 rounded-lg bg-cover bg-center"
+                        style={{ backgroundImage: item.thumbnail ? `url("${item.thumbnail.src}")` : undefined }}
+                      />
+                      <div className="min-w-0 flex-1">
+                        <Link href={item.link} className="font-display text-[17px] leading-tight transition hover:text-crimson">
+                          {item.product.name}
+                        </Link>
+                        <p className="text-[12px] text-ink-muted">
+                          {item.color} · {item.size}
+                          {item.reason ? ` · ${item.reason}` : ""}
+                        </p>
+                      </div>
+                      <p className="text-sm">{money(item.price_minor / 100)}</p>
+                      <button
+                        type="button"
+                        aria-label={`Add ${item.product.name} to bag`}
+                        onClick={() => void addApiOutfit({ ...message.outfit!, items: [item], total_minor: item.price_minor })}
+                        className="grid size-8 shrink-0 cursor-pointer place-items-center rounded-full bg-ink text-ivory transition hover:bg-crimson"
+                      >
+                        <Plus className="size-4" strokeWidth={1.8} />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+                <div className="mt-4 flex flex-wrap gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => void addApiOutfit(message.outfit!)}
+                    className="inline-flex h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-full bg-ink px-5 text-sm font-medium whitespace-nowrap text-ivory transition hover:bg-crimson"
+                  >
+                    Add outfit to bag · {money(message.outfit.total_minor / 100)}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      saveOutfit({
+                        title: "Stylist outfit",
+                        productIds: message.outfit!.items.map((i) => i.product.slug),
+                        total: message.outfit!.total_minor / 100,
+                        source: "stylist",
+                      });
+                      notify("Outfit saved", "Find it under Saved Looks.");
+                    }}
+                    className="glass-soft inline-flex h-11 cursor-pointer items-center gap-2 rounded-full px-5 text-sm font-medium transition hover:bg-white/70"
+                  >
+                    <Heart className="size-4" strokeWidth={1.6} /> Save outfit
+                  </button>
+                </div>
+              </div>
+            )}
             {message.productIds && message.productIds.length > 0 && (
               <div className="glass-panel mt-3 rounded-[1.4rem] p-4">
                 <ul>
@@ -367,8 +503,9 @@ export default function StylistChat({ compact = false }: { compact?: boolean }) 
         </button>
       </form>
       <p className="px-1 pt-3 text-[12px] text-ink-muted">
-        Demo stylist: rule-based matching over the mock catalog, ready for
-        the FastAPI/Gemini service later. History stays on this device.
+        {STORE_API_ENABLED
+          ? "Catalog planner over the live catalog: budgets, sizes and stock are checked in the backend. History stays on this device."
+          : "Demo stylist: rule-based matching over the mock catalog. History stays on this device."}
       </p>
     </div>
   );

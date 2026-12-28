@@ -419,9 +419,94 @@ class ProductColorsOut(BaseModel):
     colors: list[ProductColorOut] = []
 
 
+class StylistPreferencesIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    occasion: str | None = Field(default=None, max_length=40)
+    gender: Gender | None = None
+    colors: list[str] = Field(default=[], max_length=6)
+    sizes: list[str] = Field(default=[], max_length=6)
+    category: str | None = Field(default=None, max_length=60)
+    excluded_categories: list[str] = Field(default=[], max_length=8)
+    excluded_colors: list[str] = Field(default=[], max_length=8)
+    currency: str | None = Field(default=None, pattern=r"^[A-Za-z]{3}$")
+    budget_minor: int | None = Field(default=None, ge=0)
+    budget_strict: bool = False
+
+
+class StylistHistoryItem(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    role: Literal["user", "stylist"]
+    text: str = Field(max_length=500)
+
+
 class StylistIn(BaseModel):
+    """5.5 stylist request. History is parsed locally for preferences
+    only and is never forwarded to any external provider."""
+    model_config = ConfigDict(extra="forbid")
+
     message: str = Field(min_length=1, max_length=2000)
-    history: list[dict] = []
+    preferences: StylistPreferencesIn | None = None
+    history: list[StylistHistoryItem] = Field(default=[], max_length=10)
+
+
+class StylistItemOut(BaseModel):
+    rank: int
+    product: ProductOut
+    link: str
+    variant_id: uuid.UUID
+    matching_variant_sku: str
+    size: str
+    color: str
+    price_minor: int
+    currency: str
+    stock_available: int
+    thumbnail: AiThumbnailOut | None = None
+    reason: str | None = None
+    role: str | None = None
+    colors: list[ProductColorOut] = []
+
+
+class StylistOutfitOut(BaseModel):
+    id: str
+    items: list[StylistItemOut]
+    total_minor: int
+    currency: str
+    explanation: str
+
+
+class StylistExtractedOut(BaseModel):
+    occasion: str | None = None
+    gender: str | None = None
+    colors: list[str] = []
+    sizes: list[str] = []
+    categories: list[str] = []
+    excluded_categories: list[str] = []
+    excluded_colors: list[str] = []
+    currency: str | None = None
+    budget_minor: int | None = None
+    budget_strict: bool = False
+
+
+class StylistProviderOut(BaseModel):
+    enabled: bool = False
+    used: bool = False
+    fallback_reason: str | None = None
+
+
+class StylistOut(BaseModel):
+    """Catalog-grounded outfits. Every product, variant, price and total
+    is read from the database; mode labels local planner vs Gemini."""
+    status: Literal["ok", "clarification", "no_fit"]
+    mode: Literal["local", "gemini", "local_fallback"]
+    message: str
+    clarification_question: str | None = None
+    extracted: StylistExtractedOut
+    provider: StylistProviderOut
+    outfits: list[StylistOutfitOut] = []
+    alternatives: list[str] = []
+    suggestions: list[str] = []
 
 
 class AiResultOut(BaseModel):

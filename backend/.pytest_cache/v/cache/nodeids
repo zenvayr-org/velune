@@ -54,5 +54,13 @@
   "tests/test_phase5_search.py::test_semantic_summer_query",
   "tests/test_phase5_search.py::test_similar_excludes_source_and_archived",
   "tests/test_phase5_search.py::test_visual_different_view_same_garment",
-  "tests/test_phase5_search.py::test_visual_red_blazer_dedupes_and_excludes_archived"
+  "tests/test_phase5_search.py::test_visual_red_blazer_dedupes_and_excludes_archived",
+  "tests/test_phase5_stylist.py::test_520_set_under_excludes_up_to_includes",
+  "tests/test_phase5_stylist.py::test_clarification_unsupported_currency_and_no_fit",
+  "tests/test_phase5_stylist.py::test_exclusions_size_and_gender",
+  "tests/test_phase5_stylist.py::test_extraction_budget_currency_exclusions",
+  "tests/test_phase5_stylist.py::test_gemini_invented_sku_timeout_and_missing_key_fallback",
+  "tests/test_phase5_stylist.py::test_gemini_mocked_selection_and_privacy",
+  "tests/test_phase5_stylist.py::test_local_planner_520_set_and_budgets",
+  "tests/test_phase5_stylist.py::test_stale_stock_revalidation_drops_outfit"
 ]

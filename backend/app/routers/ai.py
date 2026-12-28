@@ -1,5 +1,6 @@
 """Phase 5 AI routes. 5.3: real visual/semantic/similar search over the
-pgvector catalog index. Stylist remains explicitly unavailable until 5.5.
+pgvector catalog index. 5.5: catalog-grounded stylist (local planner by
+default; optional Gemini adapter behind a server-only flag, default off).
 Uploads are processed in memory, re-encoded (metadata stripped), never
 persisted and never sent to Gemini. Missing models -> 503, no fabrication.
 """
@@ -15,6 +16,7 @@ from app import models as m
 from app import schemas as s
 from app import services as svc
 from app.ai import recommend as ai_recommend
+from app.ai import stylist as ai_stylist
 from app.ai import search as ai_search
 from app.ai.colors import extract_colors
 from app.ai.inference import EmbeddingError, ModelUnavailableError, get_engine
@@ -24,12 +26,6 @@ from app.deps import (Principal, get_optional_principal, get_session,
 from app.errors import ApiError
 
 router = APIRouter(prefix="/ai", tags=["ai"])
-
-
-def _unavailable(feature: str) -> ApiError:
-    return ApiError(503, "ai_unavailable",
-                    f"{feature} is not available yet (Phase 5). "
-                    "No AI result has been fabricated.")
 
 
 def _model_unavailable(feature: str) -> ApiError:
@@ -258,7 +254,16 @@ async def extract_product_colors(
     return {"product_slug": source.slug, "colors": palette.get(source.id, [])}
 
 
-@router.post("/stylist", response_model=s.AiResultOut)
-async def stylist(payload: s.StylistIn):
-    """Catalog-grounded stylist arrives in Phase 5.5."""
-    raise _unavailable("AI stylist")
+@router.post("/stylist", response_model=s.StylistOut)
+async def stylist(request: Request, payload: s.StylistIn,
+                  session: AsyncSession = Depends(get_session)):
+    """Catalog-grounded stylist (5.5). Local planner by default; Gemini
+    only explains/selects among backend-validated outfits when the
+    server-only flag is on. Budgets/currency/stock enforced in backend;
+    raw chat is never forwarded to any provider."""
+    history_texts = [h.text for h in payload.history if h.role == "user"]
+    return await ai_stylist.stylist(
+        session, settings_for(request), payload.message,
+        preferences=(payload.preferences.model_dump()
+                     if payload.preferences else None),
+        history_texts=history_texts)

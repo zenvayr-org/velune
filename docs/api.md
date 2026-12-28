@@ -94,7 +94,7 @@ Release expired stock reservations (repeatable, exactly-once):
 | GET `/ai/complete-the-look/{slug}`, GET `/ai/products/{slug}/colors` | public (5.4 complementary outfit / effective colour palette) |
 | GET `/ai/recommendations`, POST `/ai/events` | principal-only personal feed / deduplicated events; guest via hashed `x-guest-session`; `user_id` param rejected (5.4) |
 | PUT/DELETE `/ai/admin/products/{slug}/colors`, POST `.../colors/extract` | admin colour override / K-Means extraction, audited (5.4) |
-| POST `/ai/stylist` | **503 ai_unavailable** until Phase 5.5 |
+| POST `/ai/stylist` | public catalog-grounded stylist (5.5): local planner default; optional Gemini selection behind server-only `GEMINI_STYLIST_ENABLED` (default off, key FastAPI-only); budget/currency/stock enforced in backend |
 
 Every admin mutation writes an `admin_audit_events` row with the actor.
 Other customers' records return 404 (privacy-preserving).

@@ -16,3 +16,6 @@ onnxruntime==1.32.0
 numpy==2.5.5
 Pillow==13.0.0
 tokenizers==0.22.2
+
+# Phase 5.5 optional Gemini stylist adapter (server-only, default off)
+google-genai==3.12.0

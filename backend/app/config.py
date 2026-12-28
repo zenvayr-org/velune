@@ -61,6 +61,22 @@ class Settings(BaseSettings):
     rank_weight_popularity: float = Field(
         default=0.10, alias="RANK_WEIGHT_POPULARITY")
 
+    # Phase 5.5 stylist Gemini adapter: server-only, DEFAULT OFF. The key
+    # lives only in FastAPI env; the browser/Next.js never sees it.
+    gemini_stylist_enabled: bool = Field(
+        default=False, alias="GEMINI_STYLIST_ENABLED")
+    gemini_api_key: str | None = Field(default=None, alias="GEMINI_API_KEY")
+    gemini_model: str = Field(
+        default="gemini-3.1-flash-lite", alias="GEMINI_MODEL")
+    gemini_timeout_seconds: float = Field(
+        default=8.0, alias="GEMINI_TIMEOUT_SECONDS")
+    gemini_max_output_tokens: int = Field(
+        default=512, alias="GEMINI_MAX_OUTPUT_TOKENS")
+    gemini_max_response_chars: int = Field(
+        default=8000, alias="GEMINI_MAX_RESPONSE_CHARS")
+    gemini_rate_limit_per_minute: int = Field(
+        default=10, alias="GEMINI_RATE_LIMIT_PER_MINUTE")
+
     @property
     def ranking_weights(self) -> dict[str, float]:
         return {

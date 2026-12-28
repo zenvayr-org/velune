@@ -90,6 +90,8 @@ const ALLOWED: { pattern: RegExp; methods: string[] }[] = [
   { pattern: /^ai\/products\/[a-z0-9-]+\/colors$/, methods: ["GET"] },
   { pattern: /^ai\/admin\/products\/[a-z0-9-]+\/colors$/, methods: ["PUT", "DELETE"] },
   { pattern: /^ai\/admin\/products\/[a-z0-9-]+\/colors\/extract$/, methods: ["POST"] },
+  // AI stylist (Phase 5.5): catalog planner; Gemini flag/key stay server-side.
+  { pattern: /^ai\/stylist$/, methods: ["POST"] },
 ];
 
 const MAX_VISUAL_BYTES = 6 * 1024 * 1024; // browser resizes first; FastAPI caps at 5 MiB decoded file

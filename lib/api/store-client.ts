@@ -422,3 +422,54 @@ export const aiRecommendApi = {
     return { size: body.size, color: body.color, priceMinor: body.price_minor };
   },
 };
+
+/** Phase 5.5 catalog-grounded stylist (API mode only). The local planner
+ *  is the default; Gemini is a server-only FastAPI flag (default off) and
+ *  its key never reaches the browser. Every price/total is DB-read. */
+export interface StylistOutfitItem {
+  rank: number; product: ApiProduct; link: string; variant_id: string;
+  matching_variant_sku: string; size: string; color: string;
+  price_minor: number; currency: string; stock_available: number;
+  thumbnail: { src: string; alt: string } | null;
+  reason: string | null; role: string | null;
+}
+export interface StylistOutfit {
+  id: string; items: StylistOutfitItem[]; total_minor: number;
+  currency: string; explanation: string;
+}
+export interface StylistResponse {
+  status: "ok" | "clarification" | "no_fit";
+  mode: "local" | "gemini" | "local_fallback";
+  message: string; clarification_question: string | null;
+  extracted: {
+    occasion: string | null; gender: string | null; colors: string[];
+    sizes: string[]; categories: string[]; currency: string | null;
+    budget_minor: number | null; budget_strict: boolean;
+  };
+  provider: { enabled: boolean; used: boolean;
+              fallback_reason: string | null };
+  outfits: StylistOutfit[]; alternatives: string[]; suggestions: string[];
+}
+export interface StylistRequestPreferences {
+  occasion?: string; gender?: "women" | "men" | "unisex";
+  colors?: string[]; sizes?: string[]; currency?: string;
+  budget_minor?: number; budget_strict?: boolean;
+}
+
+export const aiStylistApi = {
+  async reply(message: string, preferences: StylistRequestPreferences = {},
+              signal?: AbortSignal): Promise<StylistResponse> {
+    const res = await fetch("/api/store/ai/stylist", {
+      method: "POST", signal,
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ message, preferences }),
+    });
+    const body = await res.json().catch(() => null);
+    if (!res.ok) {
+      const err = body?.error;
+      throw new StoreApiError(res.status, err?.code ?? "ai_error",
+        err?.message ?? `Stylist failed (${res.status}).`);
+    }
+    return body as StylistResponse;
+  },
+};

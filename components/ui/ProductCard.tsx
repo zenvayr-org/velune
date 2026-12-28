@@ -20,21 +20,22 @@ export default function ProductCard({ product }: { product: Product }) {
   return (
     <article className="group">
       <div className="glass-soft relative overflow-hidden rounded-[1.2rem]">
-        {/* Fixed 3/4 image area so grid rows align; garment-thumbnail
-            crops keep their native 156/148 window centred inside it. */}
+        {/* Fixed 3/4 image area so grid rows align. Garment-thumbnail
+            crops are scaled up (1440% vs the native 1023.23% window) so
+            the garment fills the full 3/4 height with no pale band and
+            no adjacent garments showing; the y position is unchanged
+            and x is re-centred for the larger scale. */}
         <div className="relative aspect-[3/4] w-full">
           <div
             role="img"
             aria-label={image.alt}
-            className={`absolute bg-cover bg-center transition duration-700 group-hover:scale-[1.03] ${
-              image.crop
-                ? "inset-x-0 top-1/2 aspect-[156/148] -translate-y-1/2"
-                : "inset-0"
-            }`}
+            className="absolute inset-0 bg-cover bg-center transition duration-700 group-hover:scale-[1.03]"
             style={{
               backgroundImage: `url("${image.src}")`,
-              backgroundSize: image.crop?.size ?? "cover",
-              backgroundPosition: image.crop?.position ?? "center",
+              backgroundSize: image.crop ? "1440% auto" : "cover",
+              backgroundPosition: image.crop
+                ? `79.2% ${image.crop.position.split(" ")[1] ?? "center"}`
+                : "center",
               filter: image.filter,
             }}
           />

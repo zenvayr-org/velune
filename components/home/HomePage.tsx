@@ -206,8 +206,8 @@ const STYLIST_PROMPTS = [
   {
     label: "A wedding outfit under $300",
     reply:
-      "For a wedding, I would soften the tailoring: the lavender evening blazer with the wide-leg trousers, finished with the mini tote.",
-    productIds: ["lavender-evening-blazer", "wide-leg-trousers", "mini-tote"],
+      "For a wedding, I would soften the tailoring: the navy evening blazer with the wide-leg trousers, finished with the mini tote.",
+    productIds: ["navy-evening-blazer", "wide-leg-trousers", "mini-tote"],
   },
   {
     label: "A business meeting look",
@@ -426,7 +426,7 @@ function ShopTheLook() {
                 >
                   <div
                     role="img"
-                    aria-label={image.alt}
+                    aria-label={`${variant?.color ?? look.name} ${product.name}`}
                     className="glass-soft aspect-[156/148] w-[72px] shrink-0 rounded-xl bg-cover bg-center"
                     style={{
                       backgroundImage: `url("${image.src}")`,
@@ -597,10 +597,10 @@ export default function HomePage() {
     // categories while keeping the rows distinct.
     const trendingIds = new Set(trendingProducts.slice(0, 4).map((p) => p.id));
     const editorialPicks = [
-      "lavender-evening-blazer",
+      "navy-evening-blazer",
       "plum-trousers",
       "mini-tote",
-      "ivory-editorial-look",
+      "burgundy-editorial-look",
     ]
       .map((id) => productById(id))
       .filter((p): p is NonNullable<typeof p> => Boolean(p));
@@ -737,7 +737,7 @@ export default function HomePage() {
                 <div
                   role="img"
                   aria-label={panel.alt}
-                  className="aspect-[4/5] w-full bg-cover bg-center transition duration-700 group-hover:scale-[1.04] sm:aspect-[5/4] lg:aspect-[4/3]"
+                  className="aspect-[4/5] w-full bg-cover bg-[center_top] transition duration-700 group-hover:scale-[1.04] sm:aspect-[5/4] lg:aspect-[4/3]"
                   style={{
                     backgroundImage: `url("${panel.image}")`,
                     filter: panel.filter,

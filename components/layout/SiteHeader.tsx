@@ -265,7 +265,7 @@ export default function SiteHeader() {
                   >
                     <div
                       role="img"
-                      aria-label={image.alt}
+                      aria-label={`${variant?.color ?? ""} ${product.name}`.trim()}
                       className="glass-soft aspect-[156/148] w-20 shrink-0 rounded-xl bg-cover bg-center"
                       style={{
                         backgroundImage: `url("${image.src}")`,

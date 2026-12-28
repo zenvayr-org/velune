@@ -69,6 +69,11 @@ production for Step 2. Desktop visual check done; visual defects fixed
 (opaque scrolled header, clean runway crops instead of reference-UI
 screenshot, de-duplicated cards/recommendations, aligned product cards,
 colourway bag thumbnails, tighter section spacing, hero preload).
+Final polish: colour/copy aligned to artwork (Soft Light/Ivory/Lavender
+renamed to The Burgundy Edit / Burgundy editorial look / Navy evening
+blazer), men/women editorial panels top-aligned so heads stay in frame,
+garment crops scaled to fill the 3/4 card height with no pale band, and
+bag/Shop-the-Look thumbnail alt text follows the selected colourway.
 Mobile visual still unverified (browser cannot resize).
 Step 3 is next — do not start it until the user asks.
 Delivery rule (user, 2026-12-28): when each step is complete, push the code to

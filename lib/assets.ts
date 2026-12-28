@@ -51,7 +51,8 @@ export const COLOURWAY_FILTERS: Record<string, string> = {
   scarlet: "none",
   midnight: "hue-rotate(215deg) saturate(0.55) brightness(0.72)",
   plum: "hue-rotate(-38deg) saturate(0.8) brightness(0.82)",
-  lavender: "hue-rotate(255deg) saturate(0.42) brightness(1.12)",
+  navy: "hue-rotate(215deg) saturate(0.55) brightness(0.72)",
+  burgundy: "hue-rotate(-18deg) saturate(0.78) brightness(0.9)",
 };
 
 export const colourwayFilter = (color: string | undefined) =>

@@ -1,0 +1,743 @@
+"""VÉLUNE database schema (Phase 2).
+
+Conventions:
+- UUID primary keys, timestamptz everywhere.
+- Money is integer minor units (cents) + ISO currency. Catalog currency is USD
+  (frontend lib/format.ts renders "$"); one currency per cart/order enforced.
+- Historical order lines snapshot product/SKU/price; catalog FKs use RESTRICT
+  or SET NULL so deleting/archiving catalog rows never deletes order history.
+- Embeddings: text and image spaces are separate rows (kind), vector is NULL
+  while status='pending' — SigLIP 2 / MiniLM checkpoint dimensions are not yet
+  confirmed, so no dimension is locked and no fake vectors are seeded.
+"""
+import uuid
+from datetime import datetime
+
+from sqlalchemy import (
+    Boolean,
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    Index,
+    Integer,
+    Numeric,
+    String,
+    Text,
+    UniqueConstraint,
+    func,
+    text,
+)
+from sqlalchemy.dialects.postgresql import JSONB, UUID
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
+from sqlalchemy.types import UserDefinedType
+
+
+class Vector(UserDefinedType):
+    """pgvector column without a locked dimension (see module docstring).
+
+    When the SigLIP 2 / MiniLM checkpoints are chosen, a migration will alter
+    this to vector(N) per kind (or split tables) and add an ANN index only if
+    the workload justifies it.
+    """
+
+    cache_ok = True
+
+    def get_col_spec(self, **kw):  # noqa: ANN003
+        return "vector"
+
+
+class Base(DeclarativeBase):
+    pass
+
+
+def _pk() -> Mapped[uuid.UUID]:
+    return mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+
+
+def _created() -> Mapped[datetime]:
+    return mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+
+def _updated() -> Mapped[datetime]:
+    return mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
+    )
+
+
+# ---------------------------------------------------------------- identity
+class User(Base):
+    __tablename__ = "users"
+    __table_args__ = (
+        CheckConstraint("email = lower(email)", name="ck_users_email_normalized"),
+        CheckConstraint("status IN ('active','disabled','pending_verification')", name="ck_users_status"),
+    )
+
+    id: Mapped[uuid.UUID] = _pk()
+    email: Mapped[str] = mapped_column(String(320), unique=True, nullable=False, index=True)
+    display_name: Mapped[str] = mapped_column(String(200), nullable=False)
+    # Nullable: Google-only accounts have no password. Argon2id hash (Phase 4).
+    password_hash: Mapped[str | None] = mapped_column(Text)
+    email_verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    status: Mapped[str] = mapped_column(String(32), default="pending_verification", server_default=text("'pending_verification'"), nullable=False)
+    created_at: Mapped[datetime] = _created()
+    updated_at: Mapped[datetime] = _updated()
+
+    roles: Mapped[list["UserRole"]] = relationship(
+        back_populates="user", cascade="all, delete-orphan", foreign_keys="UserRole.user_id")
+    addresses: Mapped[list["Address"]] = relationship(back_populates="user", cascade="all, delete-orphan")
+
+
+class Role(Base):
+    __tablename__ = "roles"
+
+    id: Mapped[uuid.UUID] = _pk()
+    name: Mapped[str] = mapped_column(String(50), unique=True, nullable=False)  # customer | admin
+    created_at: Mapped[datetime] = _created()
+
+
+class UserRole(Base):
+    __tablename__ = "user_roles"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    role_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("roles.id", ondelete="CASCADE"), primary_key=True)
+    granted_at: Mapped[datetime] = _created()
+    granted_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+
+    user: Mapped[User] = relationship(back_populates="roles", foreign_keys=[user_id])
+
+
+class ProviderIdentity(Base):
+    """External identity (e.g. Google). Unique per provider + subject."""
+
+    __tablename__ = "provider_identities"
+    __table_args__ = (UniqueConstraint("provider", "provider_subject", name="uq_provider_subject"),)
+
+    id: Mapped[uuid.UUID] = _pk()
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    provider: Mapped[str] = mapped_column(String(50), nullable=False)
+    provider_subject: Mapped[str] = mapped_column(String(255), nullable=False)
+    provider_email: Mapped[str | None] = mapped_column(String(320))
+    created_at: Mapped[datetime] = _created()
+
+
+class AuthToken(Base):
+    """Hashed, single-use email-verification / password-reset tokens."""
+
+    __tablename__ = "auth_tokens"
+    __table_args__ = (
+        CheckConstraint("purpose IN ('email_verification','password_reset')", name="ck_auth_tokens_purpose"),
+        Index("ix_auth_tokens_user_purpose", "user_id", "purpose"),
+    )
+
+    id: Mapped[uuid.UUID] = _pk()
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    purpose: Mapped[str] = mapped_column(String(32), nullable=False)
+    token_hash: Mapped[str] = mapped_column(String(128), unique=True, nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    consumed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = _created()
+
+
+class UserSession(Base):
+    """Revocable server-side session record (Auth.js cookie holds only its ID)."""
+
+    __tablename__ = "user_sessions"
+    __table_args__ = (Index("ix_user_sessions_user_active", "user_id", "revoked_at"),)
+
+    id: Mapped[uuid.UUID] = _pk()
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    created_at: Mapped[datetime] = _created()
+    last_seen_at: Mapped[datetime] = _created()
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    revoke_reason: Mapped[str | None] = mapped_column(String(100))
+
+
+class Address(Base):
+    __tablename__ = "addresses"
+
+    id: Mapped[uuid.UUID] = _pk()
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    label: Mapped[str] = mapped_column(String(50), default="Home", server_default=text("'Home'"), nullable=False)
+    recipient_name: Mapped[str] = mapped_column(String(200), nullable=False)
+    line1: Mapped[str] = mapped_column(String(300), nullable=False)
+    line2: Mapped[str | None] = mapped_column(String(300))
+    city: Mapped[str] = mapped_column(String(120), nullable=False)
+    postal_code: Mapped[str] = mapped_column(String(32), nullable=False)
+    country: Mapped[str] = mapped_column(String(120), nullable=False)
+    phone: Mapped[str | None] = mapped_column(String(32))
+    is_default: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"), nullable=False)
+    created_at: Mapped[datetime] = _created()
+    updated_at: Mapped[datetime] = _updated()
+
+    user: Mapped[User] = relationship(back_populates="addresses")
+
+
+class UserPreference(Base):
+    __tablename__ = "user_preferences"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    sizes: Mapped[list] = mapped_column(JSONB, default=list, server_default=text("'[]'::jsonb"), nullable=False)
+    colours: Mapped[list] = mapped_column(JSONB, default=list, server_default=text("'[]'::jsonb"), nullable=False)
+    occasions: Mapped[list] = mapped_column(JSONB, default=list, server_default=text("'[]'::jsonb"), nullable=False)
+    newsletter: Mapped[bool] = mapped_column(Boolean, default=True, server_default=text("true"), nullable=False)
+    order_updates: Mapped[bool] = mapped_column(Boolean, default=True, server_default=text("true"), nullable=False)
+    updated_at: Mapped[datetime] = _updated()
+
+
+# ----------------------------------------------------------------- catalog
+class Category(Base):
+    __tablename__ = "categories"
+
+    id: Mapped[uuid.UUID] = _pk()
+    slug: Mapped[str] = mapped_column(String(120), unique=True, nullable=False)
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    sort_order: Mapped[int] = mapped_column(Integer, default=0, server_default=text("0"), nullable=False)
+    created_at: Mapped[datetime] = _created()
+    updated_at: Mapped[datetime] = _updated()
+
+
+class Collection(Base):
+    __tablename__ = "collections"
+
+    id: Mapped[uuid.UUID] = _pk()
+    slug: Mapped[str] = mapped_column(String(120), unique=True, nullable=False)
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    tagline: Mapped[str | None] = mapped_column(String(300))
+    image_src: Mapped[str | None] = mapped_column(Text)
+    image_alt: Mapped[str | None] = mapped_column(String(300))
+    image_presentation: Mapped[dict | None] = mapped_column(JSONB)  # crop/filter/position from frontend
+    sort_order: Mapped[int] = mapped_column(Integer, default=0, server_default=text("0"), nullable=False)
+    created_at: Mapped[datetime] = _created()
+    updated_at: Mapped[datetime] = _updated()
+
+
+class Product(Base):
+    __tablename__ = "products"
+    __table_args__ = (
+        CheckConstraint("price_minor >= 0", name="ck_products_price_nonneg"),
+        CheckConstraint("compare_at_price_minor IS NULL OR compare_at_price_minor >= price_minor", name="ck_products_compare_at"),
+        CheckConstraint("gender IN ('women','men','unisex')", name="ck_products_gender"),
+        CheckConstraint("status IN ('draft','published','archived')", name="ck_products_status"),
+        CheckConstraint("currency ~ '^[A-Z]{3}$'", name="ck_products_currency"),
+        CheckConstraint("rating_avg >= 0 AND rating_avg <= 5", name="ck_products_rating"),
+        CheckConstraint("review_count >= 0", name="ck_products_review_count"),
+        Index("ix_products_status_category", "status", "category_id"),
+        Index("ix_products_gender_status", "gender", "status"),
+    )
+
+    id: Mapped[uuid.UUID] = _pk()
+    slug: Mapped[str] = mapped_column(String(160), unique=True, nullable=False, index=True)
+    name: Mapped[str] = mapped_column(String(300), nullable=False)
+    description: Mapped[str] = mapped_column(Text, default="", server_default=text("''"), nullable=False)
+    category_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("categories.id", ondelete="RESTRICT"), nullable=False)
+    gender: Mapped[str] = mapped_column(String(16), nullable=False)
+    fabric: Mapped[str | None] = mapped_column(String(120))
+    price_minor: Mapped[int] = mapped_column(Integer, nullable=False)
+    compare_at_price_minor: Mapped[int | None] = mapped_column(Integer)
+    currency: Mapped[str] = mapped_column(String(3), default="USD", server_default=text("'USD'"), nullable=False)
+    status: Mapped[str] = mapped_column(String(16), default="published", server_default=text("'published'"), nullable=False)
+    is_new: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"), nullable=False)
+    is_trending: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"), nullable=False)
+    # Denormalized aggregates from the frontend catalog; reviews table is source
+    # of truth once real reviews exist (recompute job in a later phase).
+    rating_avg: Mapped[float] = mapped_column(Numeric(3, 2), default=0, server_default=text("0"), nullable=False)
+    review_count: Mapped[int] = mapped_column(Integer, default=0, server_default=text("0"), nullable=False)
+    source_created_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))  # frontend createdAt
+    archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = _created()
+    updated_at: Mapped[datetime] = _updated()
+
+    images: Mapped[list["ProductImage"]] = relationship(back_populates="product", cascade="all, delete-orphan", order_by="ProductImage.position")
+    variants: Mapped[list["ProductVariant"]] = relationship(back_populates="product", cascade="all, delete-orphan")
+
+
+class CollectionProduct(Base):
+    __tablename__ = "collection_products"
+
+    collection_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("collections.id", ondelete="CASCADE"), primary_key=True)
+    product_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("products.id", ondelete="CASCADE"), primary_key=True)
+    position: Mapped[int] = mapped_column(Integer, default=0, server_default=text("0"), nullable=False)
+
+
+class ProductImage(Base):
+    __tablename__ = "product_images"
+    __table_args__ = (
+        UniqueConstraint("product_id", "position", name="uq_product_image_position"),
+        CheckConstraint("position >= 0", name="ck_product_images_position"),
+    )
+
+    id: Mapped[uuid.UUID] = _pk()
+    product_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("products.id", ondelete="CASCADE"), nullable=False, index=True)
+    src: Mapped[str] = mapped_column(Text, nullable=False)
+    alt: Mapped[str] = mapped_column(String(400), default="", server_default=text("''"), nullable=False)
+    position: Mapped[int] = mapped_column(Integer, nullable=False)
+    # Frontend presentation hints: {crop:{size,position}, filter, exactColour, position}
+    presentation: Mapped[dict | None] = mapped_column(JSONB)
+    created_at: Mapped[datetime] = _created()
+
+    product: Mapped[Product] = relationship(back_populates="images")
+
+
+class ProductVariant(Base):
+    __tablename__ = "product_variants"
+    __table_args__ = (
+        UniqueConstraint("product_id", "size", "color", name="uq_variant_product_size_color"),
+        CheckConstraint("price_minor IS NULL OR price_minor >= 0", name="ck_variants_price_nonneg"),
+        Index("ix_variants_product_active", "product_id", "is_active"),
+    )
+
+    id: Mapped[uuid.UUID] = _pk()
+    product_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("products.id", ondelete="CASCADE"), nullable=False)
+    sku: Mapped[str] = mapped_column(String(120), unique=True, nullable=False, index=True)
+    size: Mapped[str] = mapped_column(String(32), nullable=False)
+    color: Mapped[str] = mapped_column(String(80), nullable=False)
+    color_hex: Mapped[str | None] = mapped_column(String(9))
+    price_minor: Mapped[int | None] = mapped_column(Integer)  # NULL = product price
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, server_default=text("true"), nullable=False)
+    created_at: Mapped[datetime] = _created()
+    updated_at: Mapped[datetime] = _updated()
+
+    product: Mapped[Product] = relationship(back_populates="variants")
+    inventory: Mapped["Inventory"] = relationship(back_populates="variant", uselist=False, cascade="all, delete-orphan")
+
+
+class Inventory(Base):
+    """One inventory source. available = stock_on_hand - stock_reserved."""
+
+    __tablename__ = "inventory"
+    __table_args__ = (
+        CheckConstraint("stock_on_hand >= 0", name="ck_inventory_on_hand_nonneg"),
+        CheckConstraint("stock_reserved >= 0", name="ck_inventory_reserved_nonneg"),
+        CheckConstraint("stock_reserved <= stock_on_hand", name="ck_inventory_reserved_le_on_hand"),
+    )
+
+    variant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("product_variants.id", ondelete="CASCADE"), primary_key=True)
+    stock_on_hand: Mapped[int] = mapped_column(Integer, default=0, server_default=text("0"), nullable=False)
+    stock_reserved: Mapped[int] = mapped_column(Integer, default=0, server_default=text("0"), nullable=False)
+    updated_at: Mapped[datetime] = _updated()
+
+    variant: Mapped[ProductVariant] = relationship(back_populates="inventory")
+
+
+class Tag(Base):
+    __tablename__ = "tags"
+    __table_args__ = (UniqueConstraint("kind", "slug", name="uq_tag_kind_slug"),)
+
+    id: Mapped[uuid.UUID] = _pk()
+    kind: Mapped[str] = mapped_column(String(32), nullable=False)  # occasion | style | ai
+    slug: Mapped[str] = mapped_column(String(120), nullable=False)
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+
+
+class ProductTag(Base):
+    __tablename__ = "product_tags"
+
+    product_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("products.id", ondelete="CASCADE"), primary_key=True)
+    tag_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("tags.id", ondelete="CASCADE"), primary_key=True)
+
+
+# ---------------------------------------------------------------- shopping
+class Cart(Base):
+    __tablename__ = "carts"
+    __table_args__ = (
+        CheckConstraint("status IN ('active','converted','abandoned','merged')", name="ck_carts_status"),
+        CheckConstraint("currency ~ '^[A-Z]{3}$'", name="ck_carts_currency"),
+        CheckConstraint(
+            "(user_id IS NOT NULL AND guest_token_hash IS NULL) OR (user_id IS NULL AND guest_token_hash IS NOT NULL)",
+            name="ck_carts_single_owner",
+        ),
+        Index("ix_carts_user_status", "user_id", "status"),
+    )
+
+    id: Mapped[uuid.UUID] = _pk()
+    user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    # SHA-256 hash of the unguessable guest cart token (raw token never stored).
+    guest_token_hash: Mapped[str | None] = mapped_column(String(128), unique=True)
+    currency: Mapped[str] = mapped_column(String(3), default="USD", server_default=text("'USD'"), nullable=False)
+    status: Mapped[str] = mapped_column(String(16), default="active", server_default=text("'active'"), nullable=False)
+    coupon_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("coupons.id", ondelete="SET NULL"))
+    created_at: Mapped[datetime] = _created()
+    updated_at: Mapped[datetime] = _updated()
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    items: Mapped[list["CartItem"]] = relationship(back_populates="cart", cascade="all, delete-orphan")
+
+
+class CartItem(Base):
+    __tablename__ = "cart_items"
+    __table_args__ = (
+        UniqueConstraint("cart_id", "variant_id", name="uq_cart_item_variant"),
+        CheckConstraint("quantity > 0", name="ck_cart_items_quantity_positive"),
+    )
+
+    id: Mapped[uuid.UUID] = _pk()
+    cart_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("carts.id", ondelete="CASCADE"), nullable=False, index=True)
+    variant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("product_variants.id", ondelete="RESTRICT"), nullable=False)
+    quantity: Mapped[int] = mapped_column(Integer, nullable=False)
+    created_at: Mapped[datetime] = _created()
+    updated_at: Mapped[datetime] = _updated()
+
+    cart: Mapped[Cart] = relationship(back_populates="items")
+
+
+class WishlistItem(Base):
+    """Frontend wishlist is product-level (store wishlist: string[] of product IDs)."""
+
+    __tablename__ = "wishlist_items"
+    __table_args__ = (UniqueConstraint("user_id", "product_id", name="uq_wishlist_user_product"),)
+
+    id: Mapped[uuid.UUID] = _pk()
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    product_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("products.id", ondelete="CASCADE"), nullable=False)
+    created_at: Mapped[datetime] = _created()
+
+
+class SavedOutfit(Base):
+    __tablename__ = "saved_outfits"
+    __table_args__ = (CheckConstraint("source IN ('atelier','stylist','manual')", name="ck_saved_outfits_source"),)
+
+    id: Mapped[uuid.UUID] = _pk()
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    title: Mapped[str] = mapped_column(String(300), nullable=False)
+    source: Mapped[str] = mapped_column(String(16), default="atelier", server_default=text("'atelier'"), nullable=False)
+    # Display snapshot only; chargeable totals are always recomputed server-side.
+    total_minor_snapshot: Mapped[int | None] = mapped_column(Integer)
+    currency: Mapped[str] = mapped_column(String(3), default="USD", server_default=text("'USD'"), nullable=False)
+    created_at: Mapped[datetime] = _created()
+    updated_at: Mapped[datetime] = _updated()
+
+    items: Mapped[list["SavedOutfitItem"]] = relationship(back_populates="outfit", cascade="all, delete-orphan", order_by="SavedOutfitItem.position")
+
+
+class SavedOutfitItem(Base):
+    __tablename__ = "saved_outfit_items"
+    __table_args__ = (
+        UniqueConstraint("outfit_id", "variant_id", name="uq_outfit_item_variant"),
+        CheckConstraint("quantity > 0", name="ck_outfit_items_quantity_positive"),
+    )
+
+    id: Mapped[uuid.UUID] = _pk()
+    outfit_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("saved_outfits.id", ondelete="CASCADE"), nullable=False, index=True)
+    variant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("product_variants.id", ondelete="RESTRICT"), nullable=False)
+    quantity: Mapped[int] = mapped_column(Integer, default=1, server_default=text("1"), nullable=False)
+    position: Mapped[int] = mapped_column(Integer, default=0, server_default=text("0"), nullable=False)
+
+    outfit: Mapped[SavedOutfit] = relationship(back_populates="items")
+
+
+# ---------------------------------------------------------- orders/payments
+class Coupon(Base):
+    __tablename__ = "coupons"
+    __table_args__ = (
+        CheckConstraint("code = upper(code)", name="ck_coupons_code_normalized"),
+        CheckConstraint("percent_off > 0 AND percent_off <= 100", name="ck_coupons_percent"),
+        CheckConstraint("min_subtotal_minor >= 0", name="ck_coupons_min_subtotal"),
+        CheckConstraint("max_redemptions IS NULL OR max_redemptions > 0", name="ck_coupons_max_redemptions"),
+    )
+
+    id: Mapped[uuid.UUID] = _pk()
+    code: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
+    percent_off: Mapped[int] = mapped_column(Integer, nullable=False)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, server_default=text("true"), nullable=False)
+    min_subtotal_minor: Mapped[int] = mapped_column(Integer, default=0, server_default=text("0"), nullable=False)
+    max_redemptions: Mapped[int | None] = mapped_column(Integer)
+    starts_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    ends_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = _created()
+    updated_at: Mapped[datetime] = _updated()
+
+
+class Order(Base):
+    __tablename__ = "orders"
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('placed','confirmed','processing','shipped','delivered','cancelled')",
+            name="ck_orders_status",
+        ),
+        CheckConstraint("currency ~ '^[A-Z]{3}$'", name="ck_orders_currency"),
+        CheckConstraint("subtotal_minor >= 0 AND discount_minor >= 0 AND shipping_minor >= 0 AND total_minor >= 0", name="ck_orders_amounts_nonneg"),
+        CheckConstraint("total_minor = subtotal_minor - discount_minor + shipping_minor", name="ck_orders_total_math"),
+        CheckConstraint("shipping_method IN ('standard','express')", name="ck_orders_shipping_method"),
+        Index("ix_orders_user_placed", "user_id", "placed_at"),
+        Index("ix_orders_status_placed", "status", "placed_at"),
+    )
+
+    id: Mapped[uuid.UUID] = _pk()
+    order_number: Mapped[str] = mapped_column(String(32), unique=True, nullable=False)
+    user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    email: Mapped[str] = mapped_column(String(320), nullable=False)
+    status: Mapped[str] = mapped_column(String(16), default="placed", server_default=text("'placed'"), nullable=False)
+    currency: Mapped[str] = mapped_column(String(3), default="USD", server_default=text("'USD'"), nullable=False)
+    subtotal_minor: Mapped[int] = mapped_column(Integer, nullable=False)
+    discount_minor: Mapped[int] = mapped_column(Integer, default=0, server_default=text("0"), nullable=False)
+    shipping_minor: Mapped[int] = mapped_column(Integer, default=0, server_default=text("0"), nullable=False)
+    total_minor: Mapped[int] = mapped_column(Integer, nullable=False)
+    shipping_method: Mapped[str] = mapped_column(String(16), default="standard", server_default=text("'standard'"), nullable=False)
+    coupon_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("coupons.id", ondelete="SET NULL"))
+    placed_at: Mapped[datetime] = _created()
+    created_at: Mapped[datetime] = _created()
+    updated_at: Mapped[datetime] = _updated()
+
+    items: Mapped[list["OrderItem"]] = relationship(back_populates="order", cascade="all, delete-orphan")
+
+
+class OrderItem(Base):
+    """Immutable snapshot line. variant_id SET NULL keeps history if catalog row goes."""
+
+    __tablename__ = "order_items"
+    __table_args__ = (
+        CheckConstraint("quantity > 0", name="ck_order_items_quantity_positive"),
+        CheckConstraint("unit_price_minor >= 0 AND line_total_minor = unit_price_minor * quantity", name="ck_order_items_math"),
+    )
+
+    id: Mapped[uuid.UUID] = _pk()
+    order_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("orders.id", ondelete="CASCADE"), nullable=False, index=True)
+    variant_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("product_variants.id", ondelete="SET NULL"))
+    product_slug_snapshot: Mapped[str] = mapped_column(String(160), nullable=False)
+    product_name_snapshot: Mapped[str] = mapped_column(String(300), nullable=False)
+    sku_snapshot: Mapped[str] = mapped_column(String(120), nullable=False)
+    size_snapshot: Mapped[str] = mapped_column(String(32), nullable=False)
+    color_snapshot: Mapped[str] = mapped_column(String(80), nullable=False)
+    unit_price_minor: Mapped[int] = mapped_column(Integer, nullable=False)
+    quantity: Mapped[int] = mapped_column(Integer, nullable=False)
+    line_total_minor: Mapped[int] = mapped_column(Integer, nullable=False)
+
+    order: Mapped[Order] = relationship(back_populates="items")
+
+
+class OrderAddressSnapshot(Base):
+    __tablename__ = "order_address_snapshots"
+
+    order_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("orders.id", ondelete="CASCADE"), primary_key=True)
+    recipient_name: Mapped[str] = mapped_column(String(200), nullable=False)
+    line1: Mapped[str] = mapped_column(String(300), nullable=False)
+    line2: Mapped[str | None] = mapped_column(String(300))
+    city: Mapped[str] = mapped_column(String(120), nullable=False)
+    postal_code: Mapped[str] = mapped_column(String(32), nullable=False)
+    country: Mapped[str] = mapped_column(String(120), nullable=False)
+    phone: Mapped[str | None] = mapped_column(String(32))
+
+
+class OrderStatusHistory(Base):
+    __tablename__ = "order_status_history"
+    __table_args__ = (Index("ix_order_status_history_order", "order_id", "created_at"),)
+
+    id: Mapped[uuid.UUID] = _pk()
+    order_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("orders.id", ondelete="CASCADE"), nullable=False)
+    from_status: Mapped[str | None] = mapped_column(String(16))
+    to_status: Mapped[str] = mapped_column(String(16), nullable=False)
+    changed_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    note: Mapped[str | None] = mapped_column(String(300))
+    created_at: Mapped[datetime] = _created()
+
+
+class Payment(Base):
+    """Simulated payments only in this phase; never store card/wallet credentials."""
+
+    __tablename__ = "payments"
+    __table_args__ = (
+        CheckConstraint("method IN ('easypaisa','jazzcash','cod','card-demo')", name="ck_payments_method"),
+        CheckConstraint("status IN ('pending','succeeded','failed','refunded')", name="ck_payments_status"),
+        CheckConstraint("amount_minor >= 0", name="ck_payments_amount_nonneg"),
+        Index("ix_payments_order", "order_id", "created_at"),
+    )
+
+    id: Mapped[uuid.UUID] = _pk()
+    order_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("orders.id", ondelete="RESTRICT"), nullable=False)
+    method: Mapped[str] = mapped_column(String(16), nullable=False)
+    status: Mapped[str] = mapped_column(String(16), default="pending", server_default=text("'pending'"), nullable=False)
+    amount_minor: Mapped[int] = mapped_column(Integer, nullable=False)
+    currency: Mapped[str] = mapped_column(String(3), default="USD", server_default=text("'USD'"), nullable=False)
+    is_simulated: Mapped[bool] = mapped_column(Boolean, default=True, server_default=text("true"), nullable=False)
+    provider_reference: Mapped[str | None] = mapped_column(String(200), unique=True)
+    created_at: Mapped[datetime] = _created()
+    updated_at: Mapped[datetime] = _updated()
+
+
+class Shipment(Base):
+    __tablename__ = "shipments"
+    __table_args__ = (
+        CheckConstraint("status IN ('pending','shipped','in_transit','delivered','returned')", name="ck_shipments_status"),
+    )
+
+    id: Mapped[uuid.UUID] = _pk()
+    order_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("orders.id", ondelete="RESTRICT"), nullable=False, index=True)
+    status: Mapped[str] = mapped_column(String(16), default="pending", server_default=text("'pending'"), nullable=False)
+    carrier: Mapped[str | None] = mapped_column(String(120))
+    tracking_number: Mapped[str | None] = mapped_column(String(120))
+    shipped_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    delivered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = _created()
+    updated_at: Mapped[datetime] = _updated()
+
+
+class CouponRedemption(Base):
+    __tablename__ = "coupon_redemptions"
+    __table_args__ = (UniqueConstraint("coupon_id", "order_id", name="uq_coupon_redemption_order"),)
+
+    id: Mapped[uuid.UUID] = _pk()
+    coupon_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("coupons.id", ondelete="RESTRICT"), nullable=False, index=True)
+    order_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("orders.id", ondelete="CASCADE"), nullable=False)
+    user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    discount_minor: Mapped[int] = mapped_column(Integer, nullable=False)
+    created_at: Mapped[datetime] = _created()
+
+
+class CheckoutIdempotencyKey(Base):
+    """Owner-scoped idempotency: same key+payload returns same order (Phase 3)."""
+
+    __tablename__ = "checkout_idempotency_keys"
+    __table_args__ = (UniqueConstraint("owner_scope", "idempotency_key", name="uq_idempotency_owner_key"),)
+
+    id: Mapped[uuid.UUID] = _pk()
+    owner_scope: Mapped[str] = mapped_column(String(200), nullable=False)  # user:<uuid> | guest:<cart-id>
+    idempotency_key: Mapped[str] = mapped_column(String(200), nullable=False)
+    request_hash: Mapped[str] = mapped_column(String(128), nullable=False)
+    order_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("orders.id", ondelete="SET NULL"))
+    created_at: Mapped[datetime] = _created()
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+# -------------------------------------------------------------- engagement
+class Review(Base):
+    __tablename__ = "reviews"
+    __table_args__ = (
+        CheckConstraint("rating >= 1 AND rating <= 5", name="ck_reviews_rating"),
+        CheckConstraint("status IN ('pending','approved','rejected')", name="ck_reviews_status"),
+        Index("ix_reviews_product_status", "product_id", "status"),
+        # One review per signed-in user per product (guest/demo reviews exempt).
+        Index(
+            "uq_reviews_user_product",
+            "user_id",
+            "product_id",
+            unique=True,
+            postgresql_where=text("user_id IS NOT NULL"),
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = _pk()
+    product_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("products.id", ondelete="CASCADE"), nullable=False)
+    user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    author_name: Mapped[str] = mapped_column(String(200), nullable=False)
+    rating: Mapped[int] = mapped_column(Integer, nullable=False)
+    title: Mapped[str] = mapped_column(String(300), default="", server_default=text("''"), nullable=False)
+    body: Mapped[str] = mapped_column(Text, default="", server_default=text("''"), nullable=False)
+    status: Mapped[str] = mapped_column(String(16), default="pending", server_default=text("'pending'"), nullable=False)
+    is_demo: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"), nullable=False)
+    created_at: Mapped[datetime] = _created()
+    updated_at: Mapped[datetime] = _updated()
+
+
+class Notification(Base):
+    __tablename__ = "notifications"
+    __table_args__ = (Index("ix_notifications_user_unread", "user_id", "read_at", "created_at"),)
+
+    id: Mapped[uuid.UUID] = _pk()
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    kind: Mapped[str] = mapped_column(String(64), nullable=False)
+    title: Mapped[str] = mapped_column(String(300), nullable=False)
+    body: Mapped[str] = mapped_column(Text, default="", server_default=text("''"), nullable=False)
+    payload: Mapped[dict | None] = mapped_column(JSONB)  # no credentials/tokens/personal detail beyond need
+    read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = _created()
+
+
+class AdminAuditEvent(Base):
+    __tablename__ = "admin_audit_events"
+    __table_args__ = (Index("ix_audit_entity", "entity_type", "entity_id", "created_at"),)
+
+    id: Mapped[uuid.UUID] = _pk()
+    actor_user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), index=True)
+    action: Mapped[str] = mapped_column(String(100), nullable=False)
+    entity_type: Mapped[str] = mapped_column(String(64), nullable=False)
+    entity_id: Mapped[str | None] = mapped_column(String(200))
+    metadata_: Mapped[dict | None] = mapped_column("metadata", JSONB)  # never secrets/tokens
+    created_at: Mapped[datetime] = _created()
+
+
+class StoreSetting(Base):
+    """Admin store settings (frontend StoreSettings) as typed key/value rows."""
+
+    __tablename__ = "store_settings"
+
+    key: Mapped[str] = mapped_column(String(100), primary_key=True)
+    value: Mapped[dict] = mapped_column(JSONB, nullable=False)
+    updated_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    updated_at: Mapped[datetime] = _updated()
+
+
+# ---------------------------------------------------------------- future AI
+class ProductEmbedding(Base):
+    """Separate text/image embedding spaces. Pending rows have NULL vector until
+    the SigLIP 2 (image) / MiniLM (text) checkpoint dimensions are confirmed;
+    a later migration locks vector(N) per kind. No fake vectors, ever."""
+
+    __tablename__ = "product_embeddings"
+    __table_args__ = (
+        UniqueConstraint(
+            "product_id", "kind", "model_id", "model_version", "source_fingerprint",
+            name="uq_embedding_product_kind_model_source",
+        ),
+        CheckConstraint("kind IN ('text','image')", name="ck_embeddings_kind"),
+        CheckConstraint("status IN ('pending','ready','failed','stale')", name="ck_embeddings_status"),
+        CheckConstraint(
+            "(status = 'ready' AND embedding IS NOT NULL AND dimension IS NOT NULL AND dimension > 0)"
+            " OR (status <> 'ready' AND embedding IS NULL)",
+            name="ck_embeddings_ready_has_vector",
+        ),
+        Index("ix_embeddings_kind_status", "kind", "status"),
+    )
+
+    id: Mapped[uuid.UUID] = _pk()
+    product_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("products.id", ondelete="CASCADE"), nullable=False, index=True)
+    kind: Mapped[str] = mapped_column(String(16), nullable=False)
+    model_id: Mapped[str] = mapped_column(String(200), nullable=False)  # e.g. siglip2 / minilm checkpoint id
+    model_version: Mapped[str] = mapped_column(String(100), nullable=False)
+    source_fingerprint: Mapped[str] = mapped_column(String(128), nullable=False)  # hash of source text/image
+    dimension: Mapped[int | None] = mapped_column(Integer)
+    embedding = mapped_column(Vector)
+    status: Mapped[str] = mapped_column(String(16), default="pending", server_default=text("'pending'"), nullable=False)
+    created_at: Mapped[datetime] = _created()
+    updated_at: Mapped[datetime] = _updated()
+
+
+class Interaction(Base):
+    """Behavioural events for recommendations (views, wishlist, bag, purchase).
+    Customer photos are never persisted here."""
+
+    __tablename__ = "interactions"
+    __table_args__ = (
+        Index("ix_interactions_user_created", "user_id", "created_at"),
+        Index("ix_interactions_product_created", "product_id", "created_at"),
+    )
+
+    id: Mapped[uuid.UUID] = _pk()
+    user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    guest_session_hash: Mapped[str | None] = mapped_column(String(128))
+    product_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("products.id", ondelete="CASCADE"))
+    event_type: Mapped[str] = mapped_column(String(64), nullable=False)
+    metadata_: Mapped[dict | None] = mapped_column("metadata", JSONB)
+    created_at: Mapped[datetime] = _created()
+
+
+class SavedRecommendation(Base):
+    __tablename__ = "saved_recommendations"
+    __table_args__ = (
+        UniqueConstraint("user_id", "product_id", "model_id", name="uq_recommendation_user_product_model"),
+        Index("ix_recommendations_user_score", "user_id", "score"),
+    )
+
+    id: Mapped[uuid.UUID] = _pk()
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    product_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("products.id", ondelete="CASCADE"), nullable=False)
+    model_id: Mapped[str] = mapped_column(String(200), nullable=False)
+    score: Mapped[float] = mapped_column(Numeric(8, 6), nullable=False)
+    reason: Mapped[str | None] = mapped_column(String(400))
+    created_at: Mapped[datetime] = _created()
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+# Chat history is intentionally NOT modelled yet: the frontend stylist keeps
+# history locally and Phase 2 does not require persistent chat storage.
+# Revisit in the AI phase if product decides history must persist.

@@ -1,0 +1,25 @@
+# Local PostgreSQL + pgvector for development/tests (alternative to Neon dev).
+# Usage: docker compose up -d   (from backend/)
+# Then set in backend/.env:
+#   DATABASE_URL=postgresql+asyncpg://velune:velune_dev_only@localhost:5433/velune
+#   MIGRATION_DATABASE_URL=postgresql+asyncpg://velune:velune_dev_only@localhost:5433/velune
+#   TEST_DATABASE_URL=postgresql+asyncpg://velune:velune_dev_only@localhost:5433/velune_test
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_USER: velune
+      POSTGRES_PASSWORD: velune_dev_only
+      POSTGRES_DB: velune
+    ports:
+      - "5433:5432"
+    volumes:
+      - velune_pgdata:/var/lib/postgresql/data
+      - ./docker/init-test-db.sql:/docker-entrypoint-initdb.d/init-test-db.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U velune -d velune"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+volumes:
+  velune_pgdata:

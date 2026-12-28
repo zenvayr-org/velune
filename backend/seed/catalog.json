@@ -1,0 +1,2775 @@
+{
+  "currency": "USD",
+  "exportedFrom": "lib/mock-data.ts",
+  "products": [
+    {
+      "id": "sculpted-blazer",
+      "slug": "sculpted-blazer",
+      "name": "Sculpted blazer",
+      "price": 240,
+      "category": "Tailoring",
+      "gender": "women",
+      "collection": "The Tailoring Edit",
+      "description": "A strong shoulder and a fitted waist give this single-button jacket its shape.",
+      "fabric": "Wool blend",
+      "occasion": [
+        "fashion week",
+        "evening",
+        "office"
+      ],
+      "images": [
+        {
+          "src": "https://res.cloudinary.com/d0kojcth/image/upload/c_crop,x_640,y_200,w_360,h_480/w_1400,f_auto,q_auto/velune/runway.png",
+          "alt": "Scarlet sculpted blazer"
+        },
+        {
+          "src": "https://res.cloudinary.com/d0kojcth/image/upload/c_crop,x_545,y_30,w_540,h_720/w_1400,f_auto,q_auto/velune/runway.png",
+          "alt": "Sculpted blazer alternate view"
+        }
+      ],
+      "variants": [
+        {
+          "id": "blazer-scarlet-m",
+          "size": "M",
+          "color": "Scarlet",
+          "colorHex": "#ac1024",
+          "stock": 12
+        },
+        {
+          "id": "blazer-midnight-m",
+          "size": "M",
+          "color": "Midnight",
+          "colorHex": "#283353",
+          "stock": 9
+        },
+        {
+          "id": "blazer-plum-m",
+          "size": "M",
+          "color": "Plum",
+          "colorHex": "#74204c",
+          "stock": 7
+        },
+        {
+          "id": "sculpted-blazer-scarlet-xs",
+          "size": "XS",
+          "color": "Scarlet",
+          "colorHex": "#ac1024",
+          "stock": 8
+        },
+        {
+          "id": "sculpted-blazer-scarlet-s",
+          "size": "S",
+          "color": "Scarlet",
+          "colorHex": "#ac1024",
+          "stock": 8
+        },
+        {
+          "id": "sculpted-blazer-scarlet-l",
+          "size": "L",
+          "color": "Scarlet",
+          "colorHex": "#ac1024",
+          "stock": 8
+        },
+        {
+          "id": "sculpted-blazer-scarlet-xl",
+          "size": "XL",
+          "color": "Scarlet",
+          "colorHex": "#ac1024",
+          "stock": 8
+        },
+        {
+          "id": "sculpted-blazer-midnight-xs",
+          "size": "XS",
+          "color": "Midnight",
+          "colorHex": "#283353",
+          "stock": 5
+        },
+        {
+          "id": "sculpted-blazer-midnight-s",
+          "size": "S",
+          "color": "Midnight",
+          "colorHex": "#283353",
+          "stock": 5
+        },
+        {
+          "id": "sculpted-blazer-midnight-l",
+          "size": "L",
+          "color": "Midnight",
+          "colorHex": "#283353",
+          "stock": 5
+        },
+        {
+          "id": "sculpted-blazer-midnight-xl",
+          "size": "XL",
+          "color": "Midnight",
+          "colorHex": "#283353",
+          "stock": 5
+        },
+        {
+          "id": "sculpted-blazer-plum-xs",
+          "size": "XS",
+          "color": "Plum",
+          "colorHex": "#74204c",
+          "stock": 3
+        },
+        {
+          "id": "sculpted-blazer-plum-s",
+          "size": "S",
+          "color": "Plum",
+          "colorHex": "#74204c",
+          "stock": 3
+        },
+        {
+          "id": "sculpted-blazer-plum-l",
+          "size": "L",
+          "color": "Plum",
+          "colorHex": "#74204c",
+          "stock": 3
+        },
+        {
+          "id": "sculpted-blazer-plum-xl",
+          "size": "XL",
+          "color": "Plum",
+          "colorHex": "#74204c",
+          "stock": 3
+        }
+      ],
+      "rating": 4.9,
+      "reviewCount": 128,
+      "isTrending": true,
+      "createdAt": "2026-12-01"
+    },
+    {
+      "id": "wide-leg-trousers",
+      "slug": "wide-leg-trousers",
+      "name": "Wide-leg trousers",
+      "price": 160,
+      "category": "Tailoring",
+      "gender": "women",
+      "collection": "The Tailoring Edit",
+      "description": "A high waistband and a long, fluid leg. Pair with the matching blazer or wear on its own.",
+      "fabric": "Wool blend",
+      "occasion": [
+        "fashion week",
+        "evening",
+        "office"
+      ],
+      "images": [
+        {
+          "src": "https://res.cloudinary.com/d0kojcth/image/upload/c_crop,x_660,y_420,w_340,h_453/w_1400,f_auto,q_auto/velune/runway.png",
+          "alt": "Scarlet wide-leg trousers"
+        },
+        {
+          "src": "https://res.cloudinary.com/d0kojcth/image/upload/c_crop,x_560,y_430,w_465,h_562/w_1400,f_auto,q_auto/velune/runway.png",
+          "alt": "Wide-leg trousers alternate view"
+        }
+      ],
+      "variants": [
+        {
+          "id": "trousers-scarlet-m",
+          "size": "M",
+          "color": "Scarlet",
+          "colorHex": "#ac1024",
+          "stock": 14
+        },
+        {
+          "id": "trousers-midnight-m",
+          "size": "M",
+          "color": "Midnight",
+          "colorHex": "#283353",
+          "stock": 11
+        },
+        {
+          "id": "trousers-plum-m",
+          "size": "M",
+          "color": "Plum",
+          "colorHex": "#74204c",
+          "stock": 8
+        },
+        {
+          "id": "wide-leg-trousers-scarlet-xs",
+          "size": "XS",
+          "color": "Scarlet",
+          "colorHex": "#ac1024",
+          "stock": 10
+        },
+        {
+          "id": "wide-leg-trousers-scarlet-s",
+          "size": "S",
+          "color": "Scarlet",
+          "colorHex": "#ac1024",
+          "stock": 10
+        },
+        {
+          "id": "wide-leg-trousers-scarlet-l",
+          "size": "L",
+          "color": "Scarlet",
+          "colorHex": "#ac1024",
+          "stock": 10
+        },
+        {
+          "id": "wide-leg-trousers-scarlet-xl",
+          "size": "XL",
+          "color": "Scarlet",
+          "colorHex": "#ac1024",
+          "stock": 10
+        },
+        {
+          "id": "wide-leg-trousers-midnight-xs",
+          "size": "XS",
+          "color": "Midnight",
+          "colorHex": "#283353",
+          "stock": 7
+        },
+        {
+          "id": "wide-leg-trousers-midnight-s",
+          "size": "S",
+          "color": "Midnight",
+          "colorHex": "#283353",
+          "stock": 7
+        },
+        {
+          "id": "wide-leg-trousers-midnight-l",
+          "size": "L",
+          "color": "Midnight",
+          "colorHex": "#283353",
+          "stock": 7
+        },
+        {
+          "id": "wide-leg-trousers-midnight-xl",
+          "size": "XL",
+          "color": "Midnight",
+          "colorHex": "#283353",
+          "stock": 7
+        },
+        {
+          "id": "wide-leg-trousers-plum-xs",
+          "size": "XS",
+          "color": "Plum",
+          "colorHex": "#74204c",
+          "stock": 4
+        },
+        {
+          "id": "wide-leg-trousers-plum-s",
+          "size": "S",
+          "color": "Plum",
+          "colorHex": "#74204c",
+          "stock": 4
+        },
+        {
+          "id": "wide-leg-trousers-plum-l",
+          "size": "L",
+          "color": "Plum",
+          "colorHex": "#74204c",
+          "stock": 4
+        },
+        {
+          "id": "wide-leg-trousers-plum-xl",
+          "size": "XL",
+          "color": "Plum",
+          "colorHex": "#74204c",
+          "stock": 4
+        }
+      ],
+      "rating": 4.8,
+      "reviewCount": 96,
+      "isTrending": true,
+      "createdAt": "2026-12-01"
+    },
+    {
+      "id": "mini-tote",
+      "slug": "mini-tote",
+      "name": "Mini tote",
+      "price": 120,
+      "category": "Accessories",
+      "gender": "women",
+      "collection": "The Tailoring Edit",
+      "description": "A structured black top-handle bag with a polished gold-tone clasp.",
+      "fabric": "Leather",
+      "occasion": [
+        "evening",
+        "gallery",
+        "everyday"
+      ],
+      "images": [
+        {
+          "src": "https://res.cloudinary.com/d0kojcth/image/upload/c_crop,x_560,y_480,w_240,h_320/w_1400,f_auto,q_auto/velune/runway.png",
+          "alt": "Black mini tote",
+          "exactColour": true
+        },
+        {
+          "src": "https://res.cloudinary.com/d0kojcth/image/upload/c_crop,x_590,y_510,w_170,h_227/w_1400,f_auto,q_auto/velune/runway.png",
+          "alt": "Mini tote alternate view",
+          "exactColour": true
+        }
+      ],
+      "variants": [
+        {
+          "id": "tote-black-os",
+          "size": "One size",
+          "color": "Black",
+          "colorHex": "#100b0e",
+          "stock": 20
+        }
+      ],
+      "rating": 4.9,
+      "reviewCount": 74,
+      "isNew": true
+    },
+    {
+      "id": "midnight-blazer",
+      "slug": "midnight-blazer",
+      "name": "Midnight blazer",
+      "price": 255,
+      "category": "Tailoring",
+      "gender": "men",
+      "collection": "Evening Tailoring",
+      "description": "Deep midnight tailoring with a clean, architectural shoulder.",
+      "fabric": "Wool blend",
+      "occasion": [
+        "evening",
+        "business"
+      ],
+      "images": [
+        {
+          "src": "https://res.cloudinary.com/d0kojcth/image/upload/c_crop,x_640,y_200,w_360,h_480/w_1400,f_auto,q_auto/velune/runway.png",
+          "alt": "Midnight tailored blazer, garment detail",
+          "filter": "hue-rotate(215deg) saturate(0.55) brightness(0.72)"
+        }
+      ],
+      "variants": [
+        {
+          "id": "midnight-blazer-m",
+          "size": "M",
+          "color": "Midnight",
+          "colorHex": "#283353",
+          "stock": 10
+        },
+        {
+          "id": "midnight-blazer-midnight-xs",
+          "size": "XS",
+          "color": "Midnight",
+          "colorHex": "#283353",
+          "stock": 6
+        },
+        {
+          "id": "midnight-blazer-midnight-s",
+          "size": "S",
+          "color": "Midnight",
+          "colorHex": "#283353",
+          "stock": 6
+        },
+        {
+          "id": "midnight-blazer-midnight-l",
+          "size": "L",
+          "color": "Midnight",
+          "colorHex": "#283353",
+          "stock": 6
+        },
+        {
+          "id": "midnight-blazer-midnight-xl",
+          "size": "XL",
+          "color": "Midnight",
+          "colorHex": "#283353",
+          "stock": 6
+        }
+      ],
+      "rating": 4.8,
+      "reviewCount": 61,
+      "isNew": true,
+      "isTrending": true,
+      "createdAt": "2026-12-15"
+    },
+    {
+      "id": "plum-trousers",
+      "slug": "plum-trousers",
+      "name": "Plum wide-leg trousers",
+      "price": 170,
+      "category": "Tailoring",
+      "gender": "women",
+      "collection": "The Tailoring Edit",
+      "description": "Fluid wide-leg trousers in a deep plum tone.",
+      "fabric": "Wool blend",
+      "occasion": [
+        "gallery",
+        "evening"
+      ],
+      "images": [
+        {
+          "src": "https://res.cloudinary.com/d0kojcth/image/upload/f_auto,q_auto/velune/reference.png",
+          "crop": {
+            "size": "1023.23% auto",
+            "position": "80.12% 48.4%"
+          },
+          "alt": "Plum wide-leg trousers",
+          "filter": "hue-rotate(-38deg) saturate(0.8) brightness(0.82)"
+        }
+      ],
+      "variants": [
+        {
+          "id": "plum-trousers-m",
+          "size": "M",
+          "color": "Plum",
+          "colorHex": "#74204c",
+          "stock": 9
+        },
+        {
+          "id": "plum-trousers-plum-xs",
+          "size": "XS",
+          "color": "Plum",
+          "colorHex": "#74204c",
+          "stock": 5
+        },
+        {
+          "id": "plum-trousers-plum-s",
+          "size": "S",
+          "color": "Plum",
+          "colorHex": "#74204c",
+          "stock": 5
+        },
+        {
+          "id": "plum-trousers-plum-l",
+          "size": "L",
+          "color": "Plum",
+          "colorHex": "#74204c",
+          "stock": 5
+        },
+        {
+          "id": "plum-trousers-plum-xl",
+          "size": "XL",
+          "color": "Plum",
+          "colorHex": "#74204c",
+          "stock": 5
+        }
+      ],
+      "rating": 4.7,
+      "reviewCount": 43,
+      "isNew": true,
+      "createdAt": "2026-12-15"
+    },
+    {
+      "id": "scarlet-suit-men",
+      "slug": "scarlet-suit-men",
+      "name": "Scarlet runway suit",
+      "price": 420,
+      "category": "Suits",
+      "gender": "men",
+      "collection": "Runway Icons",
+      "description": "The signature scarlet suit, cut long and worn with intent.",
+      "fabric": "Wool blend",
+      "occasion": [
+        "fashion week",
+        "evening"
+      ],
+      "images": [
+        {
+          "src": "https://res.cloudinary.com/d0kojcth/image/upload/c_crop,x_620,y_190,w_390,h_520/w_1400,f_auto,q_auto/velune/runway.png",
+          "alt": "Scarlet suit, garment detail"
+        }
+      ],
+      "variants": [
+        {
+          "id": "scarlet-suit-m",
+          "size": "M",
+          "color": "Scarlet",
+          "colorHex": "#ac1024",
+          "stock": 6
+        },
+        {
+          "id": "scarlet-suit-men-scarlet-xs",
+          "size": "XS",
+          "color": "Scarlet",
+          "colorHex": "#ac1024",
+          "stock": 2
+        },
+        {
+          "id": "scarlet-suit-men-scarlet-s",
+          "size": "S",
+          "color": "Scarlet",
+          "colorHex": "#ac1024",
+          "stock": 2
+        },
+        {
+          "id": "scarlet-suit-men-scarlet-l",
+          "size": "L",
+          "color": "Scarlet",
+          "colorHex": "#ac1024",
+          "stock": 2
+        },
+        {
+          "id": "scarlet-suit-men-scarlet-xl",
+          "size": "XL",
+          "color": "Scarlet",
+          "colorHex": "#ac1024",
+          "stock": 2
+        }
+      ],
+      "rating": 5,
+      "reviewCount": 38,
+      "isTrending": true,
+      "createdAt": "2026-12-01"
+    },
+    {
+      "id": "burgundy-editorial-look",
+      "slug": "burgundy-editorial-look",
+      "name": "Burgundy editorial look",
+      "price": 310,
+      "category": "Editorial",
+      "gender": "women",
+      "collection": "The Burgundy Edit",
+      "description": "A deep burgundy statement look from the editorial series.",
+      "fabric": "Crepe",
+      "occasion": [
+        "gallery",
+        "day"
+      ],
+      "images": [
+        {
+          "src": "https://res.cloudinary.com/d0kojcth/image/upload/c_crop,x_300,y_0,w_744,h_992/w_1400,f_auto,q_auto/velune/runway.png",
+          "alt": "Burgundy editorial look on the runway",
+          "filter": "hue-rotate(-18deg) saturate(0.78) brightness(0.9)"
+        }
+      ],
+      "variants": [
+        {
+          "id": "burgundy-look-m",
+          "size": "M",
+          "color": "Burgundy",
+          "colorHex": "#6e1226",
+          "stock": 8
+        },
+        {
+          "id": "burgundy-editorial-look-burgundy-xs",
+          "size": "XS",
+          "color": "Burgundy",
+          "colorHex": "#6e1226",
+          "stock": 4
+        },
+        {
+          "id": "burgundy-editorial-look-burgundy-s",
+          "size": "S",
+          "color": "Burgundy",
+          "colorHex": "#6e1226",
+          "stock": 4
+        },
+        {
+          "id": "burgundy-editorial-look-burgundy-l",
+          "size": "L",
+          "color": "Burgundy",
+          "colorHex": "#6e1226",
+          "stock": 4
+        },
+        {
+          "id": "burgundy-editorial-look-burgundy-xl",
+          "size": "XL",
+          "color": "Burgundy",
+          "colorHex": "#6e1226",
+          "stock": 4
+        }
+      ],
+      "rating": 4.8,
+      "reviewCount": 52,
+      "isNew": true,
+      "createdAt": "2026-12-15"
+    },
+    {
+      "id": "noir-mini-tote",
+      "slug": "noir-mini-tote",
+      "name": "Charcoal mini tote",
+      "price": 135,
+      "category": "Accessories",
+      "gender": "unisex",
+      "collection": "Evening Tailoring",
+      "description": "The mini tote in a deep charcoal finish.",
+      "fabric": "Leather",
+      "occasion": [
+        "evening",
+        "everyday"
+      ],
+      "images": [
+        {
+          "src": "https://res.cloudinary.com/d0kojcth/image/upload/f_auto,q_auto/velune/reference.png",
+          "crop": {
+            "size": "1023.23% auto",
+            "position": "80.12% 66.38%"
+          },
+          "alt": "Charcoal mini tote",
+          "filter": "brightness(0.82) contrast(1.08)"
+        }
+      ],
+      "variants": [
+        {
+          "id": "noir-tote-os",
+          "size": "One size",
+          "color": "Charcoal",
+          "colorHex": "#3a3138",
+          "stock": 16
+        }
+      ],
+      "rating": 4.9,
+      "reviewCount": 88,
+      "isTrending": true
+    },
+    {
+      "id": "navy-evening-blazer",
+      "slug": "navy-evening-blazer",
+      "name": "Navy evening blazer",
+      "price": 265,
+      "category": "Tailoring",
+      "gender": "women",
+      "collection": "Evening Tailoring",
+      "description": "A deep navy blazer for after-dark tailoring.",
+      "fabric": "Wool blend",
+      "occasion": [
+        "evening",
+        "gallery"
+      ],
+      "images": [
+        {
+          "src": "https://res.cloudinary.com/d0kojcth/image/upload/f_auto,q_auto/velune/reference.png",
+          "crop": {
+            "size": "1023.23% auto",
+            "position": "80.12% 29.7%"
+          },
+          "alt": "Navy evening blazer",
+          "filter": "hue-rotate(215deg) saturate(0.55) brightness(0.72)"
+        }
+      ],
+      "variants": [
+        {
+          "id": "navy-blazer-m",
+          "size": "M",
+          "color": "Navy",
+          "colorHex": "#283353",
+          "stock": 7
+        },
+        {
+          "id": "navy-evening-blazer-navy-xs",
+          "size": "XS",
+          "color": "Navy",
+          "colorHex": "#283353",
+          "stock": 3
+        },
+        {
+          "id": "navy-evening-blazer-navy-s",
+          "size": "S",
+          "color": "Navy",
+          "colorHex": "#283353",
+          "stock": 3
+        },
+        {
+          "id": "navy-evening-blazer-navy-l",
+          "size": "L",
+          "color": "Navy",
+          "colorHex": "#283353",
+          "stock": 3
+        },
+        {
+          "id": "navy-evening-blazer-navy-xl",
+          "size": "XL",
+          "color": "Navy",
+          "colorHex": "#283353",
+          "stock": 3
+        }
+      ],
+      "rating": 4.7,
+      "reviewCount": 29,
+      "isNew": true,
+      "createdAt": "2026-12-15"
+    },
+    {
+      "id": "midnight-suit-men",
+      "slug": "midnight-suit-men",
+      "name": "Midnight runway suit",
+      "price": 440,
+      "category": "Suits",
+      "gender": "men",
+      "collection": "Evening Tailoring",
+      "description": "Midnight suiting with a mirrored-runway finish.",
+      "fabric": "Wool blend",
+      "occasion": [
+        "business",
+        "evening"
+      ],
+      "images": [
+        {
+          "src": "https://res.cloudinary.com/d0kojcth/image/upload/c_crop,x_620,y_190,w_390,h_520/w_1400,f_auto,q_auto/velune/runway.png",
+          "alt": "Midnight suit, garment detail",
+          "filter": "hue-rotate(215deg) saturate(0.5) brightness(0.7)"
+        }
+      ],
+      "variants": [
+        {
+          "id": "midnight-suit-m",
+          "size": "M",
+          "color": "Midnight",
+          "colorHex": "#283353",
+          "stock": 5
+        },
+        {
+          "id": "midnight-suit-men-midnight-xs",
+          "size": "XS",
+          "color": "Midnight",
+          "colorHex": "#283353",
+          "stock": 1
+        },
+        {
+          "id": "midnight-suit-men-midnight-s",
+          "size": "S",
+          "color": "Midnight",
+          "colorHex": "#283353",
+          "stock": 1
+        },
+        {
+          "id": "midnight-suit-men-midnight-l",
+          "size": "L",
+          "color": "Midnight",
+          "colorHex": "#283353",
+          "stock": 1
+        },
+        {
+          "id": "midnight-suit-men-midnight-xl",
+          "size": "XL",
+          "color": "Midnight",
+          "colorHex": "#283353",
+          "stock": 1
+        }
+      ],
+      "rating": 4.9,
+      "reviewCount": 47,
+      "isTrending": true,
+      "createdAt": "2026-12-01"
+    },
+    {
+      "id": "plum-editorial-look",
+      "slug": "plum-editorial-look",
+      "name": "Plum editorial look",
+      "price": 330,
+      "category": "Editorial",
+      "gender": "women",
+      "collection": "Runway Icons",
+      "description": "Plum tones and sculpted lines from the runway series.",
+      "fabric": "Crepe",
+      "occasion": [
+        "fashion week",
+        "evening"
+      ],
+      "images": [
+        {
+          "src": "https://res.cloudinary.com/d0kojcth/image/upload/c_crop,x_590,y_40,w_465,h_620/w_1400,f_auto,q_auto/velune/runway.png",
+          "alt": "Plum editorial look on the runway",
+          "filter": "hue-rotate(-38deg) saturate(0.8) brightness(0.85)"
+        }
+      ],
+      "variants": [
+        {
+          "id": "plum-look-m",
+          "size": "M",
+          "color": "Plum",
+          "colorHex": "#74204c",
+          "stock": 6
+        },
+        {
+          "id": "plum-editorial-look-plum-xs",
+          "size": "XS",
+          "color": "Plum",
+          "colorHex": "#74204c",
+          "stock": 2
+        },
+        {
+          "id": "plum-editorial-look-plum-s",
+          "size": "S",
+          "color": "Plum",
+          "colorHex": "#74204c",
+          "stock": 2
+        },
+        {
+          "id": "plum-editorial-look-plum-l",
+          "size": "L",
+          "color": "Plum",
+          "colorHex": "#74204c",
+          "stock": 2
+        },
+        {
+          "id": "plum-editorial-look-plum-xl",
+          "size": "XL",
+          "color": "Plum",
+          "colorHex": "#74204c",
+          "stock": 2
+        }
+      ],
+      "rating": 4.8,
+      "reviewCount": 34,
+      "isNew": true,
+      "isTrending": true,
+      "createdAt": "2026-12-15"
+    },
+    {
+      "id": "plum-sculpted-blazer",
+      "slug": "plum-sculpted-blazer",
+      "name": "Plum sculpted blazer",
+      "price": 240,
+      "category": "Tailoring",
+      "gender": "women",
+      "collection": "The Tailoring Edit",
+      "description": "The sculpted single-button blazer in deep plum.",
+      "fabric": "Wool blend",
+      "occasion": [
+        "evening",
+        "gallery"
+      ],
+      "images": [
+        {
+          "src": "https://res.cloudinary.com/d0kojcth/image/upload/c_crop,x_640,y_200,w_360,h_480/w_1400,f_auto,q_auto/velune/runway.png",
+          "alt": "Plum sculpted blazer — Plum",
+          "filter": "hue-rotate(-38deg) saturate(0.8) brightness(0.82)"
+        },
+        {
+          "src": "https://res.cloudinary.com/d0kojcth/image/upload/c_crop,x_590,y_40,w_465,h_620/w_1400,f_auto,q_auto/velune/runway.png",
+          "alt": "Plum sculpted blazer alternate view — Plum",
+          "filter": "hue-rotate(-38deg) saturate(0.8) brightness(0.82)"
+        }
+      ],
+      "variants": [
+        {
+          "id": "plum-sculpted-blazer-plum-xs",
+          "size": "XS",
+          "color": "Plum",
+          "colorHex": "#74204c",
+          "stock": 9
+        },
+        {
+          "id": "plum-sculpted-blazer-plum-s",
+          "size": "S",
+          "color": "Plum",
+          "colorHex": "#74204c",
+          "stock": 7
+        },
+        {
+          "id": "plum-sculpted-blazer-plum-m",
+          "size": "M",
+          "color": "Plum",
+          "colorHex": "#74204c",
+          "stock": 5
+        },
+        {
+          "id": "plum-sculpted-blazer-plum-l",
+          "size": "L",
+          "color": "Plum",
+          "colorHex": "#74204c",
+          "stock": 3
+        },
+        {
+          "id": "plum-sculpted-blazer-plum-xl",
+          "size": "XL",
+          "color": "Plum",
+          "colorHex": "#74204c",
+          "stock": 1
+        },
+        {
+          "id": "plum-sculpted-blazer-scarlet-xs",
+          "size": "XS",
+          "color": "Scarlet",
+          "colorHex": "#ac1024",
+          "stock": 6
+        },
+        {
+          "id": "plum-sculpted-blazer-scarlet-s",
+          "size": "S",
+          "color": "Scarlet",
+          "colorHex": "#ac1024",
+          "stock": 4
+        },
+        {
+          "id": "plum-sculpted-blazer-scarlet-m",
+          "size": "M",
+          "color": "Scarlet",
+          "colorHex": "#ac1024",
+          "stock": 2
+        },
+        {
+          "id": "plum-sculpted-blazer-scarlet-l",
+          "size": "L",
+          "color": "Scarlet",
+          "colorHex": "#ac1024",
+          "stock": 0
+        },
+        {
+          "id": "plum-sculpted-blazer-scarlet-xl",
+          "size": "XL",
+          "color": "Scarlet",
+          "colorHex": "#ac1024",
+          "stock": 0
+        }
+      ],
+      "rating": 4.8,
+      "reviewCount": 41,
+      "isNew": true,
+      "createdAt": "2026-12-20"
+    },
+    {
+      "id": "burgundy-wide-leg-trousers",
+      "slug": "burgundy-wide-leg-trousers",
+      "name": "Burgundy wide-leg trousers",
+      "price": 160,
+      "category": "Trousers",
+      "gender": "women",
+      "collection": "The Burgundy Edit",
+      "description": "Fluid burgundy trousers with a long, clean break.",
+      "fabric": "Wool blend",
+      "occasion": [
+        "evening",
+        "office"
+      ],
+      "images": [
+        {
+          "src": "https://res.cloudinary.com/d0kojcth/image/upload/c_crop,x_660,y_420,w_340,h_453/w_1400,f_auto,q_auto/velune/runway.png",
+          "alt": "Burgundy wide-leg trousers — Burgundy",
+          "filter": "hue-rotate(-18deg) saturate(0.78) brightness(0.9)"
+        },
+        {
+          "src": "https://res.cloudinary.com/d0kojcth/image/upload/c_crop,x_560,y_430,w_465,h_562/w_1400,f_auto,q_auto/velune/runway.png",
+          "alt": "Burgundy wide-leg trousers alternate view — Burgundy",
+          "filter": "hue-rotate(-18deg) saturate(0.78) brightness(0.9)"
+        }
+      ],
+      "variants": [
+        {
+          "id": "burgundy-wide-leg-trousers-burgundy-xs",
+          "size": "XS",
+          "color": "Burgundy",
+          "colorHex": "#6e1226",
+          "stock": 11
+        },
+        {
+          "id": "burgundy-wide-leg-trousers-burgundy-s",
+          "size": "S",
+          "color": "Burgundy",
+          "colorHex": "#6e1226",
+          "stock": 9
+        },
+        {
+          "id": "burgundy-wide-leg-trousers-burgundy-m",
+          "size": "M",
+          "color": "Burgundy",
+          "colorHex": "#6e1226",
+          "stock": 7
+        },
+        {
+          "id": "burgundy-wide-leg-trousers-burgundy-l",
+          "size": "L",
+          "color": "Burgundy",
+          "colorHex": "#6e1226",
+          "stock": 5
+        },
+        {
+          "id": "burgundy-wide-leg-trousers-burgundy-xl",
+          "size": "XL",
+          "color": "Burgundy",
+          "colorHex": "#6e1226",
+          "stock": 3
+        },
+        {
+          "id": "burgundy-wide-leg-trousers-black-xs",
+          "size": "XS",
+          "color": "Black",
+          "colorHex": "#100b0e",
+          "stock": 8
+        },
+        {
+          "id": "burgundy-wide-leg-trousers-black-s",
+          "size": "S",
+          "color": "Black",
+          "colorHex": "#100b0e",
+          "stock": 6
+        },
+        {
+          "id": "burgundy-wide-leg-trousers-black-m",
+          "size": "M",
+          "color": "Black",
+          "colorHex": "#100b0e",
+          "stock": 4
+        },
+        {
+          "id": "burgundy-wide-leg-trousers-black-l",
+          "size": "L",
+          "color": "Black",
+          "colorHex": "#100b0e",
+          "stock": 2
+        },
+        {
+          "id": "burgundy-wide-leg-trousers-black-xl",
+          "size": "XL",
+          "color": "Black",
+          "colorHex": "#100b0e",
+          "stock": 0
+        }
+      ],
+      "rating": 4.7,
+      "reviewCount": 33,
+      "isNew": true,
+      "createdAt": "2026-12-19"
+    },
+    {
+      "id": "black-sculpted-blazer",
+      "slug": "black-sculpted-blazer",
+      "name": "Black sculpted blazer",
+      "price": 260,
+      "category": "Tailoring",
+      "gender": "women",
+      "collection": "Evening Tailoring",
+      "description": "Black tailoring with the signature strong shoulder.",
+      "fabric": "Wool blend",
+      "occasion": [
+        "evening",
+        "business"
+      ],
+      "images": [
+        {
+          "src": "https://res.cloudinary.com/d0kojcth/image/upload/f_auto,q_auto/velune/reference.png",
+          "crop": {
+            "size": "1023.23% auto",
+            "position": "80.12% 29.7%"
+          },
+          "alt": "Black sculpted blazer — Black",
+          "filter": "grayscale(0.92) brightness(0.52) contrast(1.12)"
+        },
+        {
+          "src": "https://res.cloudinary.com/d0kojcth/image/upload/c_crop,x_545,y_30,w_540,h_720/w_1400,f_auto,q_auto/velune/runway.png",
+          "alt": "Black sculpted blazer alternate view — Black",
+          "filter": "grayscale(0.92) brightness(0.52) contrast(1.12)"
+        }
+      ],
+      "variants": [
+        {
+          "id": "black-sculpted-blazer-black-xs",
+          "size": "XS",
+          "color": "Black",
+          "colorHex": "#100b0e",
+          "stock": 8
+        },
+        {
+          "id": "black-sculpted-blazer-black-s",
+          "size": "S",
+          "color": "Black",
+          "colorHex": "#100b0e",
+          "stock": 6
+        },
+        {
+          "id": "black-sculpted-blazer-black-m",
+          "size": "M",
+          "color": "Black",
+          "colorHex": "#100b0e",
+          "stock": 4
+        },
+        {
+          "id": "black-sculpted-blazer-black-l",
+          "size": "L",
+          "color": "Black",
+          "colorHex": "#100b0e",
+          "stock": 2
+        },
+        {
+          "id": "black-sculpted-blazer-black-xl",
+          "size": "XL",
+          "color": "Black",
+          "colorHex": "#100b0e",
+          "stock": 0
+        }
+      ],
+      "rating": 4.9,
+      "reviewCount": 57,
+      "isTrending": true,
+      "createdAt": "2026-12-12"
+    },
+    {
+      "id": "scarlet-evening-coat",
+      "slug": "scarlet-evening-coat",
+      "name": "Scarlet evening coat",
+      "price": 380,
+      "category": "Outerwear",
+      "gender": "women",
+      "collection": "Runway Icons",
+      "description": "A long scarlet coat worn over the full runway look.",
+      "fabric": "Wool blend",
+      "occasion": [
+        "fashion week",
+        "evening"
+      ],
+      "images": [
+        {
+          "src": "https://res.cloudinary.com/d0kojcth/image/upload/c_crop,x_430,y_0,w_744,h_992/w_1400,f_auto,q_auto/velune/runway.png",
+          "alt": "Scarlet evening coat — Scarlet",
+          "filter": "none"
+        },
+        {
+          "src": "https://res.cloudinary.com/d0kojcth/image/upload/c_crop,x_545,y_30,w_540,h_720/w_1400,f_auto,q_auto/velune/runway.png",
+          "alt": "Scarlet evening coat alternate view — Scarlet",
+          "filter": "none"
+        }
+      ],
+      "variants": [
+        {
+          "id": "scarlet-evening-coat-scarlet-xs",
+          "size": "XS",
+          "color": "Scarlet",
+          "colorHex": "#ac1024",
+          "stock": 5
+        },
+        {
+          "id": "scarlet-evening-coat-scarlet-s",
+          "size": "S",
+          "color": "Scarlet",
+          "colorHex": "#ac1024",
+          "stock": 3
+        },
+        {
+          "id": "scarlet-evening-coat-scarlet-m",
+          "size": "M",
+          "color": "Scarlet",
+          "colorHex": "#ac1024",
+          "stock": 1
+        },
+        {
+          "id": "scarlet-evening-coat-scarlet-l",
+          "size": "L",
+          "color": "Scarlet",
+          "colorHex": "#ac1024",
+          "stock": 0
+        },
+        {
+          "id": "scarlet-evening-coat-scarlet-xl",
+          "size": "XL",
+          "color": "Scarlet",
+          "colorHex": "#ac1024",
+          "stock": 0
+        },
+        {
+          "id": "scarlet-evening-coat-burgundy-xs",
+          "size": "XS",
+          "color": "Burgundy",
+          "colorHex": "#6e1226",
+          "stock": 2
+        },
+        {
+          "id": "scarlet-evening-coat-burgundy-s",
+          "size": "S",
+          "color": "Burgundy",
+          "colorHex": "#6e1226",
+          "stock": 0
+        },
+        {
+          "id": "scarlet-evening-coat-burgundy-m",
+          "size": "M",
+          "color": "Burgundy",
+          "colorHex": "#6e1226",
+          "stock": 0
+        },
+        {
+          "id": "scarlet-evening-coat-burgundy-l",
+          "size": "L",
+          "color": "Burgundy",
+          "colorHex": "#6e1226",
+          "stock": 0
+        },
+        {
+          "id": "scarlet-evening-coat-burgundy-xl",
+          "size": "XL",
+          "color": "Burgundy",
+          "colorHex": "#6e1226",
+          "stock": 0
+        }
+      ],
+      "rating": 4.9,
+      "reviewCount": 26,
+      "isNew": true,
+      "isTrending": true,
+      "createdAt": "2026-12-21"
+    },
+    {
+      "id": "midnight-wide-leg-trousers",
+      "slug": "midnight-wide-leg-trousers",
+      "name": "Midnight wide-leg trousers",
+      "price": 160,
+      "category": "Trousers",
+      "gender": "women",
+      "collection": "Evening Tailoring",
+      "description": "Midnight crepe trousers that move like eveningwear.",
+      "fabric": "Crepe",
+      "occasion": [
+        "evening",
+        "gallery"
+      ],
+      "images": [
+        {
+          "src": "https://res.cloudinary.com/d0kojcth/image/upload/c_crop,x_560,y_430,w_465,h_562/w_1400,f_auto,q_auto/velune/runway.png",
+          "alt": "Midnight wide-leg trousers — Midnight",
+          "filter": "hue-rotate(215deg) saturate(0.55) brightness(0.72)"
+        },
+        {
+          "src": "https://res.cloudinary.com/d0kojcth/image/upload/c_crop,x_660,y_420,w_340,h_453/w_1400,f_auto,q_auto/velune/runway.png",
+          "alt": "Midnight wide-leg trousers alternate view — Midnight",
+          "filter": "hue-rotate(215deg) saturate(0.55) brightness(0.72)"
+        }
+      ],
+      "variants": [
+        {
+          "id": "midnight-wide-leg-trousers-midnight-xs",
+          "size": "XS",
+          "color": "Midnight",
+          "colorHex": "#283353",
+          "stock": 10
+        },
+        {
+          "id": "midnight-wide-leg-trousers-midnight-s",
+          "size": "S",
+          "color": "Midnight",
+          "colorHex": "#283353",
+          "stock": 8
+        },
+        {
+          "id": "midnight-wide-leg-trousers-midnight-m",
+          "size": "M",
+          "color": "Midnight",
+          "colorHex": "#283353",
+          "stock": 6
+        },
+        {
+          "id": "midnight-wide-leg-trousers-midnight-l",
+          "size": "L",
+          "color": "Midnight",
+          "colorHex": "#283353",
+          "stock": 4
+        },
+        {
+          "id": "midnight-wide-leg-trousers-midnight-xl",
+          "size": "XL",
+          "color": "Midnight",
+          "colorHex": "#283353",
+          "stock": 2
+        },
+        {
+          "id": "midnight-wide-leg-trousers-navy-xs",
+          "size": "XS",
+          "color": "Navy",
+          "colorHex": "#283353",
+          "stock": 7
+        },
+        {
+          "id": "midnight-wide-leg-trousers-navy-s",
+          "size": "S",
+          "color": "Navy",
+          "colorHex": "#283353",
+          "stock": 5
+        },
+        {
+          "id": "midnight-wide-leg-trousers-navy-m",
+          "size": "M",
+          "color": "Navy",
+          "colorHex": "#283353",
+          "stock": 3
+        },
+        {
+          "id": "midnight-wide-leg-trousers-navy-l",
+          "size": "L",
+          "color": "Navy",
+          "colorHex": "#283353",
+          "stock": 1
+        },
+        {
+          "id": "midnight-wide-leg-trousers-navy-xl",
+          "size": "XL",
+          "color": "Navy",
+          "colorHex": "#283353",
+          "stock": 0
+        }
+      ],
+      "rating": 4.6,
+      "reviewCount": 22,
+      "createdAt": "2026-12-10"
+    },
+    {
+      "id": "plum-runway-suit-women",
+      "slug": "plum-runway-suit-women",
+      "name": "Plum runway suit",
+      "price": 430,
+      "category": "Suits",
+      "gender": "women",
+      "collection": "Runway Icons",
+      "description": "The complete plum suit from the runway series.",
+      "fabric": "Wool blend",
+      "occasion": [
+        "fashion week",
+        "evening"
+      ],
+      "images": [
+        {
+          "src": "https://res.cloudinary.com/d0kojcth/image/upload/c_crop,x_560,y_0,w_744,h_992/w_1400,f_auto,q_auto/velune/runway.png",
+          "alt": "Plum runway suit — Plum",
+          "filter": "hue-rotate(-38deg) saturate(0.8) brightness(0.82)"
+        },
+        {
+          "src": "https://res.cloudinary.com/d0kojcth/image/upload/c_crop,x_620,y_190,w_390,h_520/w_1400,f_auto,q_auto/velune/runway.png",
+          "alt": "Plum runway suit alternate view — Plum",
+          "filter": "hue-rotate(-38deg) saturate(0.8) brightness(0.82)"
+        }
+      ],
+      "variants": [
+        {
+          "id": "plum-runway-suit-women-plum-xs",
+          "size": "XS",
+          "color": "Plum",
+          "colorHex": "#74204c",
+          "stock": 4
+        },
+        {
+          "id": "plum-runway-suit-women-plum-s",
+          "size": "S",
+          "color": "Plum",
+          "colorHex": "#74204c",
+          "stock": 2
+        },
+        {
+          "id": "plum-runway-suit-women-plum-m",
+          "size": "M",
+          "color": "Plum",
+          "colorHex": "#74204c",
+          "stock": 0
+        },
+        {
+          "id": "plum-runway-suit-women-plum-l",
+          "size": "L",
+          "color": "Plum",
+          "colorHex": "#74204c",
+          "stock": 0
+        },
+        {
+          "id": "plum-runway-suit-women-plum-xl",
+          "size": "XL",
+          "color": "Plum",
+          "colorHex": "#74204c",
+          "stock": 0
+        }
+      ],
+      "rating": 5,
+      "reviewCount": 19,
+      "isNew": true,
+      "createdAt": "2026-12-22"
+    },
+    {
+      "id": "black-turtleneck-knit",
+      "slug": "black-turtleneck-knit",
+      "name": "Black turtleneck knit",
+      "price": 140,
+      "category": "Knitwear",
+      "gender": "women",
+      "collection": "The Tailoring Edit",
+      "description": "The fine black turtleneck worn under every VÉLUNE suit.",
+      "fabric": "Merino blend",
+      "occasion": [
+        "office",
+        "everyday",
+        "gallery"
+      ],
+      "images": [
+        {
+          "src": "https://res.cloudinary.com/d0kojcth/image/upload/c_crop,x_590,y_40,w_465,h_620/w_1400,f_auto,q_auto/velune/runway.png",
+          "alt": "Black turtleneck knit — Black",
+          "filter": "grayscale(0.92) brightness(0.52) contrast(1.12)"
+        },
+        {
+          "src": "https://res.cloudinary.com/d0kojcth/image/upload/c_crop,x_545,y_30,w_540,h_720/w_1400,f_auto,q_auto/velune/runway.png",
+          "alt": "Black turtleneck knit alternate view — Black",
+          "filter": "grayscale(0.92) brightness(0.52) contrast(1.12)"
+        }
+      ],
+      "variants": [
+        {
+          "id": "black-turtleneck-knit-black-xs",
+          "size": "XS",
+          "color": "Black",
+          "colorHex": "#100b0e",
+          "stock": 18
+        },
+        {
+          "id": "black-turtleneck-knit-black-s",
+          "size": "S",
+          "color": "Black",
+          "colorHex": "#100b0e",
+          "stock": 16
+        },
+        {
+          "id": "black-turtleneck-knit-black-m",
+          "size": "M",
+          "color": "Black",
+          "colorHex": "#100b0e",
+          "stock": 14
+        },
+        {
+          "id": "black-turtleneck-knit-black-l",
+          "size": "L",
+          "color": "Black",
+          "colorHex": "#100b0e",
+          "stock": 12
+        },
+        {
+          "id": "black-turtleneck-knit-black-xl",
+          "size": "XL",
+          "color": "Black",
+          "colorHex": "#100b0e",
+          "stock": 10
+        }
+      ],
+      "rating": 4.7,
+      "reviewCount": 64,
+      "isTrending": true,
+      "createdAt": "2026-12-08"
+    },
+    {
+      "id": "scarlet-fluid-trousers",
+      "slug": "scarlet-fluid-trousers",
+      "name": "Scarlet fluid trousers",
+      "price": 155,
+      "category": "Trousers",
+      "gender": "women",
+      "collection": "The Tailoring Edit",
+      "description": "Scarlet crepe trousers with a fluid, floor-skimming leg.",
+      "fabric": "Crepe",
+      "occasion": [
+        "day",
+        "gallery"
+      ],
+      "images": [
+        {
+          "src": "https://res.cloudinary.com/d0kojcth/image/upload/c_crop,x_660,y_420,w_340,h_453/w_1400,f_auto,q_auto/velune/runway.png",
+          "alt": "Scarlet fluid trousers — Scarlet",
+          "filter": "none"
+        },
+        {
+          "src": "https://res.cloudinary.com/d0kojcth/image/upload/c_crop,x_560,y_430,w_465,h_562/w_1400,f_auto,q_auto/velune/runway.png",
+          "alt": "Scarlet fluid trousers alternate view — Scarlet",
+          "filter": "none"
+        }
+      ],
+      "variants": [
+        {
+          "id": "scarlet-fluid-trousers-scarlet-xs",
+          "size": "XS",
+          "color": "Scarlet",
+          "colorHex": "#ac1024",
+          "stock": 13
+        },
+        {
+          "id": "scarlet-fluid-trousers-scarlet-s",
+          "size": "S",
+          "color": "Scarlet",
+          "colorHex": "#ac1024",
+          "stock": 11
+        },
+        {
+          "id": "scarlet-fluid-trousers-scarlet-m",
+          "size": "M",
+          "color": "Scarlet",
+          "colorHex": "#ac1024",
+          "stock": 9
+        },
+        {
+          "id": "scarlet-fluid-trousers-scarlet-l",
+          "size": "L",
+          "color": "Scarlet",
+          "colorHex": "#ac1024",
+          "stock": 7
+        },
+        {
+          "id": "scarlet-fluid-trousers-scarlet-xl",
+          "size": "XL",
+          "color": "Scarlet",
+          "colorHex": "#ac1024",
+          "stock": 5
+        },
+        {
+          "id": "scarlet-fluid-trousers-plum-xs",
+          "size": "XS",
+          "color": "Plum",
+          "colorHex": "#74204c",
+          "stock": 10
+        },
+        {
+          "id": "scarlet-fluid-trousers-plum-s",
+          "size": "S",
+          "color": "Plum",
+          "colorHex": "#74204c",
+          "stock": 8
+        },
+        {
+          "id": "scarlet-fluid-trousers-plum-m",
+          "size": "M",
+          "color": "Plum",
+          "colorHex": "#74204c",
+          "stock": 6
+        },
+        {
+          "id": "scarlet-fluid-trousers-plum-l",
+          "size": "L",
+          "color": "Plum",
+          "colorHex": "#74204c",
+          "stock": 4
+        },
+        {
+          "id": "scarlet-fluid-trousers-plum-xl",
+          "size": "XL",
+          "color": "Plum",
+          "colorHex": "#74204c",
+          "stock": 2
+        }
+      ],
+      "rating": 4.6,
+      "reviewCount": 28,
+      "isNew": true,
+      "createdAt": "2026-12-15"
+    },
+    {
+      "id": "burgundy-suit-men",
+      "slug": "burgundy-suit-men",
+      "name": "Burgundy runway suit",
+      "price": 450,
+      "category": "Suits",
+      "gender": "men",
+      "collection": "The Burgundy Edit",
+      "description": "Burgundy suiting with a long, architectural line.",
+      "fabric": "Wool blend",
+      "occasion": [
+        "evening",
+        "fashion week"
+      ],
+      "images": [
+        {
+          "src": "https://res.cloudinary.com/d0kojcth/image/upload/c_crop,x_620,y_190,w_390,h_520/w_1400,f_auto,q_auto/velune/runway.png",
+          "alt": "Burgundy runway suit — Burgundy",
+          "filter": "hue-rotate(-18deg) saturate(0.78) brightness(0.9)"
+        },
+        {
+          "src": "https://res.cloudinary.com/d0kojcth/image/upload/c_crop,x_640,y_200,w_360,h_480/w_1400,f_auto,q_auto/velune/runway.png",
+          "alt": "Burgundy runway suit alternate view — Burgundy",
+          "filter": "hue-rotate(-18deg) saturate(0.78) brightness(0.9)"
+        }
+      ],
+      "variants": [
+        {
+          "id": "burgundy-suit-men-burgundy-xs",
+          "size": "XS",
+          "color": "Burgundy",
+          "colorHex": "#6e1226",
+          "stock": 5
+        },
+        {
+          "id": "burgundy-suit-men-burgundy-s",
+          "size": "S",
+          "color": "Burgundy",
+          "colorHex": "#6e1226",
+          "stock": 3
+        },
+        {
+          "id": "burgundy-suit-men-burgundy-m",
+          "size": "M",
+          "color": "Burgundy",
+          "colorHex": "#6e1226",
+          "stock": 1
+        },
+        {
+          "id": "burgundy-suit-men-burgundy-l",
+          "size": "L",
+          "color": "Burgundy",
+          "colorHex": "#6e1226",
+          "stock": 0
+        },
+        {
+          "id": "burgundy-suit-men-burgundy-xl",
+          "size": "XL",
+          "color": "Burgundy",
+          "colorHex": "#6e1226",
+          "stock": 0
+        }
+      ],
+      "rating": 4.9,
+      "reviewCount": 31,
+      "isNew": true,
+      "isTrending": true,
+      "createdAt": "2026-12-18"
+    },
+    {
+      "id": "plum-blazer-men",
+      "slug": "plum-blazer-men",
+      "name": "Plum tailored blazer",
+      "price": 270,
+      "category": "Tailoring",
+      "gender": "men",
+      "collection": "Evening Tailoring",
+      "description": "A plum blazer cut close through the waist.",
+      "fabric": "Wool blend",
+      "occasion": [
+        "evening",
+        "business"
+      ],
+      "images": [
+        {
+          "src": "https://res.cloudinary.com/d0kojcth/image/upload/c_crop,x_640,y_200,w_360,h_480/w_1400,f_auto,q_auto/velune/runway.png",
+          "alt": "Plum tailored blazer — Plum",
+          "filter": "hue-rotate(-38deg) saturate(0.8) brightness(0.82)"
+        },
+        {
+          "src": "https://res.cloudinary.com/d0kojcth/image/upload/c_crop,x_620,y_190,w_390,h_520/w_1400,f_auto,q_auto/velune/runway.png",
+          "alt": "Plum tailored blazer alternate view — Plum",
+          "filter": "hue-rotate(-38deg) saturate(0.8) brightness(0.82)"
+        }
+      ],
+      "variants": [
+        {
+          "id": "plum-blazer-men-plum-xs",
+          "size": "XS",
+          "color": "Plum",
+          "colorHex": "#74204c",
+          "stock": 7
+        },
+        {
+          "id": "plum-blazer-men-plum-s",
+          "size": "S",
+          "color": "Plum",
+          "colorHex": "#74204c",
+          "stock": 5
+        },
+        {
+          "id": "plum-blazer-men-plum-m",
+          "size": "M",
+          "color": "Plum",
+          "colorHex": "#74204c",
+          "stock": 3
+        },
+        {
+          "id": "plum-blazer-men-plum-l",
+          "size": "L",
+          "color": "Plum",
+          "colorHex": "#74204c",
+          "stock": 1
+        },
+        {
+          "id": "plum-blazer-men-plum-xl",
+          "size": "XL",
+          "color": "Plum",
+          "colorHex": "#74204c",
+          "stock": 0
+        },
+        {
+          "id": "plum-blazer-men-midnight-xs",
+          "size": "XS",
+          "color": "Midnight",
+          "colorHex": "#283353",
+          "stock": 4
+        },
+        {
+          "id": "plum-blazer-men-midnight-s",
+          "size": "S",
+          "color": "Midnight",
+          "colorHex": "#283353",
+          "stock": 2
+        },
+        {
+          "id": "plum-blazer-men-midnight-m",
+          "size": "M",
+          "color": "Midnight",
+          "colorHex": "#283353",
+          "stock": 0
+        },
+        {
+          "id": "plum-blazer-men-midnight-l",
+          "size": "L",
+          "color": "Midnight",
+          "colorHex": "#283353",
+          "stock": 0
+        },
+        {
+          "id": "plum-blazer-men-midnight-xl",
+          "size": "XL",
+          "color": "Midnight",
+          "colorHex": "#283353",
+          "stock": 0
+        }
+      ],
+      "rating": 4.7,
+      "reviewCount": 24,
+      "createdAt": "2026-12-11"
+    },
+    {
+      "id": "black-runway-suit-men",
+      "slug": "black-runway-suit-men",
+      "name": "Black runway suit",
+      "price": 460,
+      "category": "Suits",
+      "gender": "men",
+      "collection": "Evening Tailoring",
+      "description": "Black suiting, sharp enough for the front row.",
+      "fabric": "Wool blend",
+      "occasion": [
+        "business",
+        "evening"
+      ],
+      "images": [
+        {
+          "src": "https://res.cloudinary.com/d0kojcth/image/upload/c_crop,x_620,y_190,w_390,h_520/w_1400,f_auto,q_auto/velune/runway.png",
+          "alt": "Black runway suit — Black",
+          "filter": "grayscale(0.92) brightness(0.52) contrast(1.12)"
+        },
+        {
+          "src": "https://res.cloudinary.com/d0kojcth/image/upload/c_crop,x_640,y_200,w_360,h_480/w_1400,f_auto,q_auto/velune/runway.png",
+          "alt": "Black runway suit alternate view — Black",
+          "filter": "grayscale(0.92) brightness(0.52) contrast(1.12)"
+        }
+      ],
+      "variants": [
+        {
+          "id": "black-runway-suit-men-black-xs",
+          "size": "XS",
+          "color": "Black",
+          "colorHex": "#100b0e",
+          "stock": 6
+        },
+        {
+          "id": "black-runway-suit-men-black-s",
+          "size": "S",
+          "color": "Black",
+          "colorHex": "#100b0e",
+          "stock": 4
+        },
+        {
+          "id": "black-runway-suit-men-black-m",
+          "size": "M",
+          "color": "Black",
+          "colorHex": "#100b0e",
+          "stock": 2
+        },
+        {
+          "id": "black-runway-suit-men-black-l",
+          "size": "L",
+          "color": "Black",
+          "colorHex": "#100b0e",
+          "stock": 0
+        },
+        {
+          "id": "black-runway-suit-men-black-xl",
+          "size": "XL",
+          "color": "Black",
+          "colorHex": "#100b0e",
+          "stock": 0
+        }
+      ],
+      "rating": 4.9,
+      "reviewCount": 44,
+      "isTrending": true,
+      "createdAt": "2026-12-09"
+    },
+    {
+      "id": "navy-trousers-men",
+      "slug": "navy-trousers-men",
+      "name": "Navy tailored trousers",
+      "price": 180,
+      "category": "Trousers",
+      "gender": "men",
+      "collection": "Evening Tailoring",
+      "description": "Navy trousers with a pressed, tailored crease.",
+      "fabric": "Wool blend",
+      "occasion": [
+        "business",
+        "office"
+      ],
+      "images": [
+        {
+          "src": "https://res.cloudinary.com/d0kojcth/image/upload/c_crop,x_660,y_420,w_340,h_453/w_1400,f_auto,q_auto/velune/runway.png",
+          "alt": "Navy tailored trousers — Navy",
+          "filter": "hue-rotate(215deg) saturate(0.55) brightness(0.72)"
+        },
+        {
+          "src": "https://res.cloudinary.com/d0kojcth/image/upload/c_crop,x_560,y_430,w_465,h_562/w_1400,f_auto,q_auto/velune/runway.png",
+          "alt": "Navy tailored trousers alternate view — Navy",
+          "filter": "hue-rotate(215deg) saturate(0.55) brightness(0.72)"
+        }
+      ],
+      "variants": [
+        {
+          "id": "navy-trousers-men-navy-xs",
+          "size": "XS",
+          "color": "Navy",
+          "colorHex": "#283353",
+          "stock": 12
+        },
+        {
+          "id": "navy-trousers-men-navy-s",
+          "size": "S",
+          "color": "Navy",
+          "colorHex": "#283353",
+          "stock": 10
+        },
+        {
+          "id": "navy-trousers-men-navy-m",
+          "size": "M",
+          "color": "Navy",
+          "colorHex": "#283353",
+          "stock": 8
+        },
+        {
+          "id": "navy-trousers-men-navy-l",
+          "size": "L",
+          "color": "Navy",
+          "colorHex": "#283353",
+          "stock": 6
+        },
+        {
+          "id": "navy-trousers-men-navy-xl",
+          "size": "XL",
+          "color": "Navy",
+          "colorHex": "#283353",
+          "stock": 4
+        },
+        {
+          "id": "navy-trousers-men-black-xs",
+          "size": "XS",
+          "color": "Black",
+          "colorHex": "#100b0e",
+          "stock": 9
+        },
+        {
+          "id": "navy-trousers-men-black-s",
+          "size": "S",
+          "color": "Black",
+          "colorHex": "#100b0e",
+          "stock": 7
+        },
+        {
+          "id": "navy-trousers-men-black-m",
+          "size": "M",
+          "color": "Black",
+          "colorHex": "#100b0e",
+          "stock": 5
+        },
+        {
+          "id": "navy-trousers-men-black-l",
+          "size": "L",
+          "color": "Black",
+          "colorHex": "#100b0e",
+          "stock": 3
+        },
+        {
+          "id": "navy-trousers-men-black-xl",
+          "size": "XL",
+          "color": "Black",
+          "colorHex": "#100b0e",
+          "stock": 1
+        }
+      ],
+      "rating": 4.6,
+      "reviewCount": 37,
+      "createdAt": "2026-12-07"
+    },
+    {
+      "id": "scarlet-blazer-men",
+      "slug": "scarlet-blazer-men",
+      "name": "Scarlet tailored blazer",
+      "price": 265,
+      "category": "Tailoring",
+      "gender": "men",
+      "collection": "Runway Icons",
+      "description": "The scarlet blazer, currently sold out in every size.",
+      "fabric": "Wool blend",
+      "occasion": [
+        "fashion week",
+        "evening"
+      ],
+      "images": [
+        {
+          "src": "https://res.cloudinary.com/d0kojcth/image/upload/c_crop,x_640,y_200,w_360,h_480/w_1400,f_auto,q_auto/velune/runway.png",
+          "alt": "Scarlet tailored blazer — Scarlet",
+          "filter": "none"
+        },
+        {
+          "src": "https://res.cloudinary.com/d0kojcth/image/upload/c_crop,x_620,y_190,w_390,h_520/w_1400,f_auto,q_auto/velune/runway.png",
+          "alt": "Scarlet tailored blazer alternate view — Scarlet",
+          "filter": "none"
+        }
+      ],
+      "variants": [
+        {
+          "id": "scarlet-blazer-men-scarlet-xs",
+          "size": "XS",
+          "color": "Scarlet",
+          "colorHex": "#ac1024",
+          "stock": 0
+        },
+        {
+          "id": "scarlet-blazer-men-scarlet-s",
+          "size": "S",
+          "color": "Scarlet",
+          "colorHex": "#ac1024",
+          "stock": 0
+        },
+        {
+          "id": "scarlet-blazer-men-scarlet-m",
+          "size": "M",
+          "color": "Scarlet",
+          "colorHex": "#ac1024",
+          "stock": 0
+        },
+        {
+          "id": "scarlet-blazer-men-scarlet-l",
+          "size": "L",
+          "color": "Scarlet",
+          "colorHex": "#ac1024",
+          "stock": 0
+        },
+        {
+          "id": "scarlet-blazer-men-scarlet-xl",
+          "size": "XL",
+          "color": "Scarlet",
+          "colorHex": "#ac1024",
+          "stock": 0
+        }
+      ],
+      "rating": 4.8,
+      "reviewCount": 52,
+      "createdAt": "2026-11-28"
+    },
+    {
+      "id": "midnight-tailored-suit-men",
+      "slug": "midnight-tailored-suit-men",
+      "name": "Midnight tailored suit",
+      "price": 420,
+      "category": "Tailoring",
+      "gender": "men",
+      "collection": "Evening Tailoring",
+      "description": "A midnight tailored suit with a mirrored-runway sheen.",
+      "fabric": "Wool blend",
+      "occasion": [
+        "evening",
+        "business"
+      ],
+      "images": [
+        {
+          "src": "https://res.cloudinary.com/d0kojcth/image/upload/c_crop,x_620,y_190,w_390,h_520/w_1400,f_auto,q_auto/velune/runway.png",
+          "alt": "Midnight tailored suit — Midnight",
+          "filter": "hue-rotate(215deg) saturate(0.55) brightness(0.72)"
+        },
+        {
+          "src": "https://res.cloudinary.com/d0kojcth/image/upload/c_crop,x_640,y_200,w_360,h_480/w_1400,f_auto,q_auto/velune/runway.png",
+          "alt": "Midnight tailored suit alternate view — Midnight",
+          "filter": "hue-rotate(215deg) saturate(0.55) brightness(0.72)"
+        }
+      ],
+      "variants": [
+        {
+          "id": "midnight-tailored-suit-men-midnight-xs",
+          "size": "XS",
+          "color": "Midnight",
+          "colorHex": "#283353",
+          "stock": 4
+        },
+        {
+          "id": "midnight-tailored-suit-men-midnight-s",
+          "size": "S",
+          "color": "Midnight",
+          "colorHex": "#283353",
+          "stock": 2
+        },
+        {
+          "id": "midnight-tailored-suit-men-midnight-m",
+          "size": "M",
+          "color": "Midnight",
+          "colorHex": "#283353",
+          "stock": 0
+        },
+        {
+          "id": "midnight-tailored-suit-men-midnight-l",
+          "size": "L",
+          "color": "Midnight",
+          "colorHex": "#283353",
+          "stock": 0
+        },
+        {
+          "id": "midnight-tailored-suit-men-midnight-xl",
+          "size": "XL",
+          "color": "Midnight",
+          "colorHex": "#283353",
+          "stock": 0
+        },
+        {
+          "id": "midnight-tailored-suit-men-black-xs",
+          "size": "XS",
+          "color": "Black",
+          "colorHex": "#100b0e",
+          "stock": 1
+        },
+        {
+          "id": "midnight-tailored-suit-men-black-s",
+          "size": "S",
+          "color": "Black",
+          "colorHex": "#100b0e",
+          "stock": 0
+        },
+        {
+          "id": "midnight-tailored-suit-men-black-m",
+          "size": "M",
+          "color": "Black",
+          "colorHex": "#100b0e",
+          "stock": 0
+        },
+        {
+          "id": "midnight-tailored-suit-men-black-l",
+          "size": "L",
+          "color": "Black",
+          "colorHex": "#100b0e",
+          "stock": 0
+        },
+        {
+          "id": "midnight-tailored-suit-men-black-xl",
+          "size": "XL",
+          "color": "Black",
+          "colorHex": "#100b0e",
+          "stock": 0
+        }
+      ],
+      "rating": 4.8,
+      "reviewCount": 17,
+      "isNew": true,
+      "createdAt": "2026-12-23"
+    },
+    {
+      "id": "burgundy-overcoat-women",
+      "slug": "burgundy-overcoat-women",
+      "name": "Burgundy overcoat",
+      "price": 395,
+      "category": "Outerwear",
+      "gender": "women",
+      "collection": "The Burgundy Edit",
+      "description": "Burgundy outerwear over sculpted tailoring.",
+      "fabric": "Wool blend",
+      "occasion": [
+        "evening",
+        "day"
+      ],
+      "images": [
+        {
+          "src": "https://res.cloudinary.com/d0kojcth/image/upload/c_crop,x_560,y_0,w_744,h_992/w_1400,f_auto,q_auto/velune/runway.png",
+          "alt": "Burgundy overcoat — Burgundy",
+          "filter": "hue-rotate(-18deg) saturate(0.78) brightness(0.9)"
+        },
+        {
+          "src": "https://res.cloudinary.com/d0kojcth/image/upload/c_crop,x_430,y_0,w_744,h_992/w_1400,f_auto,q_auto/velune/runway.png",
+          "alt": "Burgundy overcoat alternate view — Burgundy",
+          "filter": "hue-rotate(-18deg) saturate(0.78) brightness(0.9)"
+        }
+      ],
+      "variants": [
+        {
+          "id": "burgundy-overcoat-women-burgundy-xs",
+          "size": "XS",
+          "color": "Burgundy",
+          "colorHex": "#6e1226",
+          "stock": 5
+        },
+        {
+          "id": "burgundy-overcoat-women-burgundy-s",
+          "size": "S",
+          "color": "Burgundy",
+          "colorHex": "#6e1226",
+          "stock": 3
+        },
+        {
+          "id": "burgundy-overcoat-women-burgundy-m",
+          "size": "M",
+          "color": "Burgundy",
+          "colorHex": "#6e1226",
+          "stock": 1
+        },
+        {
+          "id": "burgundy-overcoat-women-burgundy-l",
+          "size": "L",
+          "color": "Burgundy",
+          "colorHex": "#6e1226",
+          "stock": 0
+        },
+        {
+          "id": "burgundy-overcoat-women-burgundy-xl",
+          "size": "XL",
+          "color": "Burgundy",
+          "colorHex": "#6e1226",
+          "stock": 0
+        }
+      ],
+      "rating": 4.7,
+      "reviewCount": 15,
+      "isNew": true,
+      "createdAt": "2026-12-16"
+    },
+    {
+      "id": "black-evening-heels",
+      "slug": "black-evening-heels",
+      "name": "Black evening heels",
+      "price": 190,
+      "category": "Footwear",
+      "gender": "women",
+      "collection": "Runway Icons",
+      "description": "Pointed black heels with a slim stiletto.",
+      "fabric": "Leather",
+      "occasion": [
+        "evening",
+        "fashion week"
+      ],
+      "images": [
+        {
+          "src": "https://res.cloudinary.com/d0kojcth/image/upload/w_1200,f_auto,q_auto/velune/footwear-black.webp",
+          "alt": "Black evening heels — Black",
+          "exactColour": true
+        },
+        {
+          "src": "https://res.cloudinary.com/d0kojcth/image/upload/w_1200,f_auto,q_auto/velune/footwear-black.webp",
+          "alt": "Black evening heels alternate view — Black",
+          "exactColour": true
+        }
+      ],
+      "variants": [
+        {
+          "id": "black-evening-heels-black-uk-6",
+          "size": "UK 6",
+          "color": "Black",
+          "colorHex": "#100b0e",
+          "stock": 9
+        },
+        {
+          "id": "black-evening-heels-black-uk-7",
+          "size": "UK 7",
+          "color": "Black",
+          "colorHex": "#100b0e",
+          "stock": 7
+        },
+        {
+          "id": "black-evening-heels-black-uk-8",
+          "size": "UK 8",
+          "color": "Black",
+          "colorHex": "#100b0e",
+          "stock": 5
+        },
+        {
+          "id": "black-evening-heels-black-uk-9",
+          "size": "UK 9",
+          "color": "Black",
+          "colorHex": "#100b0e",
+          "stock": 3
+        },
+        {
+          "id": "black-evening-heels-black-uk-10",
+          "size": "UK 10",
+          "color": "Black",
+          "colorHex": "#100b0e",
+          "stock": 1
+        }
+      ],
+      "rating": 4.8,
+      "reviewCount": 46,
+      "isTrending": true,
+      "createdAt": "2026-12-14"
+    },
+    {
+      "id": "burgundy-evening-heels",
+      "slug": "burgundy-evening-heels",
+      "name": "Burgundy evening heels",
+      "price": 195,
+      "category": "Footwear",
+      "gender": "women",
+      "collection": "The Burgundy Edit",
+      "description": "Pointed burgundy heels with a slim stiletto.",
+      "fabric": "Leather",
+      "occasion": [
+        "evening",
+        "gallery"
+      ],
+      "images": [
+        {
+          "src": "https://res.cloudinary.com/d0kojcth/image/upload/w_1200,f_auto,q_auto/velune/footwear-burgundy.webp",
+          "alt": "Burgundy evening heels — Burgundy",
+          "exactColour": true
+        },
+        {
+          "src": "https://res.cloudinary.com/d0kojcth/image/upload/w_1200,f_auto,q_auto/velune/footwear-burgundy.webp",
+          "alt": "Burgundy evening heels alternate view — Burgundy",
+          "exactColour": true
+        }
+      ],
+      "variants": [
+        {
+          "id": "burgundy-evening-heels-burgundy-uk-6",
+          "size": "UK 6",
+          "color": "Burgundy",
+          "colorHex": "#6e1226",
+          "stock": 7
+        },
+        {
+          "id": "burgundy-evening-heels-burgundy-uk-7",
+          "size": "UK 7",
+          "color": "Burgundy",
+          "colorHex": "#6e1226",
+          "stock": 5
+        },
+        {
+          "id": "burgundy-evening-heels-burgundy-uk-8",
+          "size": "UK 8",
+          "color": "Burgundy",
+          "colorHex": "#6e1226",
+          "stock": 3
+        },
+        {
+          "id": "burgundy-evening-heels-burgundy-uk-9",
+          "size": "UK 9",
+          "color": "Burgundy",
+          "colorHex": "#6e1226",
+          "stock": 1
+        },
+        {
+          "id": "burgundy-evening-heels-burgundy-uk-10",
+          "size": "UK 10",
+          "color": "Burgundy",
+          "colorHex": "#6e1226",
+          "stock": 0
+        }
+      ],
+      "rating": 4.7,
+      "reviewCount": 21,
+      "isNew": true,
+      "createdAt": "2026-12-20"
+    },
+    {
+      "id": "midnight-evening-heels",
+      "slug": "midnight-evening-heels",
+      "name": "Midnight evening heels",
+      "price": 185,
+      "category": "Footwear",
+      "gender": "women",
+      "collection": "Evening Tailoring",
+      "description": "Pointed midnight-navy heels for evening tailoring.",
+      "fabric": "Leather",
+      "occasion": [
+        "evening",
+        "business"
+      ],
+      "images": [
+        {
+          "src": "https://res.cloudinary.com/d0kojcth/image/upload/w_1200,f_auto,q_auto/velune/footwear-midnight.webp",
+          "alt": "Midnight evening heels — Midnight",
+          "exactColour": true
+        },
+        {
+          "src": "https://res.cloudinary.com/d0kojcth/image/upload/w_1200,f_auto,q_auto/velune/footwear-midnight.webp",
+          "alt": "Midnight evening heels alternate view — Midnight",
+          "exactColour": true
+        }
+      ],
+      "variants": [
+        {
+          "id": "midnight-evening-heels-midnight-uk-6",
+          "size": "UK 6",
+          "color": "Midnight",
+          "colorHex": "#283353",
+          "stock": 8
+        },
+        {
+          "id": "midnight-evening-heels-midnight-uk-7",
+          "size": "UK 7",
+          "color": "Midnight",
+          "colorHex": "#283353",
+          "stock": 6
+        },
+        {
+          "id": "midnight-evening-heels-midnight-uk-8",
+          "size": "UK 8",
+          "color": "Midnight",
+          "colorHex": "#283353",
+          "stock": 4
+        },
+        {
+          "id": "midnight-evening-heels-midnight-uk-9",
+          "size": "UK 9",
+          "color": "Midnight",
+          "colorHex": "#283353",
+          "stock": 2
+        },
+        {
+          "id": "midnight-evening-heels-midnight-uk-10",
+          "size": "UK 10",
+          "color": "Midnight",
+          "colorHex": "#283353",
+          "stock": 0
+        }
+      ],
+      "rating": 4.6,
+      "reviewCount": 18,
+      "createdAt": "2026-12-13"
+    },
+    {
+      "id": "scarlet-evening-heels",
+      "slug": "scarlet-evening-heels",
+      "name": "Scarlet evening heels",
+      "price": 198,
+      "category": "Footwear",
+      "gender": "women",
+      "collection": "Runway Icons",
+      "description": "Pointed scarlet heels, sold out after the show.",
+      "fabric": "Leather",
+      "occasion": [
+        "fashion week",
+        "evening"
+      ],
+      "images": [
+        {
+          "src": "https://res.cloudinary.com/d0kojcth/image/upload/w_1200,f_auto,q_auto/velune/footwear-scarlet.webp",
+          "alt": "Scarlet evening heels — Scarlet",
+          "exactColour": true
+        },
+        {
+          "src": "https://res.cloudinary.com/d0kojcth/image/upload/w_1200,f_auto,q_auto/velune/footwear-scarlet.webp",
+          "alt": "Scarlet evening heels alternate view — Scarlet",
+          "exactColour": true
+        }
+      ],
+      "variants": [
+        {
+          "id": "scarlet-evening-heels-scarlet-uk-6",
+          "size": "UK 6",
+          "color": "Scarlet",
+          "colorHex": "#ac1024",
+          "stock": 0
+        },
+        {
+          "id": "scarlet-evening-heels-scarlet-uk-7",
+          "size": "UK 7",
+          "color": "Scarlet",
+          "colorHex": "#ac1024",
+          "stock": 0
+        },
+        {
+          "id": "scarlet-evening-heels-scarlet-uk-8",
+          "size": "UK 8",
+          "color": "Scarlet",
+          "colorHex": "#ac1024",
+          "stock": 0
+        },
+        {
+          "id": "scarlet-evening-heels-scarlet-uk-9",
+          "size": "UK 9",
+          "color": "Scarlet",
+          "colorHex": "#ac1024",
+          "stock": 0
+        },
+        {
+          "id": "scarlet-evening-heels-scarlet-uk-10",
+          "size": "UK 10",
+          "color": "Scarlet",
+          "colorHex": "#ac1024",
+          "stock": 0
+        }
+      ],
+      "rating": 4.9,
+      "reviewCount": 39,
+      "createdAt": "2026-11-25"
+    },
+    {
+      "id": "plum-mini-tote",
+      "slug": "plum-mini-tote",
+      "name": "Mini tote, plum look",
+      "price": 120,
+      "category": "Accessories",
+      "gender": "women",
+      "collection": "The Tailoring Edit",
+      "description": "The structured black mini tote styled with the plum look.",
+      "fabric": "Leather",
+      "occasion": [
+        "evening",
+        "everyday"
+      ],
+      "images": [
+        {
+          "src": "https://res.cloudinary.com/d0kojcth/image/upload/c_crop,x_560,y_480,w_240,h_320/w_1400,f_auto,q_auto/velune/runway.png",
+          "alt": "Mini tote, plum look — Plum",
+          "filter": "hue-rotate(-38deg) saturate(0.8) brightness(0.82)"
+        },
+        {
+          "src": "https://res.cloudinary.com/d0kojcth/image/upload/c_crop,x_590,y_510,w_170,h_227/w_1400,f_auto,q_auto/velune/runway.png",
+          "alt": "Mini tote, plum look alternate view — Plum",
+          "filter": "hue-rotate(-38deg) saturate(0.8) brightness(0.82)"
+        }
+      ],
+      "variants": [
+        {
+          "id": "plum-mini-tote-plum-one-size",
+          "size": "One size",
+          "color": "Plum",
+          "colorHex": "#74204c",
+          "stock": 14
+        }
+      ],
+      "rating": 4.8,
+      "reviewCount": 35,
+      "isNew": true,
+      "createdAt": "2026-12-17"
+    },
+    {
+      "id": "midnight-clutch",
+      "slug": "midnight-clutch",
+      "name": "Mini bag, midnight look",
+      "price": 120,
+      "category": "Accessories",
+      "gender": "women",
+      "collection": "Evening Tailoring",
+      "description": "The black mini bag with gold-tone clasp, styled with midnight tailoring.",
+      "fabric": "Leather",
+      "occasion": [
+        "evening",
+        "gallery"
+      ],
+      "images": [
+        {
+          "src": "https://res.cloudinary.com/d0kojcth/image/upload/c_crop,x_590,y_510,w_170,h_227/w_1400,f_auto,q_auto/velune/runway.png",
+          "alt": "Mini bag, midnight look — Midnight",
+          "filter": "hue-rotate(215deg) saturate(0.55) brightness(0.72)"
+        },
+        {
+          "src": "https://res.cloudinary.com/d0kojcth/image/upload/c_crop,x_560,y_480,w_240,h_320/w_1400,f_auto,q_auto/velune/runway.png",
+          "alt": "Mini bag, midnight look alternate view — Midnight",
+          "filter": "hue-rotate(215deg) saturate(0.55) brightness(0.72)"
+        }
+      ],
+      "variants": [
+        {
+          "id": "midnight-clutch-midnight-one-size",
+          "size": "One size",
+          "color": "Midnight",
+          "colorHex": "#283353",
+          "stock": 10
+        },
+        {
+          "id": "midnight-clutch-black-one-size",
+          "size": "One size",
+          "color": "Black",
+          "colorHex": "#100b0e",
+          "stock": 7
+        }
+      ],
+      "rating": 4.7,
+      "reviewCount": 27,
+      "isTrending": true,
+      "createdAt": "2026-12-12"
+    },
+    {
+      "id": "burgundy-clutch",
+      "slug": "burgundy-clutch",
+      "name": "Mini bag, burgundy look",
+      "price": 120,
+      "category": "Accessories",
+      "gender": "unisex",
+      "collection": "The Burgundy Edit",
+      "description": "The black mini bag styled with the burgundy edit.",
+      "fabric": "Leather",
+      "occasion": [
+        "evening",
+        "everyday"
+      ],
+      "images": [
+        {
+          "src": "https://res.cloudinary.com/d0kojcth/image/upload/c_crop,x_560,y_480,w_240,h_320/w_1400,f_auto,q_auto/velune/runway.png",
+          "alt": "Mini bag, burgundy look — Burgundy",
+          "filter": "hue-rotate(-18deg) saturate(0.78) brightness(0.9)"
+        },
+        {
+          "src": "https://res.cloudinary.com/d0kojcth/image/upload/c_crop,x_590,y_510,w_170,h_227/w_1400,f_auto,q_auto/velune/runway.png",
+          "alt": "Mini bag, burgundy look alternate view — Burgundy",
+          "filter": "hue-rotate(-18deg) saturate(0.78) brightness(0.9)"
+        }
+      ],
+      "variants": [
+        {
+          "id": "burgundy-clutch-burgundy-one-size",
+          "size": "One size",
+          "color": "Burgundy",
+          "colorHex": "#6e1226",
+          "stock": 9
+        }
+      ],
+      "rating": 4.6,
+      "reviewCount": 14,
+      "isNew": true,
+      "createdAt": "2026-12-21"
+    },
+    {
+      "id": "midnight-document-tote",
+      "slug": "midnight-document-tote",
+      "name": "Document tote, midnight look",
+      "price": 160,
+      "category": "Accessories",
+      "gender": "men",
+      "collection": "Evening Tailoring",
+      "description": "A structured black tote styled with the midnight look.",
+      "fabric": "Leather",
+      "occasion": [
+        "business",
+        "everyday"
+      ],
+      "images": [
+        {
+          "src": "https://res.cloudinary.com/d0kojcth/image/upload/c_crop,x_590,y_510,w_170,h_227/w_1400,f_auto,q_auto/velune/runway.png",
+          "alt": "Document tote, midnight look — Midnight",
+          "filter": "hue-rotate(215deg) saturate(0.55) brightness(0.72)"
+        },
+        {
+          "src": "https://res.cloudinary.com/d0kojcth/image/upload/c_crop,x_560,y_480,w_240,h_320/w_1400,f_auto,q_auto/velune/runway.png",
+          "alt": "Document tote, midnight look alternate view — Midnight",
+          "filter": "hue-rotate(215deg) saturate(0.55) brightness(0.72)"
+        }
+      ],
+      "variants": [
+        {
+          "id": "midnight-document-tote-midnight-one-size",
+          "size": "One size",
+          "color": "Midnight",
+          "colorHex": "#283353",
+          "stock": 11
+        },
+        {
+          "id": "midnight-document-tote-black-one-size",
+          "size": "One size",
+          "color": "Black",
+          "colorHex": "#100b0e",
+          "stock": 8
+        }
+      ],
+      "rating": 4.7,
+      "reviewCount": 23,
+      "createdAt": "2026-12-10"
+    },
+    {
+      "id": "black-tailored-trousers",
+      "slug": "black-tailored-trousers",
+      "name": "Black tailored trousers",
+      "price": 170,
+      "category": "Trousers",
+      "gender": "unisex",
+      "collection": "Evening Tailoring",
+      "description": "The black trouser every VÉLUNE wardrobe starts with.",
+      "fabric": "Wool blend",
+      "occasion": [
+        "office",
+        "evening",
+        "everyday"
+      ],
+      "images": [
+        {
+          "src": "https://res.cloudinary.com/d0kojcth/image/upload/c_crop,x_560,y_430,w_465,h_562/w_1400,f_auto,q_auto/velune/runway.png",
+          "alt": "Black tailored trousers — Black",
+          "filter": "grayscale(0.92) brightness(0.52) contrast(1.12)"
+        },
+        {
+          "src": "https://res.cloudinary.com/d0kojcth/image/upload/c_crop,x_660,y_420,w_340,h_453/w_1400,f_auto,q_auto/velune/runway.png",
+          "alt": "Black tailored trousers alternate view — Black",
+          "filter": "grayscale(0.92) brightness(0.52) contrast(1.12)"
+        }
+      ],
+      "variants": [
+        {
+          "id": "black-tailored-trousers-black-xs",
+          "size": "XS",
+          "color": "Black",
+          "colorHex": "#100b0e",
+          "stock": 16
+        },
+        {
+          "id": "black-tailored-trousers-black-s",
+          "size": "S",
+          "color": "Black",
+          "colorHex": "#100b0e",
+          "stock": 14
+        },
+        {
+          "id": "black-tailored-trousers-black-m",
+          "size": "M",
+          "color": "Black",
+          "colorHex": "#100b0e",
+          "stock": 12
+        },
+        {
+          "id": "black-tailored-trousers-black-l",
+          "size": "L",
+          "color": "Black",
+          "colorHex": "#100b0e",
+          "stock": 10
+        },
+        {
+          "id": "black-tailored-trousers-black-xl",
+          "size": "XL",
+          "color": "Black",
+          "colorHex": "#100b0e",
+          "stock": 8
+        }
+      ],
+      "rating": 4.8,
+      "reviewCount": 71,
+      "isTrending": true,
+      "createdAt": "2026-12-06"
+    },
+    {
+      "id": "navy-sculpted-blazer",
+      "slug": "navy-sculpted-blazer",
+      "name": "Navy sculpted blazer",
+      "price": 258,
+      "category": "Tailoring",
+      "gender": "unisex",
+      "collection": "Evening Tailoring",
+      "description": "Navy sculpted tailoring, shared across the edit.",
+      "fabric": "Wool blend",
+      "occasion": [
+        "business",
+        "gallery"
+      ],
+      "images": [
+        {
+          "src": "https://res.cloudinary.com/d0kojcth/image/upload/c_crop,x_640,y_200,w_360,h_480/w_1400,f_auto,q_auto/velune/runway.png",
+          "alt": "Navy sculpted blazer — Navy",
+          "filter": "hue-rotate(215deg) saturate(0.55) brightness(0.72)"
+        },
+        {
+          "src": "https://res.cloudinary.com/d0kojcth/image/upload/c_crop,x_545,y_30,w_540,h_720/w_1400,f_auto,q_auto/velune/runway.png",
+          "alt": "Navy sculpted blazer alternate view — Navy",
+          "filter": "hue-rotate(215deg) saturate(0.55) brightness(0.72)"
+        }
+      ],
+      "variants": [
+        {
+          "id": "navy-sculpted-blazer-navy-xs",
+          "size": "XS",
+          "color": "Navy",
+          "colorHex": "#283353",
+          "stock": 8
+        },
+        {
+          "id": "navy-sculpted-blazer-navy-s",
+          "size": "S",
+          "color": "Navy",
+          "colorHex": "#283353",
+          "stock": 6
+        },
+        {
+          "id": "navy-sculpted-blazer-navy-m",
+          "size": "M",
+          "color": "Navy",
+          "colorHex": "#283353",
+          "stock": 4
+        },
+        {
+          "id": "navy-sculpted-blazer-navy-l",
+          "size": "L",
+          "color": "Navy",
+          "colorHex": "#283353",
+          "stock": 2
+        },
+        {
+          "id": "navy-sculpted-blazer-navy-xl",
+          "size": "XL",
+          "color": "Navy",
+          "colorHex": "#283353",
+          "stock": 0
+        },
+        {
+          "id": "navy-sculpted-blazer-midnight-xs",
+          "size": "XS",
+          "color": "Midnight",
+          "colorHex": "#283353",
+          "stock": 5
+        },
+        {
+          "id": "navy-sculpted-blazer-midnight-s",
+          "size": "S",
+          "color": "Midnight",
+          "colorHex": "#283353",
+          "stock": 3
+        },
+        {
+          "id": "navy-sculpted-blazer-midnight-m",
+          "size": "M",
+          "color": "Midnight",
+          "colorHex": "#283353",
+          "stock": 1
+        },
+        {
+          "id": "navy-sculpted-blazer-midnight-l",
+          "size": "L",
+          "color": "Midnight",
+          "colorHex": "#283353",
+          "stock": 0
+        },
+        {
+          "id": "navy-sculpted-blazer-midnight-xl",
+          "size": "XL",
+          "color": "Midnight",
+          "colorHex": "#283353",
+          "stock": 0
+        }
+      ],
+      "rating": 4.7,
+      "reviewCount": 30,
+      "isNew": true,
+      "createdAt": "2026-12-24"
+    }
+  ],
+  "collections": [
+    {
+      "id": "tailoring-edit",
+      "slug": "tailoring-edit",
+      "name": "The Tailoring Edit",
+      "tagline": "Sculpted suits in scarlet, midnight and plum",
+      "image": {
+        "src": "https://res.cloudinary.com/d0kojcth/image/upload/c_crop,x_620,y_190,w_390,h_520/w_1400,f_auto,q_auto/velune/runway.png",
+        "alt": "Scarlet tailoring, garment detail",
+        "position": "center 30%"
+      }
+    },
+    {
+      "id": "evening-tailoring",
+      "slug": "evening-tailoring",
+      "name": "Evening Tailoring",
+      "tagline": "Midnight lines for after dark",
+      "image": {
+        "src": "https://res.cloudinary.com/d0kojcth/image/upload/c_crop,x_520,y_60,w_640,h_400/w_1400,f_auto,q_auto/velune/runway.png",
+        "alt": "Midnight evening tailoring against the halo architecture",
+        "filter": "hue-rotate(215deg) saturate(0.5) brightness(0.7)",
+        "position": "center 35%"
+      }
+    },
+    {
+      "id": "burgundy-edit",
+      "slug": "burgundy-edit",
+      "name": "The Burgundy Edit",
+      "tagline": "Burgundy and plum, worn after dark",
+      "image": {
+        "src": "https://res.cloudinary.com/d0kojcth/image/upload/c_crop,x_560,y_430,w_465,h_562/w_1400,f_auto,q_auto/velune/runway.png",
+        "alt": "Burgundy wide-leg tailoring, lower-body detail",
+        "filter": "hue-rotate(-18deg) saturate(0.78) brightness(0.9)",
+        "position": "center 40%"
+      }
+    },
+    {
+      "id": "runway-icons",
+      "slug": "runway-icons",
+      "name": "Runway Icons",
+      "tagline": "The looks that opened the show",
+      "image": {
+        "src": "https://res.cloudinary.com/d0kojcth/image/upload/c_crop,x_430,y_0,w_744,h_992/w_1400,f_auto,q_auto/velune/runway.png",
+        "alt": "Runway icon look, full figure on the mirrored runway",
+        "filter": "saturate(1.08) contrast(1.04)",
+        "position": "center 25%"
+      }
+    }
+  ]
+}

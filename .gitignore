@@ -10,3 +10,10 @@ screenshots/
 next-env.d.ts
 *.tsbuildinfo
 design/velune/assets/*.png
+
+# Backend (Phase 2)
+backend/.env
+backend/.venv/
+__pycache__/
+*.pyc
+.pytest_cache/

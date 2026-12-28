@@ -94,9 +94,12 @@ export interface User {
 export type OrderStatus =
   | "placed"
   | "confirmed"
+  | "processing"
   | "shipped"
   | "delivered"
   | "cancelled";
+
+export type PaymentMethod = "easypaisa" | "jazzcash" | "cod" | "card-demo";
 
 export interface Order {
   id: string;
@@ -104,4 +107,16 @@ export interface Order {
   items: BagItem[];
   subtotal: number;
   placedAt: string;
+}
+
+/** Simulated checkout order saved locally (Step 9; read by Step 10). */
+export interface DemoOrder extends Order {
+  discount: number;
+  shipping: number;
+  total: number;
+  paymentMethod: PaymentMethod;
+  shippingMethod: "standard" | "express";
+  customerName: string;
+  email: string;
+  city: string;
 }

@@ -12,7 +12,7 @@ import {
   ZoomIn,
 } from "lucide-react";
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Modal } from "@/components/ui/Dialog";
 import ProductCard from "@/components/ui/ProductCard";
 import {
@@ -21,7 +21,7 @@ import {
   RUNWAY_TORSO_DETAIL,
   colourwayFilter,
 } from "@/lib/assets";
-import { colourwayName, colourwayText, productColors, productStock } from "@/lib/catalog";
+import { colourwayName, colourwayText, productColors, productStock, sortBySize } from "@/lib/catalog";
 import { money } from "@/lib/format";
 import { mockProducts, productById } from "@/lib/mock-data";
 import {
@@ -65,10 +65,13 @@ export default function ProductDetail({ product }: { product: Product }) {
 
   const colors = productColors(product);
   const [colour, setColour] = useState(colors[0]?.color ?? "");
-  const sizes = product.variants.filter((v) => v.color === colour);
+  const sizes = sortBySize(product.variants.filter((v) => v.color === colour));
   const [size, setSize] = useState(
-    () => sizes.find((v) => v.stock > 0)?.size ?? sizes[0]?.size ?? "",
+    () => sizes.find((v) => v.size === "M" && v.stock > 0)?.size ??
+      sizes.find((v) => v.stock > 0)?.size ?? sizes[0]?.size ?? "",
   );
+  const recordView = useVeluneStore((s) => s.recordView);
+  useEffect(() => { recordView(product.id); }, [product.id, recordView]);
   const [quantity, setQuantity] = useState(1);
   const [guideOpen, setGuideOpen] = useState(false);
   const [zoomOpen, setZoomOpen] = useState(false);
@@ -263,8 +266,8 @@ export default function ProductDetail({ product }: { product: Product }) {
                   aria-pressed={colour === c.color}
                   onClick={() => {
                     setColour(c.color);
-                    const next = product.variants.filter((v) => v.color === c.color);
-                    setSize(next.find((v) => v.stock > 0)?.size ?? next[0]?.size ?? "");
+                    const next = sortBySize(product.variants.filter((v) => v.color === c.color));
+                    setSize(next.find((v) => v.size === "M" && v.stock > 0)?.size ?? next.find((v) => v.stock > 0)?.size ?? next[0]?.size ?? "");
                   }}
                   className={`size-10 cursor-pointer rounded-full border-2 transition ${
                     colour === c.color ? "scale-110 border-ink" : "border-white/90"

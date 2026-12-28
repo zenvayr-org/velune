@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Modal } from "@/components/ui/Dialog";
 import { colourwayFilter } from "@/lib/assets";
-import { colourwayName, colourwayText, productColors, productStock } from "@/lib/catalog";
+import { colourwayName, colourwayText, productColors, productStock, sortBySize } from "@/lib/catalog";
 import { money } from "@/lib/format";
 import { productById } from "@/lib/mock-data";
 import { useVeluneStore } from "@/store/useVeluneStore";
@@ -73,9 +73,9 @@ function QuickViewBody({
   useEffect(() => {
     onTitleChange(displayName);
   }, [displayName, onTitleChange]);
-  const sizes = product.variants.filter((v) => v.color === color);
+  const sizes = sortBySize(product.variants.filter((v) => v.color === color));
   const [size, setSize] = useState(
-    () => sizes.find((v) => v.stock > 0)?.size ?? sizes[0]?.size ?? "",
+    () => sizes.find((v) => v.size === "M" && v.stock > 0)?.size ?? sizes.find((v) => v.stock > 0)?.size ?? sizes[0]?.size ?? "",
   );
   const [quantity, setQuantity] = useState(1);
   const variant = sizes.find((v) => v.size === size) ?? sizes[0];
@@ -126,7 +126,7 @@ function QuickViewBody({
               aria-pressed={color === c.color}
               onClick={() => {
                 setColor(c.color);
-                const next = product.variants.filter((v) => v.color === c.color);
+                const next = sortBySize(product.variants.filter((v) => v.color === c.color));
                 setSize(next.find((v) => v.stock > 0)?.size ?? next[0]?.size ?? "");
               }}
               className={`size-9 cursor-pointer rounded-full border-2 transition ${

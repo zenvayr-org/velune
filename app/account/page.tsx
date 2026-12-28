@@ -30,6 +30,18 @@ export default function AccountPage() {
             Continue shopping
           </Link>
           <Link
+            href="/wishlist"
+            className="glass-soft inline-flex h-11 items-center rounded-full px-6 text-sm font-medium transition hover:bg-white/70"
+          >
+            Wishlist
+          </Link>
+          <Link
+            href="/for-you"
+            className="glass-soft inline-flex h-11 items-center rounded-full px-6 text-sm font-medium transition hover:bg-white/70"
+          >
+            For you
+          </Link>
+          <Link
             href="/saved-looks"
             className="glass-soft inline-flex h-11 items-center rounded-full px-6 text-sm font-medium transition hover:bg-white/70"
           >

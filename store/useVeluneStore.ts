@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
-import type { BagItem, SavedOutfit } from "@/lib/types";
+import type { BagItem, DemoOrder, SavedOutfit } from "@/lib/types";
 
 export interface Toast {
   id: number;
@@ -13,6 +13,11 @@ interface VeluneState {
   wishlist: string[];
   savedLooks: string[];
   savedOutfits: SavedOutfit[];
+  recentlyViewed: string[];
+  searchHistory: string[];
+  demoOrders: DemoOrder[];
+  discountCode: string;
+  shippingMethod: "standard" | "express";
   toasts: Toast[];
   bagOpen: boolean;
   setBagOpen: (open: boolean) => void;
@@ -25,6 +30,13 @@ interface VeluneState {
   toggleSavedLook: (lookId: string) => void;
   saveOutfit: (outfit: Omit<SavedOutfit, "id" | "createdAt">) => void;
   removeSavedOutfit: (id: string) => void;
+  recordView: (productId: string) => void;
+  addSearchHistory: (query: string) => void;
+  clearSearchHistory: () => void;
+  addDemoOrder: (order: DemoOrder) => void;
+  clearBag: () => void;
+  setDiscountCode: (code: string) => void;
+  setShippingMethod: (method: "standard" | "express") => void;
   notify: (title: string, message?: string) => void;
   dismissToast: (id: number) => void;
 }
@@ -37,6 +49,11 @@ export interface PersistedVeluneState {
   wishlist: string[];
   savedLooks: string[];
   savedOutfits: SavedOutfit[];
+  recentlyViewed: string[];
+  searchHistory: string[];
+  demoOrders: DemoOrder[];
+  discountCode: string;
+  shippingMethod: "standard" | "express";
 }
 
 export const persistedSlice = (state: VeluneState): PersistedVeluneState => ({
@@ -44,6 +61,11 @@ export const persistedSlice = (state: VeluneState): PersistedVeluneState => ({
   wishlist: state.wishlist,
   savedLooks: state.savedLooks,
   savedOutfits: state.savedOutfits,
+  recentlyViewed: state.recentlyViewed,
+  searchHistory: state.searchHistory,
+  demoOrders: state.demoOrders,
+  discountCode: state.discountCode,
+  shippingMethod: state.shippingMethod,
 });
 
 /** Validate a rehydrated payload so stale/corrupt storage cannot break the UI. */
@@ -75,12 +97,24 @@ export function mergePersisted(
           Number.isFinite(o.total),
       )
     : [];
+  const demoOrders = Array.isArray(data.demoOrders)
+    ? data.demoOrders.filter(
+        (o): o is DemoOrder =>
+          Boolean(o) && typeof o.id === "string" && Array.isArray(o.items) &&
+          Number.isFinite(o.total),
+      )
+    : [];
   return {
     ...current,
     bag,
     wishlist: strings(data.wishlist),
     savedLooks: strings(data.savedLooks),
     savedOutfits,
+    recentlyViewed: strings(data.recentlyViewed).slice(0, 12),
+    searchHistory: strings(data.searchHistory).slice(0, 10),
+    demoOrders,
+    discountCode: typeof data.discountCode === "string" ? data.discountCode : "",
+    shippingMethod: data.shippingMethod === "express" ? "express" : "standard",
   };
 }
 
@@ -108,6 +142,11 @@ export const useVeluneStore = create<VeluneState>()(
   wishlist: [],
   savedLooks: [],
   savedOutfits: [],
+  recentlyViewed: [],
+  searchHistory: [],
+  demoOrders: [],
+  discountCode: "",
+  shippingMethod: "standard",
   toasts: [],
   bagOpen: false,
   setBagOpen: (open) => set({ bagOpen: open }),
@@ -192,6 +231,29 @@ export const useVeluneStore = create<VeluneState>()(
       savedOutfits: state.savedOutfits.filter((o) => o.id !== id),
     })),
 
+  recordView: (productId) =>
+    set((state) => ({
+      recentlyViewed: [productId, ...state.recentlyViewed.filter((id) => id !== productId)].slice(0, 12),
+    })),
+
+  addSearchHistory: (query) =>
+    set((state) => {
+      const q = query.trim();
+      if (!q) return state;
+      return { searchHistory: [q, ...state.searchHistory.filter((h) => h.toLowerCase() !== q.toLowerCase())].slice(0, 10) };
+    }),
+
+  clearSearchHistory: () => set({ searchHistory: [] }),
+
+  addDemoOrder: (order) =>
+    set((state) => ({ demoOrders: [order, ...state.demoOrders].slice(0, 20) })),
+
+  clearBag: () => set({ bag: [], discountCode: "" }),
+
+  setDiscountCode: (code) => set({ discountCode: code }),
+
+  setShippingMethod: (method) => set({ shippingMethod: method }),
+
   notify: (title, message) =>
     set((state) => ({
       toasts: [...state.toasts.slice(-2), { id: ++toastId, title, message }],
@@ -202,7 +264,7 @@ export const useVeluneStore = create<VeluneState>()(
     }),
     {
       name: "velune-store",
-      version: 1,
+      version: 2,
       storage: createJSONStorage(() =>
         typeof window === "undefined" ? memoryStorage : window.localStorage,
       ),

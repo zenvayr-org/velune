@@ -30,6 +30,7 @@ import {
   productById,
   trendingProducts,
 } from "@/lib/mock-data";
+import { recommendPersonalized } from "@/lib/personalization";
 import { useVeluneStore } from "@/store/useVeluneStore";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
@@ -592,35 +593,14 @@ function Newsletter() {
 /* ---------------------------------------------------------------- Homepage */
 export default function HomePage() {
   const wishlist = useVeluneStore((s) => s.wishlist);
-  const recommended = (() => {
-    const wishedCategories = new Set(
-      wishlist
-        .map((id) => productById(id)?.category)
-        .filter(Boolean) as string[],
-    );
-    // Default picks deliberately differ from Trending's first four so the
-    // two rows never repeat; wishlist activity reorders toward its
-    // categories while keeping the rows distinct.
-    const trendingIds = new Set(trendingProducts.slice(0, 4).map((p) => p.id));
-    const editorialPicks = [
-      "navy-evening-blazer",
-      "plum-trousers",
-      "mini-tote",
-      "burgundy-editorial-look",
-    ]
-      .map((id) => productById(id))
-      .filter((p): p is NonNullable<typeof p> => Boolean(p));
-    const wished = mockProducts.filter(
-      (p) =>
-        wishedCategories.has(p.category) &&
-        !wishlist.includes(p.id) &&
-        !trendingIds.has(p.id),
-    );
-    return [...wished, ...editorialPicks, ...mockProducts]
-      .filter((p) => !trendingIds.has(p.id))
-      .filter((p, i, arr) => arr.findIndex((x) => x.id === p.id) === i)
-      .slice(0, 4);
-  })();
+  const recentlyViewed = useVeluneStore((s) => s.recentlyViewed);
+  const bag = useVeluneStore((s) => s.bag);
+  const trendingIds = new Set(trendingProducts.slice(0, 4).map((p) => p.id));
+  const recommended = recommendPersonalized(mockProducts, {
+    viewedIds: recentlyViewed, wishlistIds: wishlist,
+    bagIds: [...new Set(bag.map((i) => i.productId))],
+  }, 12).filter((r) => !trendingIds.has(r.product.id)).slice(0, 4);
+  const viewedProducts = recentlyViewed.map(productById).filter(Boolean).slice(0, 4);
 
   return (
     <main className="overflow-x-clip">
@@ -777,21 +757,30 @@ export default function HomePage() {
           eyebrow="Personalized preview"
           title="Recommended"
           italic="for you"
-          href="/saved-looks"
-          linkLabel="Your saved looks"
+          href="/for-you"
+          linkLabel="Your For You page"
         />
         <div className="grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 lg:grid-cols-4">
-          {recommended.map((product, index) => (
+          {recommended.map(({ product, reason }, index) => (
             <Reveal key={product.id} delay={index * 0.06}>
               <ProductCard product={product} />
+              <p className="px-1 pt-2 text-[12px] tracking-wide text-crimson">{reason}</p>
             </Reveal>
           ))}
         </div>
         <p className="mt-6 text-[12px] text-ink-muted">
-          Preview picks from your wishlist activity in this session. The full
-          recommendation engine arrives in Step 8.
+          Demo logic from your views, wishlist and bag on this device only.
         </p>
       </section>
+
+      {viewedProducts.length > 0 && (
+        <section className={`${container} ${sectionPad} pt-0`}>
+          <SectionHead eyebrow="Recently viewed" title="Pick up" italic="where you left off" href="/for-you" linkLabel="All for you" />
+          <div className="grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 lg:grid-cols-4">
+            {viewedProducts.map((product) => product && <ProductCard key={product.id} product={product} />)}
+          </div>
+        </section>
+      )}
 
       <Newsletter />
     </main>

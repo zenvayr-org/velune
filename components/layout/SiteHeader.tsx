@@ -1,12 +1,13 @@
 "use client";
 
-import { Menu, Minus, Plus, Search, ShoppingBag, Sparkles, User, X } from "lucide-react";
+import { Heart, Menu, Minus, Plus, Search, ShoppingBag, Sparkles, User, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { Drawer, Modal } from "@/components/ui/Dialog";
 import { colourwayFilter } from "@/lib/assets";
 import { money } from "@/lib/format";
+import { parseSearchQuery, searchProducts, SUGGESTED_SEARCHES } from "@/lib/ai/search-service";
 import { mockProducts, productById } from "@/lib/mock-data";
 import { bagCount, useVeluneStore } from "@/store/useVeluneStore";
 
@@ -45,16 +46,12 @@ export default function SiteHeader() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
+  const wishlist = useVeluneStore((s) => s.wishlist);
+  const searchHistory = useVeluneStore((s) => s.searchHistory);
   const results = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return mockProducts.slice(0, 4);
-    return mockProducts
-      .filter((p) =>
-        `${p.name} ${p.category} ${p.collection} ${p.gender}`
-          .toLowerCase()
-          .includes(q),
-      )
-      .slice(0, 6);
+    const q = query.trim();
+    if (!q) return mockProducts.slice(0, 4).map((product) => ({ product, reasons: [] as string[] }));
+    return searchProducts(mockProducts, parseSearchQuery(q)).slice(0, 6);
   }, [query]);
 
   const iconButton =
@@ -127,6 +124,12 @@ export default function SiteHeader() {
             >
               <Search className="size-5" strokeWidth={1.5} />
             </button>
+            <Link href="/wishlist" aria-label={`Wishlist, ${wishlist.length} saved`} className={iconButton}>
+              <Heart className={`size-5 ${wishlist.length ? "fill-crimson text-crimson" : ""}`} strokeWidth={1.5} />
+              {wishlist.length > 0 && (
+                <span className="absolute -top-0.5 -right-0.5 grid size-4.5 place-items-center rounded-full bg-crimson text-[10px] font-medium text-ivory">{wishlist.length}</span>
+              )}
+            </Link>
             <Link href="/account" aria-label="Account" className={iconButton}>
               <User className="size-5" strokeWidth={1.5} />
             </Link>
@@ -157,6 +160,12 @@ export default function SiteHeader() {
               {item.label}
             </Link>
           ))}
+          {[{ href: "/wishlist", label: "Wishlist" }, { href: "/for-you", label: "For You" }, { href: "/cart", label: "Your Bag" }].map((item) => (
+            <Link key={item.href} href={item.href} onClick={() => setMenuOpen(false)}
+              className="font-display border-b hairline py-4 text-[28px] transition hover:text-crimson">
+              {item.label}
+            </Link>
+          ))}
           <Link
             href="/account"
             onClick={() => setMenuOpen(false)}
@@ -176,7 +185,7 @@ export default function SiteHeader() {
           onSubmit={(e) => {
             e.preventDefault();
             setSearchOpen(false);
-            router.push("/search");
+            router.push(query.trim() ? `/search?q=${encodeURIComponent(query.trim())}` : "/search");
           }}
         >
           <label className="sr-only" htmlFor="velune-search">
@@ -188,7 +197,7 @@ export default function SiteHeader() {
               id="velune-search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Blazer, tote, evening tailoring…"
+              placeholder="Burgundy evening look under $600…"
               className="h-12 w-full bg-transparent text-[15px] outline-none placeholder:text-ink-muted/70"
             />
             {query && (
@@ -203,13 +212,24 @@ export default function SiteHeader() {
             )}
           </div>
         </form>
+        {!query && (
+          <div className="mt-5">
+            <p className="eyebrow text-ink-muted">{searchHistory.length ? "Recent & suggested" : "Suggested searches"}</p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {[...searchHistory.slice(0, 3), ...SUGGESTED_SEARCHES.slice(0, 3)].map((s) => (
+                <button key={s} type="button" onClick={() => setQuery(s)}
+                  className="glass-soft cursor-pointer rounded-full px-3.5 py-1.5 text-[13px] transition hover:bg-white/80">{s}</button>
+              ))}
+            </div>
+          </div>
+        )}
         <div className="mt-5 flex flex-col">
           {results.length === 0 && (
             <p className="py-3 text-sm text-ink-muted">
               No matches yet. Try “blazer” or “tote”.
             </p>
           )}
-          {results.map((product) => (
+          {results.map(({ product, reasons }) => (
             <Link
               key={product.id}
               href={`/products/${product.slug}`}
@@ -219,17 +239,19 @@ export default function SiteHeader() {
               <span>
                 <span className="font-display text-lg">{product.name}</span>
                 <span className="block text-[12px] tracking-wide text-ink-muted">
-                  {product.collection}
+                  {reasons.length ? reasons.join(" · ") : product.collection}
                 </span>
               </span>
               <span className="text-sm">{money(product.price)}</span>
             </Link>
           ))}
         </div>
-        <p className="mt-4 text-[12px] text-ink-muted">
-          Preview search over the mock catalog. Visual &amp; semantic search
-          arrives in Step 7.
-        </p>
+        <Link href={query.trim() ? `/search?q=${encodeURIComponent(query.trim())}` : "/search"}
+          onClick={() => setSearchOpen(false)}
+          className="mt-4 inline-block text-sm font-medium underline-offset-4 transition hover:text-crimson hover:underline">
+          Open full AI search — describe it or search by image →
+        </Link>
+        <p className="mt-2 text-[12px] text-ink-muted">Simulated semantic search over the mock catalog.</p>
       </Modal>
 
       {/* Shopping bag drawer */}
@@ -322,6 +344,19 @@ export default function SiteHeader() {
                             <Plus className="size-3.5" strokeWidth={1.8} />
                           </button>
                         </span>
+                        <span className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const store = useVeluneStore.getState();
+                            if (!store.wishlist.includes(item.productId)) store.toggleWishlist(item.productId);
+                            removeFromBag(item.productId, item.variantId);
+                            notify("Moved to wishlist", product.name);
+                          }}
+                          className="cursor-pointer text-[13px] text-ink-muted underline-offset-4 transition hover:text-crimson hover:underline"
+                        >
+                          Wishlist
+                        </button>
                         <button
                           type="button"
                           onClick={() =>
@@ -331,6 +366,7 @@ export default function SiteHeader() {
                         >
                           Remove
                         </button>
+                        </span>
                       </div>
                     </div>
                   </li>
@@ -341,18 +377,14 @@ export default function SiteHeader() {
               <span className="eyebrow text-ink-muted">Subtotal</span>
               <span className="font-display text-2xl">{money(subtotal)}</span>
             </div>
-            <button
-              type="button"
-              onClick={() =>
-                notify(
-                  "Checkout arrives in Step 9",
-                  "Your bag is saved in this demo session.",
-                )
-              }
-              className="mt-4 flex h-[52px] w-full cursor-pointer items-center justify-center rounded-full bg-ink text-[15px] font-medium text-ivory transition hover:bg-ink-soft"
-            >
+            <Link href="/checkout" onClick={() => setBagOpen(false)}
+              className="mt-4 flex h-[52px] w-full items-center justify-center rounded-full bg-ink text-[15px] font-medium text-ivory transition hover:bg-crimson">
               Checkout · {money(subtotal)}
-            </button>
+            </Link>
+            <Link href="/cart" onClick={() => setBagOpen(false)}
+              className="glass-soft mt-2.5 flex h-11 w-full items-center justify-center rounded-full text-sm font-medium transition hover:bg-white/70">
+              View bag &amp; discount codes
+            </Link>
             <p className="mt-3 text-center text-[12px] text-ink-muted">
               Demo bag — no real order or payment in the frontend phase.
             </p>

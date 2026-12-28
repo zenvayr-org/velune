@@ -189,7 +189,7 @@ export function SavedLooksContent() {
                   {saved ? "Saved — tap to remove" : "Save this look"}
                 </button>
                 <Link
-                  href="/atelier"
+                  href={`/atelier?look=${look.id}`}
                   className="glass-soft inline-flex h-11 items-center rounded-full px-5 text-sm font-medium transition hover:bg-white/70"
                 >
                   Open in Atelier

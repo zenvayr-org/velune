@@ -12,6 +12,7 @@ export const metadata: Metadata = {
 export default function StylistPage() {
   return (
     <main className="overflow-x-clip">
+      <link rel="preload" as="image" href={RUNWAY_PORTRAIT_RIGHT} fetchPriority="high" />
       <section className="mx-auto w-full max-w-[1600px] px-4 pt-32 pb-20 sm:px-6 sm:pt-40 lg:px-10">
         <p className="eyebrow text-ink-muted">AI-powered personal stylist · simulated demo</p>
         <h1 className="display-title mt-4 max-w-3xl text-[52px] sm:text-[76px]">
@@ -26,7 +27,7 @@ export default function StylistPage() {
         </p>
 
         <div className="mt-12 grid items-stretch gap-6 lg:grid-cols-[1fr_1.15fr]">
-          <div className="relative min-h-[380px] overflow-hidden rounded-[1.8rem] lg:min-h-full">
+          <div className="relative min-h-[380px] overflow-hidden rounded-[1.8rem] bg-[#e6d2df] lg:min-h-full">
             <div
               role="img"
               aria-label="Model in scarlet tailoring on the mirrored runway"

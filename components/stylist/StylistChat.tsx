@@ -152,15 +152,14 @@ export default function StylistChat({ compact = false }: { compact?: boolean }) 
   const variantFor = (productId: string) => {
     const product = productById(productId);
     if (!product) return undefined;
+    const wantedSize = preferences.size ?? "M";
     return (
       product.variants.find(
-        (v) =>
-          v.stock > 0 &&
-          preferences.colours.includes(v.color) &&
-          (!preferences.size || v.size === preferences.size),
+        (v) => v.stock > 0 && preferences.colours.includes(v.color) && v.size === wantedSize,
       ) ??
+      product.variants.find((v) => v.stock > 0 && v.size === wantedSize) ??
       product.variants.find(
-        (v) => v.stock > 0 && (!preferences.size || v.size === preferences.size),
+        (v) => v.stock > 0 && preferences.colours.includes(v.color),
       ) ??
       product.variants.find((v) => v.stock > 0) ??
       product.variants[0]
@@ -205,7 +204,7 @@ export default function StylistChat({ compact = false }: { compact?: boolean }) 
         ref={scrollRef}
         aria-live="polite"
         aria-label="Stylist conversation"
-        className={`flex flex-col gap-4 overflow-y-auto pr-1 ${
+        className={`flex scroll-pt-24 flex-col gap-4 overflow-y-auto pr-1 pb-2 ${
           compact ? "min-h-0 flex-1" : "max-h-[560px] min-h-[320px]"
         }`}
       >
@@ -335,6 +334,17 @@ export default function StylistChat({ compact = false }: { compact?: boolean }) 
         ))}
       </div>
 
+      <div className="flex flex-wrap items-center gap-1.5 px-1 pt-3" role="group" aria-label="Your size">
+        <span className="text-[12px] tracking-wide text-ink-muted">Size:</span>
+        {["XS", "S", "M", "L", "XL"].map((size) => (
+          <button key={size} type="button" aria-pressed={(preferences.size ?? "M") === size}
+            onClick={() => setPreferences((p) => ({ ...p, size }))}
+            className={`h-8 cursor-pointer rounded-full px-3.5 text-[13px] font-medium transition ${(preferences.size ?? "M") === size ? "bg-ink text-ivory" : "glass-soft hover:bg-white/80"}`}>
+            {size}
+          </button>
+        ))}
+        {!preferences.size && <span className="text-[12px] text-ink-muted">(M assumed)</span>}
+      </div>
       <form onSubmit={submit} className="glass-panel mt-4 flex items-center gap-2 rounded-full p-1.5">
         <label className="sr-only" htmlFor={compact ? "stylist-input-floating" : "stylist-input"}>
           Ask the stylist

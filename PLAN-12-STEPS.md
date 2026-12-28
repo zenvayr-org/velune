@@ -112,7 +112,24 @@ recommendations with images/prices/total, add outfit to bag, save outfit;
 rule-based mock behind lib/ai/stylist-service.ts for future FastAPI/Gemini).
 Saved outfits persist and show on /saved-looks. Footwear hover alternate
 fixed to the generated full-shoe image. Tests 16/16.
-Batch 2 (Steps 7+8+9: search, recommendations/wishlist, cart/checkout) is
+Batch 2 COMPLETE 2026-12-28 (Steps 7+8+9): Step 7 AI visual + semantic
+search (/search + upgraded overlay, natural-language parsing, local image
+upload/drag-drop with on-device colour sampling, recent/suggested history,
+refinement chips, lib/ai/search-service.ts for SigLIP 2/MiniLM/FastAPI/
+pgvector; simulated, images never uploaded). Step 8 recommendations +
+wishlist (/wishlist with variant move-to-bag, /for-you recommended with
+reasons + recently viewed + complete-the-look/similar, homepage
+personalization, saved-looks reopen in Atelier via ?look=, all persisted).
+Step 9 cart + checkout (bag drawer + /cart, discount codes VELUNE10/
+ATELIER15, demo shipping/free over $400, /checkout with validation,
+Easypaisa/JazzCash/COD/card-demo simulated payment, decline path, demo
+order saved locally for Step 10, bag cleared on success). Batch 1 visual
+defects fixed inside Batch 2 (toast/floating overlap, artwork preload +
+skeleton bg, Atelier head/nav spacing, Original-mode label, XS-XL size
+order, varied reviews, consistent $240/$160/$120 look prices, stylist
+default size M + size chips, chat scroll padding, higher-res imagery).
+Tests 20/20.
+Batch 3 (Steps 10+11+12: auth/dashboard, admin, final optimization) is
 next under the standing approval below.
 Delivery rule (user, 2026-12-28): when each step is complete, push the code to
 github.com/zenvayr-org/velune AND deploy to Vercel — for every step, not only

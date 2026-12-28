@@ -296,3 +296,95 @@ test("saved outfits persist and dedupe", () => {
     [],
   );
 });
+
+import {
+  nearestColour, parseSearchQuery, searchProducts, validateImageFile, visualSearch,
+} from "../lib/ai/search-service.ts";
+import { recommendPersonalized } from "../lib/personalization.ts";
+import {
+  cartTotals, createDemoOrder, isValidDiscount, validateCheckout,
+} from "../lib/cart.ts";
+
+test("step 7: natural-language search parsing and matching", () => {
+  const parsed = parseSearchQuery("Elegant burgundy outfit for evening under $600 for women");
+  assert.deepEqual(parsed.colours, ["Burgundy"]);
+  assert.ok(parsed.occasions.includes("evening"));
+  assert.equal(parsed.maxPrice, 600);
+  assert.equal(parsed.gender, "women");
+  const results = searchProducts(mockProducts, parsed);
+  assert.ok(results.length >= 2);
+  assert.ok(results.every((r) => r.product.price <= 600));
+  assert.ok(results[0].reasons.length >= 1);
+
+  const heels = searchProducts(mockProducts, parseSearchQuery("scarlet heels"));
+  assert.ok(heels.length >= 1 && heels[0].product.category === "Footwear");
+
+  assert.equal(validateImageFile({ type: "image/png", size: 1000 }), null);
+  assert.ok(validateImageFile({ type: "application/pdf", size: 1000 }));
+  assert.ok(validateImageFile({ type: "image/png", size: 6 * 1024 * 1024 }));
+  assert.equal(nearestColour([170, 20, 35]), "Scarlet");
+  const visual = visualSearch(mockProducts, { fileName: "burgundy-blazer.jpg", dominantColour: "Burgundy" });
+  assert.ok(visual.length >= 1);
+});
+
+test("step 8: personalized recommendations explain themselves", () => {
+  const recs = recommendPersonalized(mockProducts, {
+    viewedIds: ["sculpted-blazer"], wishlistIds: ["mini-tote"], bagIds: [],
+  }, 6);
+  assert.equal(recs.length, 6);
+  assert.ok(recs.every((r) => r.reason.length > 3));
+  assert.ok(!recs.some((r) => r.product.id === "mini-tote"));
+  const cold = recommendPersonalized(mockProducts, { viewedIds: [], wishlistIds: [], bagIds: [] }, 4);
+  assert.equal(cold.length, 4);
+});
+
+test("step 9: cart totals, discount, shipping, checkout validation, demo order", () => {
+  const bag = [
+    { productId: "sculpted-blazer", variantId: "blazer-scarlet-m", quantity: 1 },
+    { productId: "wide-leg-trousers", variantId: "trousers-scarlet-m", quantity: 1 },
+    { productId: "mini-tote", variantId: "tote-black-os", quantity: 1 },
+  ];
+  const plain = cartTotals(bag, mockProducts, "", "standard");
+  assert.equal(plain.subtotal, 520);
+  assert.equal(plain.shipping, 0); // free over $400
+  assert.equal(plain.total, 520);
+  const discounted = cartTotals(bag, mockProducts, "VELUNE10", "express");
+  assert.equal(discounted.discount, 52);
+  assert.equal(discounted.total, 468);
+  assert.ok(isValidDiscount("velune10"));
+  assert.ok(!isValidDiscount("NOPE"));
+  const small = cartTotals([bag[2]], mockProducts, "", "express");
+  assert.equal(small.shipping, 42);
+  assert.equal(small.total, 162);
+
+  const form = {
+    name: "Demo Customer", email: "demo@example.com", phone: "03001234567",
+    address: "1 Main Street", city: "Lahore", postalCode: "54000",
+    country: "Pakistan", paymentMethod: "easypaisa", simulateDecline: false,
+  };
+  assert.deepEqual(validateCheckout(form), {});
+  assert.ok(validateCheckout({ ...form, email: "bad" }).email);
+  assert.ok(validateCheckout({ ...form, phone: "123" }).phone);
+  const order = createDemoOrder(bag, discounted, form, "express", new Date("2026-12-28T12:00:00Z"));
+  assert.ok(order.id.startsWith("VL-"));
+  assert.equal(order.total, 468);
+  assert.equal(order.status, "placed");
+  assert.equal(order.items.length, 3);
+});
+
+test("batch 2 fixes: consistent look prices, varied reviews, sorted sizes", async () => {
+  const byId = Object.fromEntries(mockProducts.map((p) => [p.id, p.price]));
+  assert.equal(byId["sculpted-blazer"], 240);
+  assert.equal(byId["plum-sculpted-blazer"], 240);
+  assert.equal(byId["wide-leg-trousers"], 160);
+  assert.equal(byId["midnight-wide-leg-trousers"], 160);
+  assert.equal(byId["mini-tote"], 120);
+  assert.equal(byId["midnight-clutch"], 120);
+  const bodies = new Set(mockReviews(mockProducts[0], 3).map((r) => r.body));
+  assert.equal(bodies.size, 3);
+  const { sortBySize } = await import("../lib/catalog.ts");
+  assert.deepEqual(
+    sortBySize([{ size: "M" }, { size: "XS" }, { size: "XL" }, { size: "S" }]).map((v) => v.size),
+    ["XS", "S", "M", "XL"],
+  );
+});

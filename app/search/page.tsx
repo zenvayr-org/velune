@@ -1,19 +1,21 @@
 import type { Metadata } from "next";
-import { ProductGrid, RouteShell } from "@/components/RoutePage";
-import { mockProducts } from "@/lib/mock-data";
+import { Suspense } from "react";
+import { RouteShell } from "@/components/RoutePage";
+import SearchExperience from "@/components/search/SearchExperience";
 
-export const metadata: Metadata = { title: "Search — VÉLUNE" };
+export const metadata: Metadata = {
+  title: "Search — VÉLUNE",
+  description: "Natural-language and visual search over the VÉLUNE mock catalog. Simulated demo; images stay on your device.",
+};
 
 export default function SearchPage() {
   return (
-    <RouteShell
-      eyebrow="Search"
-      title="Find"
-      italic="your piece."
-      intro="Use the search icon in the navigation to preview matching pieces from the mock catalog, or browse the current edit below."
-      stepNote="Natural-language and visual search arrive in Step 7."
-    >
-      <ProductGrid products={mockProducts.slice(0, 8)} />
+    <RouteShell eyebrow="AI search · simulated demo" title="Find" italic="your piece."
+      intro="Describe the look in your own words, or search by image. Matching runs locally over the mock catalog in this frontend demo."
+      stepNote="Step 7: semantic + visual search (simulated, ready for SigLIP 2 / MiniLM later).">
+      <Suspense fallback={<p className="mt-10 text-sm text-ink-muted">Loading search…</p>}>
+        <SearchExperience />
+      </Suspense>
     </RouteShell>
   );
 }

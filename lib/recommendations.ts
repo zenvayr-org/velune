@@ -73,7 +73,8 @@ export function completeTheLook(
       )
       .sort((a, b) => {
         const colourScore = (p: Product) =>
-          colour && coloursOf(p).has(colour) ? 2 : 0;
+          (colour && coloursOf(p).has(colour) ? 2 : 0) +
+          (["sculpted-blazer", "wide-leg-trousers", "mini-tote"].includes(p.id) ? 3 : 0);
         return (
           colourScore(b) + b.rating - (colourScore(a) + a.rating)
         );
@@ -142,6 +143,14 @@ const REVIEW_TITLES = [
   "My new signature piece",
 ];
 
+const REVIEW_BODIES: ((p: Product) => string)[] = [
+  (p) => `The ${p.fabric.toLowerCase()} feels premium and the silhouette photographs beautifully. True to size, and the colour is exactly as shown. (Demo review)`,
+  (p) => `Wore the ${p.name.toLowerCase()} twice in the first week. The finish looks far above the price, and it pairs with everything I own. (Demo review)`,
+  (p) => `Sizing was spot on for me. Delivery presentation felt like a boutique, and the ${p.category.toLowerCase()} cut is very flattering. (Demo review)`,
+  (p) => `I was unsure about ordering ${p.fabric.toLowerCase()} online, but the quality surprised me — structured, not stiff. (Demo review)`,
+  (p) => `Compliments all evening for the ${p.name.toLowerCase()}. It moves well, keeps its shape, and the colour reads rich rather than flat in person. (Demo review)`,
+];
+
 /** Deterministic demo reviews seeded from the product (mock data). */
 export function mockReviews(product: Product, count = 3): MockReview[] {
   const seed = [...product.id].reduce((sum, ch) => sum + ch.charCodeAt(0), 0);
@@ -151,7 +160,7 @@ export function mockReviews(product: Product, count = 3): MockReview[] {
       author: REVIEWERS[(seed + i * 2) % REVIEWERS.length],
       rating,
       title: REVIEW_TITLES[(seed + i) % REVIEW_TITLES.length],
-      body: `The ${product.fabric.toLowerCase()} feels premium and the ${product.category.toLowerCase()} silhouette photographs beautifully. True to size, and the colour is exactly as shown. (Demo review)`,
+      body: REVIEW_BODIES[(seed + i * 3) % REVIEW_BODIES.length](product),
       date: `2026-12-${String(4 + ((seed + i * 5) % 20)).padStart(2, "0")}`,
     };
   });

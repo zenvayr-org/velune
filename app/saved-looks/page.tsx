@@ -10,7 +10,7 @@ export default function SavedLooksPage() {
       title="Your"
       italic="saved edits."
       intro="Colourways from the AI Atelier and outfits composed by the AI stylist, saved on this device."
-      stepNote="Saved looks persist on this device. Recommendations and recently viewed arrive in Step 8."
+      stepNote="Step 8: saved looks persist on this device; reopen a colourway in the Atelier or add the outfit to your bag."
     >
       <SavedLooksContent />
       <BackHomeCta />

@@ -10,6 +10,7 @@ import {
   X,
 } from "lucide-react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { COLOURWAY_FILTERS, RUNWAY_HERO } from "@/lib/assets";
 import { money } from "@/lib/format";
@@ -31,6 +32,8 @@ const PROMPT_MATCH: [RegExp, string][] = [
  * leave the device.
  */
 export default function Atelier() {
+  const searchParams = useSearchParams();
+  const initialLook = searchParams.get("look");
   const addToBag = useVeluneStore((s) => s.addToBag);
   const setBagOpen = useVeluneStore((s) => s.setBagOpen);
   const setQuickViewId = useVeluneStore((s) => s.setQuickViewId);
@@ -40,7 +43,7 @@ export default function Atelier() {
   const saveOutfit = useVeluneStore((s) => s.saveOutfit);
   const notify = useVeluneStore((s) => s.notify);
 
-  const [lookId, setLookId] = useState("scarlet");
+  const [lookId, setLookId] = useState(() => mockLooks.some((l) => l.id === initialLook) ? (initialLook as string) : "scarlet");
   const [mode, setMode] = useState<"original" | "tryon">("tryon");
   const [prompt, setPrompt] = useState(mockLooks[0].prompt);
   const [generating, setGenerating] = useState(false);
@@ -144,7 +147,7 @@ export default function Atelier() {
         {/* Runway stage */}
         <div
           aria-hidden
-          className="absolute inset-0 bg-cover bg-[center_18%] transition-[filter] duration-700"
+          className="absolute inset-0 animate-pulse bg-[#e6d2df] bg-cover bg-[center_6%] transition-[filter] duration-700"
           style={{
             backgroundImage: `url("${RUNWAY_HERO}")`,
             filter:
@@ -164,7 +167,7 @@ export default function Atelier() {
           </div>
         )}
 
-        <div className="relative mx-auto grid w-full max-w-[1600px] gap-8 px-4 pt-28 pb-28 sm:px-6 lg:min-h-[100svh] lg:grid-cols-[minmax(320px,1fr)_1.15fr_380px] lg:items-center lg:px-10 lg:pt-24">
+        <div className="relative mx-auto grid w-full max-w-[1600px] gap-8 px-4 pt-36 pb-28 sm:px-6 lg:min-h-[100svh] lg:grid-cols-[minmax(320px,1fr)_1.15fr_380px] lg:items-center lg:px-10 lg:pt-36">
           {/* Left: title, photo, prompt */}
           <div className="relative z-10 max-w-xl">
             <p className="eyebrow text-ink-soft">AI styling studio</p>
@@ -329,7 +332,9 @@ export default function Atelier() {
               Shop the look
             </h2>
             <p className="mt-2 text-[13px] text-ink-muted">
-              {look.name} colourway · preset preview
+              {mode === "original"
+                ? `Original scarlet look shown · ${look.name} selected for AI try-on`
+                : `${look.name} colourway · preset preview`}
             </p>
             <ul className="mt-4">
               {look.productIds.map((id) => {

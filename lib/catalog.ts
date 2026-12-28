@@ -149,7 +149,7 @@ export interface CatalogFacets {
   priceBounds: [number, number];
 }
 
-const SIZE_ORDER = ["XS", "S", "M", "L", "XL", "UK 6", "UK 7", "UK 8", "UK 9", "UK 10", "One size"];
+export const SIZE_ORDER = ["XS", "S", "M", "L", "XL", "UK 6", "UK 7", "UK 8", "UK 9", "UK 10", "One size"];
 
 export function catalogFacets(products: Product[]): CatalogFacets {
   const unique = (values: string[]) => [...new Set(values)].sort();
@@ -209,3 +209,7 @@ export function colourwayText(text: string, color: string, colors: string[]): st
   }
   return out;
 }
+
+/** Variants of one colour in XS→XL (then shoe) order, everywhere. */
+export const sortBySize = <T extends { size: string }>(variants: T[]): T[] =>
+  [...variants].sort((a, b) => SIZE_ORDER.indexOf(a.size) - SIZE_ORDER.indexOf(b.size));

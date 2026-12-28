@@ -14,7 +14,7 @@ const cloudinary = (transform: string, name: string) =>
   `https://res.cloudinary.com/d0kojcth/image/upload/${transform}/velune/${name}.png`;
 
 /** Explicit crop of the runway artwork, then resized for delivery. */
-const runwayCrop = (x: number, y: number, w: number, h: number, outW = 900) =>
+const runwayCrop = (x: number, y: number, w: number, h: number, outW = 1400) =>
   cloudinary(
     `c_crop,x_${x},y_${y},w_${w},h_${h}/w_${outW},f_auto,q_auto`,
     "runway",
@@ -86,7 +86,7 @@ export const RUNWAY_BAG_TIGHT = runwayCrop(590, 510, 170, 227);
  * Originals live locally in design/generated-footwear/.
  */
 const footwearImage = (colour: string) =>
-  `https://res.cloudinary.com/d0kojcth/image/upload/w_900,f_auto,q_auto/velune/footwear-${colour}.webp`;
+  `https://res.cloudinary.com/d0kojcth/image/upload/w_1200,f_auto,q_auto/velune/footwear-${colour}.webp`;
 export const FOOTWEAR_BLACK = footwearImage("black");
 export const FOOTWEAR_BURGUNDY = footwearImage("burgundy");
 export const FOOTWEAR_SCARLET = footwearImage("scarlet");

@@ -19,13 +19,16 @@ const COLUMNS: { title: string; links: { href: string; label: string }[] }[] = [
       { href: "/atelier", label: "AI Atelier" },
       { href: "/stylist", label: "AI stylist" },
       { href: "/saved-looks", label: "Saved looks" },
-      { href: "/search", label: "Search" },
+      { href: "/search", label: "AI search" },
+      { href: "/for-you", label: "For you" },
     ],
   },
   {
     title: "Account",
     links: [
       { href: "/account", label: "Your account" },
+      { href: "/wishlist", label: "Wishlist" },
+      { href: "/cart", label: "Your bag" },
       { href: "/#newsletter", label: "Newsletter" },
       { href: "/#shop-look", label: "Shop the look" },
     ],

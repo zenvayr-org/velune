@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import Atelier from "@/components/atelier/Atelier";
+import { RUNWAY_HERO } from "@/lib/assets";
 
 export const metadata: Metadata = {
   title: "AI Atelier — Virtual Fitting Room — VÉLUNE",
@@ -8,5 +10,12 @@ export const metadata: Metadata = {
 };
 
 export default function AtelierPage() {
-  return <Atelier />;
+  return (
+    <>
+      <link rel="preload" as="image" href={RUNWAY_HERO} fetchPriority="high" />
+      <Suspense fallback={<main className="min-h-svh bg-[#e6d2df]" aria-label="Loading AI Atelier" />}>
+        <Atelier />
+      </Suspense>
+    </>
+  );
 }

@@ -61,10 +61,19 @@ export const RUNWAY_RIBBON = runwayCrop(841, 0, 744, 992);
 export const RUNWAY_TORSO_DETAIL = runwayCrop(620, 190, 390, 520);
 export const RUNWAY_BLAZER_DETAIL = runwayCrop(640, 200, 360, 480);
 export const RUNWAY_TROUSERS_DETAIL = runwayCrop(660, 420, 340, 453);
-/** Tight shoe crops: pointed black shoe large in frame (Step 3 polish). */
-export const RUNWAY_SHOE_RIGHT = runwayCrop(760, 720, 260, 272);
-export const RUNWAY_SHOE_LEFT = runwayCrop(580, 720, 260, 272);
-export const RUNWAY_SHOES_BOTH = runwayCrop(600, 700, 420, 292);
+/**
+ * Tight shoe crops (Step 3 imagery fix, visually verified against the
+ * local artwork). The supplied art only shows the pointed toe of each
+ * shoe under the wide-leg hem (right toe ≈ x895–976, y861–887; left
+ * toe ≈ x686–743, y863–883), so these crops sit low on the hem/floor
+ * line to make the shoe the subject instead of the trousers.
+ */
+export const RUNWAY_SHOE_RIGHT = runwayCrop(855, 805, 165, 187);
+export const RUNWAY_SHOE_LEFT = runwayCrop(640, 800, 140, 187);
+/** Both hems and both shoe toes, portrait so card cover-crop keeps them. */
+export const RUNWAY_SHOES_BOTH = runwayCrop(620, 459, 400, 533);
+/** Landscape evening-tailoring crop, model centred (collection card). */
+export const RUNWAY_EVENING = runwayCrop(520, 60, 640, 400);
 /** Tight mini-tote crops: bag fills the frame (Step 3 polish). */
 export const RUNWAY_BAG_CLOSE = runwayCrop(560, 480, 240, 320);
 export const RUNWAY_BAG_TIGHT = runwayCrop(590, 510, 170, 227);

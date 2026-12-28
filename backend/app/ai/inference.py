@@ -166,6 +166,15 @@ class InferenceEngine:
         except ValueError:
             queue = 8
         self._admission = threading.BoundedSemaphore(1 + queue)
+        # Idle unload (2-GiB host): AI_IDLE_UNLOAD_SECONDS>0 releases both
+        # sessions after that many seconds without inference; the next AI
+        # request reloads lazily. Catalog/cart never need the models.
+        try:
+            self._idle_unload = max(
+                0, int(os.environ.get("AI_IDLE_UNLOAD_SECONDS", "0")))
+        except ValueError:
+            self._idle_unload = 0
+        self._idle_timer: threading.Timer | None = None
 
     # -- status ---------------------------------------------------------------
     def _spec(self, kind: Kind) -> dict:
@@ -214,6 +223,12 @@ class InferenceEngine:
             opts.intra_op_num_threads = _threads()
             opts.inter_op_num_threads = 1
             opts.execution_mode = ort.ExecutionMode.ORT_SEQUENTIAL
+            # 2-GiB host: CPU arena + mem-pattern retain ~27 MiB extra peak
+            # (measured 2026-12-29, latency unchanged). Off by default;
+            # AI_ORT_CPU_ARENA=1 restores ORT defaults.
+            if os.environ.get("AI_ORT_CPU_ARENA", "0") != "1":
+                opts.enable_cpu_mem_arena = False
+                opts.enable_mem_pattern = False
             try:
                 session = ort.InferenceSession(
                     str(self._root / onnx_file["local"]),
@@ -326,6 +341,23 @@ class InferenceEngine:
             raise EmbeddingError(f"unsupported text model inputs: {unknown}")
         return feeds, mask
 
+    # -- idle unload ------------------------------------------------------------
+    def unload(self) -> None:
+        """Release sessions/tokenizer; next AI request reloads lazily."""
+        with self._lock:
+            with self._load_lock:
+                self._sessions.clear()
+                self._tokenizer = None
+
+    def _arm_idle_timer(self) -> None:
+        if self._idle_unload <= 0:
+            return
+        if self._idle_timer is not None:
+            self._idle_timer.cancel()
+        self._idle_timer = threading.Timer(self._idle_unload, self.unload)
+        self._idle_timer.daemon = True
+        self._idle_timer.start()
+
     # -- async wrappers (CPU off the event loop, serialized) ----------------------
     async def _run_bounded(self, fn, arg):
         if not self._admission.acquire(blocking=False):
@@ -337,6 +369,7 @@ class InferenceEngine:
             return await loop.run_in_executor(self._executor, fn, arg)
         finally:
             self._admission.release()
+            self._arm_idle_timer()
 
     async def embed_image_async(self, data: bytes) -> EmbeddingResult:
         return await self._run_bounded(self.embed_image, data)

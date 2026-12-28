@@ -59,6 +59,8 @@ class Settings(BaseSettings):
     # --- Phase 5 AI inference (optional; store works without models) -------
     ai_model_dir: str | None = Field(default=None, alias="AI_MODEL_DIR")
     ai_inference_threads: int = Field(default=2, alias="AI_INFERENCE_THREADS")
+    ai_idle_unload_seconds: int = Field(
+        default=0, alias="AI_IDLE_UNLOAD_SECONDS")
     # Phase 5.4 hybrid ranking weights — initial hypotheses, not tuned
     # values (docs/phase-5.md). Missing signals redistribute proportionally.
     rank_weight_visual: float = Field(default=0.30, alias="RANK_WEIGHT_VISUAL")

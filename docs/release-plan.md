@@ -96,3 +96,12 @@ records current/previous image and auto-rolls-back on failed health;
 `rollback.sh` redeploys the previous image. Schema changes must be
 backward-compatible (expand-and-contract); never auto-downgrade a
 populated DB. Frontend rollback (Vercel) does not revert DB/backend.
+
+## Update 2026-12-29 — Free Plan / 2-GiB target
+Owner declined Paid Plan upgrade; target t3.small 2 vCPU/2 GiB if
+eligible, but the console showed t3.small Free-Plan-ineligible (only
+t3.micro-class selectable). 2-GiB feasibility measured locally
+(`scripts/measure_2gb.py`, 2 CPUs pinned, no Docker/cgroup cap):
+peak API RSS **346 MiB**, aggregate EC2 estimate ~0.70 GiB — **reliable
+for VÉLUNE alone** with 1 worker/bounded queue/idle unload/swapfile.
+See `docs/deployment-status.md`. No instance launched.

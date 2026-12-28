@@ -119,3 +119,16 @@ async def test_bounded_queue_busy_response(monkeypatch):
             await engine.embed_text_async("burgundy blazer")
     finally:
         engine._admission.release()
+
+
+def test_lazy_loading_and_idle_unload(monkeypatch):
+    """2-GiB host: no session exists before first AI use; unload releases
+    sessions and the next request would reload lazily."""
+    monkeypatch.setenv("AI_IDLE_UNLOAD_SECONDS", "5")
+    engine = InferenceEngine()
+    assert engine._idle_unload == 5
+    assert all(not s.loaded for s in engine.statuses())
+    engine._sessions["text"] = object()  # simulate a loaded session
+    engine.unload()
+    assert engine._sessions == {}
+    assert all(not s.loaded for s in engine.statuses())

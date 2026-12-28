@@ -15,6 +15,8 @@ services:
       AI_MODEL_DIR: /var/lib/velune/models
       AI_INFERENCE_THREADS: "2"
       AI_MAX_QUEUE: "8"
+      AI_IDLE_UNLOAD_SECONDS: "900"
+      MALLOC_ARENA_MAX: "2"
       LOG_FORMAT: json
       PAYMENT_MODE: simulated
       SHIPPING_MODE: simulated
@@ -22,7 +24,7 @@ services:
       - "127.0.0.1:8100:8100"
     volumes:
       - velune-models:/var/lib/velune/models
-    mem_limit: 1536m
+    mem_limit: 1400m  # 2-GiB host budget: leaves OS+Docker+Nginx headroom
     cpus: 1.75
     read_only: true
     tmpfs: [/tmp]
@@ -48,7 +50,7 @@ services:
       AI_MODEL_DIR: /var/lib/velune/models
     volumes:
       - velune-models:/var/lib/velune/models
-    mem_limit: 1024m
+    mem_limit: 768m  # jobs run one-off, never beside a second API
     read_only: true
     tmpfs: [/tmp]
     security_opt: [no-new-privileges:true]

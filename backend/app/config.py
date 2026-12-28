@@ -49,6 +49,10 @@ class Settings(BaseSettings):
     session_idle_seconds: int = Field(
         default=24 * 3600, alias="SESSION_IDLE_SECONDS")
 
+    # --- Phase 5 AI inference (optional; store works without models) -------
+    ai_model_dir: str | None = Field(default=None, alias="AI_MODEL_DIR")
+    ai_inference_threads: int = Field(default=2, alias="AI_INFERENCE_THREADS")
+
     def require(self, name: str) -> str:
         value = getattr(self, name)
         if not value:

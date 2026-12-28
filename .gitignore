@@ -21,3 +21,7 @@ __pycache__/
 # Phase 4 auth (dev mail capture contains live tokens - never commit)
 backend/.mail-capture.jsonl
 .mail-capture.jsonl
+
+# Phase 5 AI model weights (download: python -m app.ai.download_models)
+backend/models/
+*.onnx

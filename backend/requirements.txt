@@ -9,3 +9,9 @@ uvicorn[standard]==0.40.0
 argon2-cffi==25.1.0
 PyJWT[crypto]==2.10.1
 httpx==0.28.1
+
+# Phase 5.1 local CPU inference (ONNX; weights downloaded separately, never committed)
+onnxruntime==1.32.0
+numpy==2.5.5
+Pillow==13.0.0
+tokenizers==0.22.2

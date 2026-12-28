@@ -1,0 +1,150 @@
+{
+  "manifest_version": 1,
+  "models": {
+    "image": {
+      "artifact_repo": "onnx-community/siglip2-base-patch16-256-ONNX",
+      "dimension": 768,
+      "files": [
+        {
+          "bytes": 94737653,
+          "local": "siglip2/vision_model_int8.onnx",
+          "path": "onnx/vision_model_int8.onnx",
+          "sha256": "8243a496e524bf8fa19830ff42a40a4bae2e97acc2e288d4ae97601edf954977"
+        },
+        {
+          "bytes": 394,
+          "local": "siglip2/preprocessor_config.json",
+          "path": "preprocessor_config.json",
+          "sha256": "d14ba2ee3fd816f3de8abaddc31953565128eaf37c73ad4bed32101a98465aff"
+        },
+        {
+          "bytes": 458,
+          "local": "siglip2/config.json",
+          "path": "config.json",
+          "sha256": "795a8e216ebb51ad5043e128e557c45279b686bd672221fbe01279a7b8cb79c9"
+        }
+      ],
+      "kind": "image",
+      "license": "apache-2.0 (upstream google/siglip2-base-patch16-256; ONNX export repo declares no separate license)",
+      "model_id": "google/siglip2-base-patch16-256",
+      "preprocessing": {
+        "layout": "NCHW float32",
+        "mean": [
+          0.5,
+          0.5,
+          0.5
+        ],
+        "resample": "bilinear",
+        "rescale": "1/255",
+        "size": [
+          256,
+          256
+        ],
+        "std": [
+          0.5,
+          0.5,
+          0.5
+        ]
+      },
+      "revision": "d1114256522a37ffa257a0a58017348ab0058db2",
+      "upstream_revision": "3f9f96cb90da5dbc758b01813f2f6f1aee24c1ab",
+      "io": {
+        "inputs": [
+          {
+            "name": "pixel_values",
+            "shape": [
+              "batch",
+              "3",
+              "256",
+              "256"
+            ],
+            "type": "tensor(float)"
+          }
+        ],
+        "outputs": [
+          {
+            "name": "last_hidden_state",
+            "shape": [
+              "batch",
+              256,
+              768
+            ]
+          },
+          {
+            "name": "pooler_output",
+            "shape": [
+              "batch",
+              768
+            ],
+            "used": true
+          }
+        ]
+      }
+    },
+    "text": {
+      "artifact_repo": "sentence-transformers/all-MiniLM-L6-v2",
+      "dimension": 384,
+      "files": [
+        {
+          "bytes": 23046789,
+          "local": "minilm/model_quint8_avx2.onnx",
+          "path": "onnx/model_quint8_avx2.onnx",
+          "sha256": "b941bf19f1f1283680f449fa6a7336bb5600bdcd5f84d10ddc5cd72218a0fd21"
+        },
+        {
+          "bytes": 466247,
+          "local": "minilm/tokenizer.json",
+          "path": "tokenizer.json",
+          "sha256": "be50c3628f2bf5bb5e3a7f17b1f74611b2561a3a27eeab05e5aa30f411572037"
+        },
+        {
+          "bytes": 350,
+          "local": "minilm/tokenizer_config.json",
+          "path": "tokenizer_config.json",
+          "sha256": "acb92769e8195aabd29b7b2137a9e6d6e25c476a4f15aa4355c233426c61576b"
+        },
+        {
+          "bytes": 612,
+          "local": "minilm/config.json",
+          "path": "config.json",
+          "sha256": "953f9c0d463486b10a6871cc2fd59f223b2c70184f49815e7efbcab5d8908b41"
+        },
+        {
+          "bytes": 190,
+          "local": "minilm/pooling_config.json",
+          "path": "1_Pooling/config.json",
+          "sha256": "4be450dde3b0273bb9787637cfbd28fe04a7ba6ab9d36ac48e92b11e350ffc23"
+        }
+      ],
+      "kind": "text",
+      "license": "apache-2.0",
+      "model_id": "sentence-transformers/all-MiniLM-L6-v2",
+      "preprocessing": {
+        "layout": "input_ids/attention_mask/token_type_ids int64",
+        "max_length": 256,
+        "pooling": "attention-mask mean pooling if token-level output",
+        "tokenizer": "tokenizer.json (WordPiece)"
+      },
+      "revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+      "io": {
+        "inputs": [
+          "input_ids",
+          "attention_mask",
+          "token_type_ids"
+        ],
+        "outputs": [
+          {
+            "name": "last_hidden_state",
+            "shape": [
+              "batch",
+              "sequence",
+              384
+            ],
+            "pooling": "attention-mask mean"
+          }
+        ]
+      }
+    }
+  },
+  "preprocessing_version": "phase5.1-v1"
+}

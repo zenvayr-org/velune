@@ -19,3 +19,5 @@ tokenizers==0.22.2
 
 # Phase 5.5 optional Gemini stylist adapter (server-only, default off)
 google-genai==3.12.0
+# Phase 6.2 signed product-media uploads (secret FastAPI-only)
+cloudinary==1.49.0

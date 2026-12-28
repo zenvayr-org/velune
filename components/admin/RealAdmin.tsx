@@ -6,6 +6,7 @@ import {
 } from "@/lib/api/store-client";
 import { useVeluneStore } from "@/store/useVeluneStore";
 import AssistantPanel from "@/components/admin/AssistantPanel";
+import MediaUploader from "@/components/admin/MediaUploader";
 
 /**
  * Phase 4 real admin (API mode only): analytics, catalog price/stock,
@@ -16,7 +17,7 @@ import AssistantPanel from "@/components/admin/AssistantPanel";
 const btn = "inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-full bg-ink px-5 text-sm font-medium text-ivory transition hover:bg-crimson disabled:opacity-50";
 const ghost = "glass-soft inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-full px-4 text-sm transition hover:bg-white/70";
 const input = "glass-soft h-10 rounded-full px-4 text-sm outline-none";
-type Tab = "overview" | "products" | "assistant" | "orders" | "customers" | "coupons";
+type Tab = "overview" | "products" | "media" | "assistant" | "orders" | "customers" | "coupons";
 
 export default function RealAdmin() {
   const notify = useVeluneStore((s) => s.notify);
@@ -67,7 +68,7 @@ export default function RealAdmin() {
     <div className="mt-12">
       {error && <p role="alert" className="mb-6 rounded-2xl bg-crimson/10 px-5 py-3 text-sm text-crimson">{error}</p>}
       <div className="flex gap-2 overflow-x-auto pb-2" role="tablist" aria-label="Admin">
-        {(["overview", "products", "assistant", "orders", "customers", "coupons"] as Tab[]).map((t) => (
+        {(["overview", "products", "media", "assistant", "orders", "customers", "coupons"] as Tab[]).map((t) => (
           <button key={t} type="button" role="tab" aria-selected={tab === t}
             onClick={() => setTab(t)}
             className={`h-11 shrink-0 cursor-pointer rounded-full px-5 text-sm capitalize transition ${tab === t ? "bg-ink text-ivory" : "glass-soft hover:bg-white/70"}`}>{t}</button>
@@ -123,6 +124,8 @@ export default function RealAdmin() {
           ))}
         </div>
       )}
+
+      {tab === "media" && <MediaUploader products={products} />}
 
       {tab === "assistant" && <AssistantPanel products={products} />}
 

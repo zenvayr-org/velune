@@ -84,7 +84,10 @@ async def product_out(session: AsyncSession, p: m.Product) -> dict:
         "is_trending": p.is_trending, "rating_avg": float(p.rating_avg),
         "review_count": p.review_count,
         "images": [{"id": i.id, "src": i.src, "alt": i.alt, "position": i.position,
-                    "presentation": i.presentation} for i in p.images],
+                    "presentation": i.presentation, "provider": i.provider,
+                    "public_id": i.public_id, "version": i.version,
+                    "width": i.width, "height": i.height, "format": i.format}
+                   for i in p.images],
         "variants": [variant_out(v, p) for v in p.variants],
         "created_at": p.source_created_at or p.created_at,
     }

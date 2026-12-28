@@ -10,7 +10,8 @@ BACKEND_DIR = Path(__file__).resolve().parent.parent
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
-        env_file=BACKEND_DIR / ".env", env_file_encoding="utf-8", extra="ignore"
+        env_file=BACKEND_DIR / ".env", env_file_encoding="utf-8", extra="ignore",
+        populate_by_name=True
     )
 
     app_env: str = Field(default="development", alias="APP_ENV")
@@ -80,6 +81,41 @@ class Settings(BaseSettings):
         default=8000, alias="GEMINI_MAX_RESPONSE_CHARS")
     gemini_rate_limit_per_minute: int = Field(
         default=10, alias="GEMINI_RATE_LIMIT_PER_MINUTE")
+
+    # --- Phase 6.1/6.2 external providers -----------------------------------
+    # Media: "local" (dev adapter, no external writes, default) or
+    # "cloudinary" (signed direct uploads; secret stays in FastAPI only).
+    # Credentials alone never enable live uploads: MEDIA_BACKEND must be
+    # set explicitly to "cloudinary" in a dedicated environment.
+    media_backend: str = Field(default="local", alias="MEDIA_BACKEND")
+    cloudinary_cloud_name: str | None = Field(
+        default=None, alias="CLOUDINARY_CLOUD_NAME")
+    cloudinary_api_key: str | None = Field(
+        default=None, alias="CLOUDINARY_API_KEY")
+    cloudinary_api_secret: str | None = Field(
+        default=None, alias="CLOUDINARY_API_SECRET")
+    # Server-controlled upload folder prefix inside the Cloudinary account.
+    cloudinary_folder: str = Field(default="velune/products",
+                                   alias="CLOUDINARY_FOLDER")
+    media_max_bytes: int = Field(default=10 * 1024 * 1024,
+                                 alias="MEDIA_MAX_BYTES")
+    media_max_pixels: int = Field(default=25_000_000,
+                                  alias="MEDIA_MAX_PIXELS")
+    media_intent_ttl_seconds: int = Field(default=900,
+                                          alias="MEDIA_INTENT_TTL_SECONDS")
+    # Local adapter storage (git-ignored); never customer portraits.
+    media_local_dir: str = Field(default=".local-media", alias="MEDIA_LOCAL_DIR")
+    # Observability / checkout modes (6.5 wires Sentry; declared here so
+    # provider status is complete from 6.1). Payments stay simulated.
+    sentry_dsn: str | None = Field(default=None, alias="SENTRY_DSN")
+    sentry_environment: str = Field(default="development",
+                                    alias="SENTRY_ENVIRONMENT")
+    payment_mode: str = Field(default="simulated", alias="PAYMENT_MODE")
+    shipping_mode: str = Field(default="simulated", alias="SHIPPING_MODE")
+    # Bounded provider HTTP behaviour (safe/idempotent retries only).
+    provider_timeout_seconds: float = Field(default=10.0,
+                                            alias="PROVIDER_TIMEOUT_SECONDS")
+    provider_max_retries: int = Field(default=2, alias="PROVIDER_MAX_RETRIES")
 
     @property
     def ranking_weights(self) -> dict[str, float]:

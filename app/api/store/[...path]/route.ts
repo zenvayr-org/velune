@@ -60,6 +60,16 @@ const ALLOWED: { pattern: RegExp; methods: string[] }[] = [
   { pattern: /^admin\/products\/[a-z0-9-]+\/variants$/, methods: ["POST"] },
   { pattern: /^admin\/variants\/[^/]+$/, methods: ["PATCH"] },
   { pattern: /^admin\/products\/[a-z0-9-]+\/images$/, methods: ["POST"] },
+  // Phase 6.2 product media: intent/finalize/order/patch via proxy; the
+  // file itself uploads browser->Cloudinary (signed) or, in local dev,
+  // browser->local adapter endpoint (multipart, size-capped below).
+  { pattern: /^admin\/products\/[a-z0-9-]+\/media$/, methods: ["GET"] },
+  { pattern: /^admin\/products\/[a-z0-9-]+\/media\/intents$/, methods: ["POST"] },
+  { pattern: new RegExp(`^admin/products/[a-z0-9-]+/media/intents/${UUID}/finalize$`), methods: ["POST"] },
+  { pattern: /^admin\/products\/[a-z0-9-]+\/media\/order$/, methods: ["PUT"] },
+  { pattern: new RegExp(`^admin/products/[a-z0-9-]+/media/${UUID}$`), methods: ["PATCH"] },
+  { pattern: new RegExp(`^admin/media/local-upload/${UUID}$`), methods: ["POST"] },
+  { pattern: /^admin\/media\/local-assets\/.+$/, methods: ["GET"] },
   { pattern: new RegExp(`^admin/products/[a-z0-9-]+/images/${UUID}$`), methods: ["DELETE"] },
   { pattern: /^admin\/categories$/, methods: ["GET", "POST"] },
   { pattern: /^admin\/categories\/[a-z0-9-]+$/, methods: ["PATCH", "DELETE"] },
@@ -99,7 +109,7 @@ const ALLOWED: { pattern: RegExp; methods: string[] }[] = [
   { pattern: new RegExp(`^ai/admin/assistant/drafts/${UUID}/(retry|approve|reject|reindex)$`), methods: ["POST"] },
 ];
 
-const MAX_VISUAL_BYTES = 6 * 1024 * 1024; // browser resizes first; FastAPI caps at 5 MiB decoded file
+const MAX_VISUAL_BYTES = 11 * 1024 * 1024; // visual 5MiB / media 10MiB caps enforced in FastAPI // browser resizes first; FastAPI caps at 5 MiB decoded file
 
 const ALLOWED_QUERY = new Set([
   "q", "category", "collection", "gender", "fabric", "occasion",
@@ -159,7 +169,7 @@ async function proxy(req: NextRequest, ctx: { params: Promise<{ path: string[] }
   }
   const hasBody = !["GET", "DELETE"].includes(req.method);
   let body: BodyInit | undefined;
-  if (hasBody && path === "ai/visual-search") {
+  if (hasBody && (path === "ai/visual-search" || path.startsWith("admin/media/local-upload/"))) {
     if (!(req.headers.get("content-type") ?? "").startsWith("multipart/form-data")) {
       return error(422, "invalid_image", "Upload the photo as multipart form data.");
     }
@@ -185,6 +195,13 @@ async function proxy(req: NextRequest, ctx: { params: Promise<{ path: string[] }
         signal: AbortSignal.timeout(path.startsWith("ai/") ? 30_000 : 10_000),
         cache: "no-store",
       });
+    if (path.startsWith("admin/media/local-assets/")) {
+      return new NextResponse(await res.arrayBuffer(), {
+        status: res.status,
+        headers: { "content-type": res.headers.get("content-type") ?? "image/jpeg",
+                   "cache-control": "private, no-store" },
+      });
+    }
     const text = await res.text();
     return new NextResponse(text || null, {
       status: res.status,

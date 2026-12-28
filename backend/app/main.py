@@ -18,13 +18,15 @@ from app.config import get_settings
 from app.db import make_engine, make_session_factory
 from app.errors import ApiError
 from app import auth as auth_core
-from app.routers import admin, ai, auth, cart_checkout, customer, public
+from app.providers import provider_status, validate_startup
+from app.routers import admin, ai, auth, cart_checkout, customer, media, public
 
 logger = logging.getLogger("velune.api")
 
 
 def create_app(session_factory=None, settings=None) -> FastAPI:
     settings = settings or get_settings()
+    validate_startup(settings)  # fail clearly on security-critical config
     is_prod = settings.app_env == "production"
 
     @asynccontextmanager
@@ -92,7 +94,11 @@ def create_app(session_factory=None, settings=None) -> FastAPI:
 
     @app.get("/health", tags=["health"])
     async def health():
-        return {"status": "ok", "service": "velune-api", "phase": 4}
+        # Provider states + missing variable names only; never credentials
+        # or raw upstream errors (Phase 6.1).
+        return {"status": "ok", "service": "velune-api", "phase": 6,
+                "providers": {name: s.public() for name, s in
+                              provider_status(settings).items()}}
 
     @app.get("/ready", tags=["health"])
     async def ready(request: Request):
@@ -107,7 +113,7 @@ def create_app(session_factory=None, settings=None) -> FastAPI:
         return {"status": "ready"}
 
     for router in (public.router, customer.router, cart_checkout.router,
-                   admin.router, ai.router, auth.router):
+                   admin.router, ai.router, auth.router, media.router):
         app.include_router(router, prefix="/api/v1")
     # Health/readiness also under /api/v1 for the Next.js proxy allowlist.
     app.add_api_route("/api/v1/health", health, methods=["GET"], tags=["health"])

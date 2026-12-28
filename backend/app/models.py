@@ -291,9 +291,66 @@ class ProductImage(Base):
     position: Mapped[int] = mapped_column(Integer, nullable=False)
     # Frontend presentation hints: {crop:{size,position}, filter, exactColour, position}
     presentation: Mapped[dict | None] = mapped_column(JSONB)
+    # Phase 6.2 verified provider metadata (NULL for seeded/legacy rows).
+    provider: Mapped[str | None] = mapped_column(String(32))  # cloudinary|local
+    public_id: Mapped[str | None] = mapped_column(String(300), index=True)
+    version: Mapped[int | None] = mapped_column(Integer)
+    width: Mapped[int | None] = mapped_column(Integer)
+    height: Mapped[int | None] = mapped_column(Integer)
+    format: Mapped[str | None] = mapped_column(String(16))
+    bytes: Mapped[int | None] = mapped_column(Integer)
     created_at: Mapped[datetime] = _created()
+    updated_at: Mapped[datetime] = _updated()
 
     product: Mapped[Product] = relationship(back_populates="images")
+
+
+class MediaUploadIntent(Base):
+    """Phase 6.2 server-created upload intent (admin product media only).
+
+    The asset identifier, policy and expiry are chosen by FastAPI; the
+    browser only receives scoped signed fields. Finalize matches the
+    verified provider response against this row exactly once (repeat
+    finalize returns the same image). Customer portraits and visual-search
+    submissions never enter this pipeline.
+    """
+
+    __tablename__ = "media_upload_intents"
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('pending','finalized','expired','rejected')",
+            name="ck_media_intents_status"),
+        CheckConstraint("max_bytes > 0", name="ck_media_intents_max_bytes"),
+        Index("ix_media_intents_product_status", "product_id", "status"),
+    )
+
+    id: Mapped[uuid.UUID] = _pk()
+    product_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("products.id", ondelete="CASCADE"), nullable=False, index=True)
+    admin_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), index=True)
+    provider: Mapped[str] = mapped_column(String(32), nullable=False)
+    public_id: Mapped[str] = mapped_column(String(300), unique=True, nullable=False)
+    # add = new image at position; replace = swap replace_image_id on finalize
+    mode: Mapped[str] = mapped_column(
+        String(16), default="add", server_default=text("'add'"), nullable=False)
+    replace_image_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("product_images.id", ondelete="SET NULL"))
+    position: Mapped[int] = mapped_column(Integer, nullable=False)
+    alt: Mapped[str] = mapped_column(
+        String(400), default="", server_default=text("''"), nullable=False)
+    allowed_formats: Mapped[list] = mapped_column(JSONB, nullable=False)
+    max_bytes: Mapped[int] = mapped_column(Integer, nullable=False)
+    max_pixels: Mapped[int] = mapped_column(Integer, nullable=False)
+    status: Mapped[str] = mapped_column(
+        String(16), default="pending", server_default=text("'pending'"),
+        nullable=False)
+    finalized_image_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("product_images.id", ondelete="SET NULL"))
+    expires_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False)
+    created_at: Mapped[datetime] = _created()
+    updated_at: Mapped[datetime] = _updated()
 
 
 class ProductVariant(Base):

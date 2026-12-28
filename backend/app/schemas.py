@@ -327,14 +327,46 @@ class ReviewModerationIn(BaseModel):
 
 
 # ----------------------------------------------------------------------- AI
-class VisualSearchIn(BaseModel):
-    image_url: str | None = None
-    limit: int = Field(default=12, ge=1, le=50)
+class AiSearchFilters(BaseModel):
+    """Filters applied to eligible variants BEFORE vector ranking (5.3)."""
+    model_config = ConfigDict(extra="forbid")
+
+    currency: str = Field(default="USD", pattern=r"^[A-Z]{3}$")
+    min_price_minor: int | None = Field(default=None, ge=0)
+    max_price_minor: int | None = Field(default=None, ge=0)
+    size: str | None = Field(default=None, max_length=32)
+    color: str | None = Field(default=None, max_length=80)
+    in_stock: bool = True
 
 
 class SemanticSearchIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     query: str = Field(min_length=1, max_length=500)
     limit: int = Field(default=12, ge=1, le=50)
+    filters: AiSearchFilters = AiSearchFilters()
+
+
+class AiThumbnailOut(BaseModel):
+    src: str
+    alt: str
+
+
+class AiSearchItemOut(BaseModel):
+    rank: int
+    product: ProductOut
+    link: str
+    matching_variant_sku: str
+    thumbnail: AiThumbnailOut | None = None
+
+
+class AiSearchOut(BaseModel):
+    """Real ranked results. No similarity score is exposed (never a
+    probability); order is exact pgvector cosine with stable tie-break."""
+    status: Literal["ok"] = "ok"
+    mode: Literal["visual", "semantic", "similar"]
+    total: int
+    results: list[AiSearchItemOut] = []
 
 
 class StylistIn(BaseModel):

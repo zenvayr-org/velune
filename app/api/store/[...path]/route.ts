@@ -77,13 +77,20 @@ const ALLOWED: { pattern: RegExp; methods: string[] }[] = [
   { pattern: new RegExp(`^admin/reviews/${UUID}$`), methods: ["PATCH"] },
   { pattern: /^admin\/analytics\/summary$/, methods: ["GET"] },
   { pattern: /^admin\/audit-events$/, methods: ["GET"] },
+  // AI search (Phase 5.3): public, real pgvector results; visual upload is
+  // multipart, byte-limited below, processed in memory by FastAPI.
+  { pattern: /^ai\/visual-search$/, methods: ["POST"] },
+  { pattern: /^ai\/semantic-search$/, methods: ["POST"] },
+  { pattern: /^ai\/similar\/[a-z0-9-]+$/, methods: ["GET"] },
 ];
+
+const MAX_VISUAL_BYTES = 6 * 1024 * 1024; // browser resizes first; FastAPI caps at 5 MiB decoded file
 
 const ALLOWED_QUERY = new Set([
   "q", "category", "collection", "gender", "fabric", "occasion",
   "min_price_minor", "max_price_minor", "size", "color", "in_stock",
   "is_new", "is_trending", "sort", "page", "page_size", "product_slug",
-  "shipping_method", "status", "position",
+  "shipping_method", "status", "position", "limit", "currency",
 ]);
 // Browser Authorization / identity / role headers are deliberately absent.
 const FORWARDED_HEADERS = ["content-type", "idempotency-key", "x-guest-cart-token"];
@@ -136,13 +143,32 @@ async function proxy(req: NextRequest, ctx: { params: Promise<{ path: string[] }
     // Unreadable cookie: continue as guest; FastAPI returns 401 where needed.
   }
   const hasBody = !["GET", "DELETE"].includes(req.method);
+  let body: BodyInit | undefined;
+  if (hasBody && path === "ai/visual-search") {
+    if (!(req.headers.get("content-type") ?? "").startsWith("multipart/form-data")) {
+      return error(422, "invalid_image", "Upload the photo as multipart form data.");
+    }
+    const declared = Number(req.headers.get("content-length") ?? 0);
+    if (declared > MAX_VISUAL_BYTES) {
+      return error(413, "image_too_large",
+        "That photo is too large. Resize it below 5 MiB and try again.");
+    }
+    const buf = await req.arrayBuffer();
+    if (buf.byteLength > MAX_VISUAL_BYTES) {
+      return error(413, "image_too_large",
+        "That photo is too large. Resize it below 5 MiB and try again.");
+    }
+    body = buf;
+  } else if (hasBody) {
+    body = await req.text();
+  }
   try {
     const res = await fetch(
       `${upstream.replace(/\/$/, "")}/api/v1/${path}${query.size ? `?${query}` : ""}`,
       {
-        method: req.method, headers,
-        body: hasBody ? await req.text() : undefined,
-        signal: AbortSignal.timeout(10_000), cache: "no-store",
+        method: req.method, headers, body,
+        signal: AbortSignal.timeout(path.startsWith("ai/") ? 30_000 : 10_000),
+        cache: "no-store",
       });
     const text = await res.text();
     return new NextResponse(text || null, {

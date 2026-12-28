@@ -257,3 +257,77 @@ export const adminApi = {
     request<Record<string, unknown>>("admin/coupons",
       { method: "POST", body: JSON.stringify({ code, percent_off }) }),
 };
+
+/** Phase 5.3 real AI search (API mode only). Results are real catalog
+ *  products ranked by exact pgvector cosine; no similarity score is shown. */
+export interface AiSearchFilters {
+  currency?: string; min_price_minor?: number; max_price_minor?: number;
+  size?: string; color?: string; in_stock?: boolean;
+}
+export interface AiSearchItem {
+  rank: number; product: ApiProduct; link: string;
+  matching_variant_sku: string;
+  thumbnail: { src: string; alt: string } | null;
+}
+export interface AiSearchResponse {
+  status: "ok"; mode: "visual" | "semantic" | "similar";
+  total: number; results: AiSearchItem[];
+}
+
+async function aiRequest(path: string, init: RequestInit): Promise<AiSearchResponse> {
+  const res = await fetch(`/api/store/${path}`, init);
+  const body = await res.json().catch(() => null);
+  if (!res.ok) {
+    const err = body?.error;
+    throw new StoreApiError(res.status, err?.code ?? "ai_error",
+      err?.message ?? `AI search failed (${res.status}).`);
+  }
+  return body as AiSearchResponse;
+}
+
+/** Resize in the browser before proxying (max 1024px, JPEG) so large
+ *  photos stay under the proxy/backend byte limits. */
+export async function resizeImageForSearch(file: File): Promise<Blob> {
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, 1024 / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+  canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return file;
+  ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  return new Promise((resolve) =>
+    canvas.toBlob((b) => resolve(b ?? file), "image/jpeg", 0.88));
+}
+
+export const aiSearchApi = {
+  semantic(query: string, filters: AiSearchFilters = {},
+           signal?: AbortSignal): Promise<AiSearchResponse> {
+    return aiRequest("ai/semantic-search", {
+      method: "POST", signal,
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ query, limit: 12, filters }),
+    });
+  },
+  async visual(file: File, filters: AiSearchFilters = {},
+               signal?: AbortSignal): Promise<AiSearchResponse> {
+    const resized = await resizeImageForSearch(file);
+    const form = new FormData();
+    form.set("file", resized, "search.jpg");
+    form.set("limit", "12");
+    for (const [k, v] of Object.entries(filters)) {
+      if (v !== undefined) form.set(k, String(v));
+    }
+    return aiRequest("ai/visual-search", { method: "POST", body: form, signal });
+  },
+  similar(productIdOrSlug: string, signal?: AbortSignal): Promise<AiSearchResponse> {
+    return aiRequest(`ai/similar/${encodeURIComponent(productIdOrSlug)}?limit=8`,
+      { method: "GET", signal });
+  },
+  /** Clearly-labelled keyword fallback when semantic search is unavailable. */
+  async keyword(query: string, signal?: AbortSignal): Promise<Product[]> {
+    const page = await request<ApiPage<ApiProduct>>(
+      `search?q=${encodeURIComponent(query)}&page=1&page_size=12`, { signal });
+    return page.items.map(toProduct);
+  },
+};

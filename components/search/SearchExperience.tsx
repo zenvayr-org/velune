@@ -9,9 +9,11 @@ import {
   validateImageFile, type ParsedSearch, type SearchResult,
 } from "@/lib/ai/search-service";
 import { mockProducts } from "@/lib/mock-data";
+import { STORE_API_ENABLED, StoreApiError, aiSearchApi, toProduct } from "@/lib/api/store-client";
 import { useVeluneStore } from "@/store/useVeluneStore";
 
 const service = new MockSearchService(mockProducts);
+let activeSearch: AbortController | null = null; // cancellation handle
 
 /** Sample average colour locally via canvas; image never leaves device. */
 async function sampleColour(file: File): Promise<string | undefined> {
@@ -40,6 +42,9 @@ export default function SearchExperience() {
   const [preview, setPreview] = useState<string | null>(null);
   const [visualNote, setVisualNote] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
+  const [modeNote, setModeNote] = useState<string | null>(null);
+  const [consent, setConsent] = useState(false);
+
   const fileRef = useRef<HTMLInputElement>(null);
   const searchHistory = useVeluneStore((s) => s.searchHistory);
   const addSearchHistory = useVeluneStore((s) => s.addSearchHistory);
@@ -48,14 +53,48 @@ export default function SearchExperience() {
   const runText = useCallback(async (q: string) => {
     const trimmed = q.trim();
     if (!trimmed) { setResults(null); setParsed(null); return; }
+    activeSearch?.abort();
+    const controller = new AbortController();
+    activeSearch = controller;
     setLoading(true); setError(null); setVisualNote(null); setPreview(null);
-    setParsed(parseSearchQuery(trimmed));
+    setModeNote(null);
+    const parsedQuery = parseSearchQuery(trimmed);
+    setParsed(parsedQuery);
     try {
-      const found = await service.searchText(trimmed);
-      setResults(found);
+      if (STORE_API_ENABLED) {
+        try {
+          const res = await aiSearchApi.semantic(trimmed, {
+            ...(parsedQuery.maxPrice ? { max_price_minor: parsedQuery.maxPrice * 100 } : {}),
+            ...(parsedQuery.colours[0] ? { color: parsedQuery.colours[0] } : {}),
+          }, controller.signal);
+          setResults(res.results.map((r) => ({
+            product: toProduct(r.product), score: 0,
+            reasons: ["Semantic match"],
+          })));
+          setModeNote("Real semantic search (MiniLM) over the store catalog.");
+        } catch (err) {
+          if (controller.signal.aborted) return;
+          if (err instanceof StoreApiError && err.status === 503) {
+            const found = await aiSearchApi.keyword(trimmed, controller.signal);
+            setResults(found.map((product) => ({
+              product, score: 0, reasons: ["Keyword match"],
+            })));
+            setModeNote("Semantic search is unavailable right now — showing clearly labelled keyword results instead.");
+          } else throw err;
+        }
+      } else {
+        const found = await service.searchText(trimmed);
+        if (controller.signal.aborted) return;
+        setResults(found);
+      }
       addSearchHistory(trimmed);
-    } catch { setError("Search could not run in this demo. Try again."); }
-    finally { setLoading(false); }
+    } catch {
+      if (!controller.signal.aborted) {
+        setError(STORE_API_ENABLED
+          ? "Search could not reach the store backend. Check the connection and try again — browsing and cart still work."
+          : "Search could not run in this demo. Try again.");
+      }
+    } finally { if (!controller.signal.aborted) setLoading(false); }
   }, [addSearchHistory]);
 
   useEffect(() => {
@@ -68,15 +107,38 @@ export default function SearchExperience() {
     if (!file) return;
     const problem = validateImageFile(file);
     if (problem) { setError(problem); return; }
-    setError(null); setLoading(true); setParsed(null);
+    if (STORE_API_ENABLED && !consent) {
+      setError("Please confirm you understand the photo will be sent to the store backend for visual search (processed in memory, not stored).");
+      return;
+    }
+    activeSearch?.abort();
+    const controller = new AbortController();
+    activeSearch = controller;
+    setError(null); setLoading(true); setParsed(null); setModeNote(null);
     setPreview(URL.createObjectURL(file));
-    const dominantColour = await sampleColour(file);
     try {
-      const found = await service.searchVisual({ fileName: file.name, dominantColour });
-      setResults(found);
-      setVisualNote(`Simulated visual match${dominantColour ? ` from ${dominantColour.toLowerCase()} tones sampled on your device` : ""}. Your image was not uploaded.`);
-    } catch { setError("Visual search could not run in this demo."); }
-    finally { setLoading(false); }
+      if (STORE_API_ENABLED) {
+        const res = await aiSearchApi.visual(file, {}, controller.signal);
+        setResults(res.results.map((r) => ({
+          product: toProduct(r.product), score: 0,
+          reasons: ["Visual match"],
+        })));
+        setVisualNote("Real visual search (SigLIP 2). Your photo was resized in your browser, processed in memory by the store backend, not stored, and never sent to Gemini.");
+      } else {
+        const dominantColour = await sampleColour(file);
+        const found = await service.searchVisual({ fileName: file.name, dominantColour });
+        if (controller.signal.aborted) return;
+        setResults(found);
+        setVisualNote(`Simulated visual match${dominantColour ? ` from ${dominantColour.toLowerCase()} tones sampled on your device` : ""}. Your image was not uploaded.`);
+      }
+    } catch (err) {
+      if (!controller.signal.aborted) {
+        setResults(null);
+        setError(err instanceof StoreApiError
+          ? `${err.message} No matches were invented — try a clearer clothing photo, or search by description instead.`
+          : "Visual search could not run. No matches were invented — try again or search by description.");
+      }
+    } finally { if (!controller.signal.aborted) setLoading(false); }
   };
 
   const chips = useMemo(() => {
@@ -116,7 +178,15 @@ export default function SearchExperience() {
           : <span className="glass-soft grid size-12 place-items-center rounded-full"><Camera className="size-5" strokeWidth={1.5} /></span>}
         <div className="min-w-0 flex-1">
           <p className="font-display text-xl">Search by image</p>
-          <p className="text-sm text-ink-soft">Drag a photo here or upload one. It stays on your device — matching is simulated in this demo.</p>
+          <p className="text-sm text-ink-soft">{STORE_API_ENABLED
+            ? "Drag a clothing photo here or upload one. It will be resized in your browser, then sent to the store backend for visual search — processed in memory, not stored, never sent to Gemini. (The Atelier portrait preview stays entirely on your device.)"
+            : "Drag a photo here or upload one. It stays on your device — matching is simulated in this demo."}</p>
+          {STORE_API_ENABLED && (
+            <label className="mt-2 flex cursor-pointer items-start gap-2 text-[13px] text-ink-soft">
+              <input type="checkbox" checked={consent}
+                onChange={(e) => setConsent(e.target.checked)} className="mt-0.5" />
+              I understand my photo will be sent to the store backend for this search.
+            </label>)}
         </div>
         <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" className="sr-only"
           aria-label="Upload an image to search" onChange={(e) => void runVisual(e.target.files?.[0])} />
@@ -128,6 +198,7 @@ export default function SearchExperience() {
 
       {error && <p role="alert" className="mt-4 rounded-2xl bg-crimson/10 px-5 py-3 text-sm text-crimson">{error}</p>}
       {visualNote && <p className="mt-4 text-sm text-ink-soft">{visualNote}</p>}
+      {modeNote && <p className="mt-4 text-sm text-ink-soft">{modeNote}</p>}
 
       {results === null && !loading && (
         <div className="mt-8 grid gap-8 md:grid-cols-2">
@@ -172,7 +243,12 @@ export default function SearchExperience() {
 
       {loading && (
         <p className="mt-12 flex items-center gap-3 text-ink-soft" role="status">
-          <LoaderCircle className="size-5 animate-spin" /> Reading your brief and matching the catalog (simulated)…
+          <LoaderCircle className="size-5 animate-spin" />
+          {STORE_API_ENABLED ? "Matching the real catalog…" : "Reading your brief and matching the catalog (simulated)…"}
+          <button type="button" onClick={() => { activeSearch?.abort(); setLoading(false); }}
+            className="cursor-pointer rounded-full border border-ink/20 px-4 py-1.5 text-[13px] transition hover:bg-white/70">
+            Cancel search
+          </button>
         </p>
       )}
 
@@ -185,7 +261,7 @@ export default function SearchExperience() {
 
       {!loading && results !== null && results.length > 0 && (
         <>
-          <p className="mt-8 text-sm text-ink-muted">{results.length} piece{results.length === 1 ? "" : "s"} matched · simulated semantic search over the mock catalog</p>
+          <p className="mt-8 text-sm text-ink-muted">{results.length} piece{results.length === 1 ? "" : "s"} matched{STORE_API_ENABLED ? " · real catalog" : " · simulated semantic search over the mock catalog"}</p>
           <div className="mt-5 grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 lg:grid-cols-4">
             {results.map(({ product, reasons }) => (
               <div key={product.id}>

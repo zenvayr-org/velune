@@ -352,13 +352,20 @@ async def test_customer_wishlist_reviews_addresses(factory):
 
 
 async def test_ai_endpoints_unavailable_not_fabricated(factory):
+    # 5.3 made semantic/visual/similar real; stylist stays 503 until 5.5.
+    # Without model files semantic search must 503, never fabricate.
     async with client_for(factory) as client:
-        for path, payload in (("/api/v1/ai/semantic-search", {"query": "red dress"}),
-                              ("/api/v1/ai/visual-search", {}),
-                              ("/api/v1/ai/stylist", {"message": "evening look"})):
-            resp = await client.post(path, json=payload)
-            assert resp.status_code == 503
+        resp = await client.post("/api/v1/ai/stylist",
+                                 json={"message": "evening look"})
+        assert resp.status_code == 503
+        assert resp.json()["error"]["code"] == "ai_unavailable"
+        resp = await client.post("/api/v1/ai/semantic-search",
+                                 json={"query": "red dress"})
+        assert resp.status_code in (200, 503)
+        if resp.status_code == 503:
             assert resp.json()["error"]["code"] == "ai_unavailable"
+        resp = await client.post("/api/v1/ai/visual-search", json={})
+        assert resp.status_code == 422  # multipart file required
 
 
 async def test_admin_analytics_and_audit(factory):

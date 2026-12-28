@@ -199,3 +199,55 @@ counts identical after rerun (36 text / 64 image ready+active).
 Visual/semantic/similar endpoints over these exact pgvector indexes
 (exact cosine first), Next.js proxy `ai/*` allowlist + multipart
 limits, browser resize + consent copy, keyword fallback labelling.
+
+## 5.3 — Visual and semantic search ✅ (real local)
+
+### Routes (FastAPI `/api/v1`, allowlisted Next.js `/api/store` proxy)
+- `POST /ai/visual-search` — multipart clothing image + form filters.
+  Browser resizes to ≤1024px JPEG before proxying; proxy caps 6 MiB and
+  requires multipart; FastAPI caps 5 MiB / 16 MP, decode-validates
+  JPEG/PNG/WebP, re-encodes to JPEG (EXIF/metadata stripped), processes
+  in memory only, releases after inference, never sends to Gemini.
+  UI informs the user and requires consent before sending; the Atelier
+  portrait preview remains entirely browser-local.
+- `POST /ai/semantic-search` — MiniLM query embedding + filters.
+- `GET /ai/similar/{product_id}` — UUID or slug, text-embedding neighbours,
+  source excluded, 404 unknown/archived, 503 if unindexed.
+- Exact pgvector cosine (`<=>`), no ANN index yet. Publication, currency,
+  price (variant-coalesced), size, colour and inventory filters apply to
+  eligible variants BEFORE ranking; image results dedupe per product by
+  best eligible image; stable tie-break (distance, slug, embedding id).
+  Results carry real product, `/products/{slug}` link, matching variant
+  SKU and thumbnail. No similarity score/probability is exposed.
+- Missing model → `503 ai_unavailable` (shopping unaffected); malformed
+  image → `422 invalid_image`; oversize → `413 image_too_large`.
+  `python-multipart==0.0.37` added.
+
+### Frontend (API mode; demo unchanged and labelled)
+Search UI calls the real endpoints with cancellation (AbortController +
+Cancel button), loading/empty/validation/failure states. Semantic 503 →
+clearly labelled keyword fallback (`/search`); visual outage → actionable
+error, no fabricated matches. Parsed price/colour refinements pass as
+server filters.
+
+### Tests / measured (local disposable PG16+pgvector, seeded+indexed)
+- Backend **46/46** (40 regression + 6 new `test_phase5_search.py` with
+  crafted vectors/fake encoder: red blazer image top + dedupe + archived
+  exact-neighbour excluded, different view same garment, summer query,
+  unavailable size XXL empty, price ceiling, malformed image 422,
+  missing model 503 with catalog still 200, similar excludes source).
+  Phase 3 AI-unavailable test updated: stylist still 503 until 5.5.
+- Frontend tests ✅, lint ✅, typecheck ✅, production build ✅ (demo mode).
+- Real-model smoke (seeded catalog indexed locally, real ONNX):
+  semantic "elegant burgundy outfit for evening" →
+  burgundy-evening-heels, burgundy-suit-men, burgundy-overcoat-women,
+  scarlet-evening-coat, burgundy-clutch; visual runway-blazer photo →
+  black-runway-suit-men, burgundy-suit-men, midnight-blazer,
+  midnight-tailored-suit-men, navy-sculpted-blazer (shared-artwork crops,
+  so tailoring neighbours are expected, not per-product photo evidence);
+  similar/sculpted-blazer → navy/plum/black sculpted blazers,
+  navy-evening-blazer, plum-blazer-men.
+
+### Next dependency (5.4)
+Colour extraction (K-Means), Complete the Look vs similar separation,
+personalized hybrid ranking with principal-scoped history.

@@ -39,5 +39,11 @@
   "tests/test_phase5_inference.py::test_mean_pool_respects_attention_mask",
   "tests/test_phase5_inference.py::test_missing_models_are_explicitly_unavailable",
   "tests/test_phase5_inference.py::test_preprocess_image_shape_range_and_bad_input",
-  "tests/test_phase5_inference.py::test_real_encoders_repeatable_finite_dimensions"
+  "tests/test_phase5_inference.py::test_real_encoders_repeatable_finite_dimensions",
+  "tests/test_phase5_search.py::test_filters_unavailable_size_and_price_ceiling",
+  "tests/test_phase5_search.py::test_malformed_image_and_missing_model",
+  "tests/test_phase5_search.py::test_semantic_summer_query",
+  "tests/test_phase5_search.py::test_similar_excludes_source_and_archived",
+  "tests/test_phase5_search.py::test_visual_different_view_same_garment",
+  "tests/test_phase5_search.py::test_visual_red_blazer_dedupes_and_excludes_archived"
 ]

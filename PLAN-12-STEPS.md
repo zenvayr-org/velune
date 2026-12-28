@@ -75,7 +75,17 @@ blazer), men/women editorial panels top-aligned so heads stay in frame,
 garment crops scaled to fill the 3/4 card height with no pale band, and
 bag/Shop-the-Look thumbnail alt text follows the selected colourway.
 Mobile visual still unverified (browser cannot resize).
-Step 3 is next — do not start it until the user asks.
+Step 3 COMPLETE 2026-12-28 — catalog pages /collections /men /women
+/new-arrivals /accessories /footwear /trending over a centralized 36-product
+mock catalog (typed, seed-driven, scales to 150+), reusable grid with hover
+alternate image, colour dots, wishlist, quick add and accessible quick-view
+modal (colour/size/quantity/availability), functional filters (category,
+gender, collection, price, colour, size, fabric, occasion, availability)
+synchronized with URL parameters, sorting, load more, active-filter chips,
+clear filters, empty state and mobile filter drawer. Pushed to GitHub and
+deployed to Vercel production for Step 3; typecheck/lint/tests/build and
+live route checks passed. Mobile visual still unverified.
+Step 4 (product details) is next — do not start it until the user asks.
 Delivery rule (user, 2026-12-28): when each step is complete, push the code to
 github.com/zenvayr-org/velune AND deploy to Vercel — for every step, not only
 the final one. Email zenvayr@gmail.com before any approval card.

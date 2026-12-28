@@ -44,6 +44,8 @@ export interface Product {
   reviewCount: number;
   isNew?: boolean;
   isTrending?: boolean;
+  /** ISO date the piece joined the catalog (drives "newest" sorting). */
+  createdAt?: string;
 }
 
 export interface Collection {

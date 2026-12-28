@@ -38,3 +38,74 @@ test("homepage sections have data: collections, new, trending, men, women", () =
   assert.ok(mockProducts.some((p) => p.gender === "men"));
   assert.ok(mockProducts.some((p) => p.gender === "women"));
 });
+
+import {
+  applyFilters,
+  catalogFacets,
+  EMPTY_FILTERS,
+  parseFilters,
+  serializeFilters,
+} from "../lib/catalog.ts";
+
+test("catalog has at least 30 unique products across pages", () => {
+  assert.ok(mockProducts.length >= 30, `got ${mockProducts.length}`);
+  assert.equal(new Set(mockProducts.map((p) => p.slug)).size, mockProducts.length);
+  for (const category of ["Accessories", "Footwear", "Tailoring", "Suits"]) {
+    assert.ok(mockProducts.some((p) => p.category === category), category);
+  }
+  assert.ok(mockProducts.filter((p) => p.isNew).length >= 8);
+  assert.ok(mockProducts.filter((p) => p.isTrending).length >= 8);
+  for (const product of mockProducts) {
+    assert.ok(product.images.length >= 1);
+    assert.ok(product.variants.every((v) => v.colorHex.startsWith("#")));
+  }
+});
+
+test("filters: category, colour, size, price, stock, occasion", () => {
+  const byCategory = applyFilters(mockProducts, { ...EMPTY_FILTERS, category: ["Footwear"] });
+  assert.ok(byCategory.length >= 4 && byCategory.every((p) => p.category === "Footwear"));
+
+  const byColor = applyFilters(mockProducts, { ...EMPTY_FILTERS, color: ["Plum"] });
+  assert.ok(byColor.length >= 3);
+  assert.ok(byColor.every((p) => p.variants.some((v) => v.color === "Plum")));
+
+  const bySize = applyFilters(mockProducts, { ...EMPTY_FILTERS, size: ["UK 8"] });
+  assert.ok(bySize.length >= 3 && bySize.every((p) => p.category === "Footwear"));
+
+  const byPrice = applyFilters(mockProducts, { ...EMPTY_FILTERS, maxPrice: 149 });
+  assert.ok(byPrice.length >= 3 && byPrice.every((p) => p.price <= 149));
+
+  const inStock = applyFilters(mockProducts, { ...EMPTY_FILTERS, inStockOnly: true });
+  assert.ok(inStock.length < mockProducts.length);
+  assert.ok(inStock.every((p) => p.variants.some((v) => v.stock > 0)));
+
+  const none = applyFilters(mockProducts, {
+    ...EMPTY_FILTERS,
+    category: ["Footwear"],
+    fabric: ["Crepe"],
+  });
+  assert.equal(none.length, 0);
+});
+
+test("sorting and URL round-trip", () => {
+  const asc = applyFilters(mockProducts, { ...EMPTY_FILTERS, sort: "price-asc" });
+  assert.ok(asc[0].price <= asc[asc.length - 1].price);
+  const newest = applyFilters(mockProducts, { ...EMPTY_FILTERS, sort: "newest" });
+  assert.ok((newest[0].createdAt ?? "") >= (newest[newest.length - 1].createdAt ?? ""));
+
+  const filters = {
+    ...EMPTY_FILTERS,
+    category: ["Tailoring"],
+    color: ["Plum", "Scarlet"],
+    maxPrice: 250,
+    inStockOnly: true,
+    sort: "price-asc",
+  };
+  const parsed = parseFilters(new URLSearchParams(serializeFilters(filters)));
+  assert.deepEqual(parsed, filters);
+
+  const facets = catalogFacets(mockProducts);
+  assert.ok(facets.category.includes("Footwear"));
+  assert.ok(facets.size.includes("UK 8"));
+  assert.ok(facets.priceBounds[1] > facets.priceBounds[0]);
+});

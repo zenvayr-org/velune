@@ -1,19 +1,29 @@
 import type { Metadata } from "next";
-import { ProductGrid, RouteShell } from "@/components/RoutePage";
-import { mockProducts } from "@/lib/mock-data";
+import CatalogPage from "@/components/catalog/CatalogPage";
 
 export const metadata: Metadata = { title: "Collections — VÉLUNE" };
 
-export default function CollectionsPage() {
+export default async function Page({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(await searchParams)) {
+    if (typeof value === "string") params.set(key, value);
+    else if (value?.length) params.set(key, value.join(","));
+  }
+  const initialQuery = params.toString();
   return (
-    <RouteShell
-      eyebrow="Collections"
-      title="Every collection,"
-      italic="one runway."
-      intro="The Tailoring Edit, Evening Tailoring, The Burgundy Edit and Runway Icons — preview the pieces below while the full catalog is composed."
-      stepNote="Full catalog with filters and 30+ products arrives in Step 3."
-    >
-      <ProductGrid products={mockProducts} />
-    </RouteShell>
+    <CatalogPage
+        key={initialQuery}
+        initialQuery={initialQuery}
+        eyebrow="Collections"
+        title="Every collection,"
+        italic="one runway."
+        intro="Thirty-six pieces across The Tailoring Edit, Evening Tailoring, The Burgundy Edit and Runway Icons. Filter by category, colour, size, fabric and occasion."
+        base={{}}
+        showCollections
+    />
   );
 }

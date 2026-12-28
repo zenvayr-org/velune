@@ -1,12 +1,13 @@
 # VÉLUNE — Project Brief
 
-Status: Step 2 (navigation and homepage) complete 2026-12-28.
+Status: Step 3 (product collections and catalog) complete 2026-12-28 — 36-product mock catalog, catalog pages with URL-synced filters/sorting/quick view, pushed to GitHub and deployed to Vercel. Step 4 (product details) next, only when the user asks.
 Repository: https://github.com/zenvayr-org/velune (main)
 Live URL: https://velune-ochre.vercel.app (Vercel project velune, production).
 Step 2 added the site header/footer, cinematic homepage with all ten
 sections, interactive Shop the Look ($520), bag drawer, search preview
 overlay, and honest placeholder/preview routes for later steps.
-Next: Step 3 (product collections and catalog), only when Muhammad Humayun asks.
+Step 3 added the 36-product catalog with filters, sorting and quick view.
+Next: Step 4 (product details), only when Muhammad Humayun asks.
 Rule (2026-12-28): when each step completes, push to GitHub and deploy to
 Vercel for every step. Email zenvayr@gmail.com BEFORE any approval card.
 

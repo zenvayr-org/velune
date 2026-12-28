@@ -1,22 +1,28 @@
 import type { Metadata } from "next";
-import { ProductGrid, RouteShell } from "@/components/RoutePage";
-import { mockProducts } from "@/lib/mock-data";
+import CatalogPage from "@/components/catalog/CatalogPage";
 
 export const metadata: Metadata = { title: "Women — VÉLUNE" };
 
-export default function WomenPage() {
-  const products = mockProducts.filter(
-    (p) => p.gender === "women" || p.gender === "unisex",
-  );
+export default async function Page({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(await searchParams)) {
+    if (typeof value === "string") params.set(key, value);
+    else if (value?.length) params.set(key, value.join(","));
+  }
+  const initialQuery = params.toString();
   return (
-    <RouteShell
-      eyebrow="Women"
-      title="Sculpted,"
-      italic="scarlet, certain."
-      intro="The signature suit, fluid trousers and evening pieces from the runway series. Preview the women's edit below."
-      stepNote="Full women's catalog with filters arrives in Step 3."
-    >
-      <ProductGrid products={products} />
-    </RouteShell>
+    <CatalogPage
+        key={initialQuery}
+        initialQuery={initialQuery}
+        eyebrow="Women"
+        title="Sculpted,"
+        italic="scarlet, certain."
+        intro="The signature suit, fluid trousers and evening pieces for women, plus unisex essentials."
+        base={{ gender: "women" }}
+    />
   );
 }

@@ -14,7 +14,9 @@ interface VeluneState {
   toasts: Toast[];
   bagOpen: boolean;
   setBagOpen: (open: boolean) => void;
-  addToBag: (productId: string, variantId: string) => void;
+  quickViewId: string | null;
+  setQuickViewId: (productId: string | null) => void;
+  addToBag: (productId: string, variantId: string, quantity?: number) => void;
   removeFromBag: (productId: string, variantId: string) => void;
   setQuantity: (productId: string, variantId: string, quantity: number) => void;
   toggleWishlist: (productId: string) => void;
@@ -36,8 +38,10 @@ export const useVeluneStore = create<VeluneState>((set) => ({
   toasts: [],
   bagOpen: false,
   setBagOpen: (open) => set({ bagOpen: open }),
+  quickViewId: null,
+  setQuickViewId: (productId) => set({ quickViewId: productId }),
 
-  addToBag: (productId, variantId) =>
+  addToBag: (productId, variantId, quantity = 1) =>
     set((state) => {
       const existing = state.bag.find(
         (item) => item.productId === productId && item.variantId === variantId,
@@ -45,11 +49,11 @@ export const useVeluneStore = create<VeluneState>((set) => ({
       if (existing) {
         return {
           bag: state.bag.map((item) =>
-            item === existing ? { ...item, quantity: item.quantity + 1 } : item,
+            item === existing ? { ...item, quantity: item.quantity + quantity } : item,
           ),
         };
       }
-      return { bag: [...state.bag, { productId, variantId, quantity: 1 }] };
+      return { bag: [...state.bag, { productId, variantId, quantity }] };
     }),
 
   removeFromBag: (productId, variantId) =>

@@ -1,48 +1,79 @@
 "use client";
 
-import { Heart, Plus } from "lucide-react";
+import { Eye, Heart, Plus } from "lucide-react";
+import { RUNWAY_PORTRAIT_CLOSE } from "@/lib/assets";
+import { productColors, productStock } from "@/lib/catalog";
 import { money } from "@/lib/format";
-import type { Product } from "@/lib/types";
+import type { Product, ProductImage } from "@/lib/types";
 import { useVeluneStore } from "@/store/useVeluneStore";
 
+function CardImage({ image, className }: { image: ProductImage; className: string }) {
+  return (
+    <div
+      role="img"
+      aria-label={image.alt}
+      className={`absolute inset-0 bg-cover bg-center transition duration-700 ${className}`}
+      style={{
+        backgroundImage: `url("${image.src}")`,
+        backgroundSize: image.crop ? "1440% auto" : "cover",
+        backgroundPosition: image.crop
+          ? `79.2% ${image.crop.position.split(" ")[1] ?? "center"}`
+          : "center",
+        filter: image.filter,
+      }}
+    />
+  );
+}
+
 /**
- * Editorial product card. Photography may be a reference-artwork crop
- * (background-position) until dedicated catalog photos exist.
+ * Editorial product card (Step 3): alternate image on hover, colour dots,
+ * wishlist, quick view and quick add. Photography may be a
+ * reference-artwork garment crop until dedicated catalog photos exist.
+ * Fixed 3/4 image area so grid rows align; garment crops are scaled up
+ * (1440% vs the native 1023.23% window) so the garment fills the height
+ * with no pale band and no adjacent garments showing.
  */
 export default function ProductCard({ product }: { product: Product }) {
   const wishlist = useVeluneStore((s) => s.wishlist);
   const toggleWishlist = useVeluneStore((s) => s.toggleWishlist);
   const addToBag = useVeluneStore((s) => s.addToBag);
   const notify = useVeluneStore((s) => s.notify);
+  const setQuickViewId = useVeluneStore((s) => s.setQuickViewId);
   const wished = wishlist.includes(product.id);
   const image = product.images[0];
+  const alternate: ProductImage = product.images[1] ?? {
+    src: RUNWAY_PORTRAIT_CLOSE,
+    alt: `${product.name} alternate view`,
+    filter: image.filter,
+  };
+  const colors = productColors(product);
+  const soldOut = productStock(product) === 0;
+  const firstAvailable =
+    product.variants.find((v) => v.stock > 0) ?? product.variants[0];
 
   return (
     <article className="group">
       <div className="glass-soft relative overflow-hidden rounded-[1.2rem]">
-        {/* Fixed 3/4 image area so grid rows align. Garment-thumbnail
-            crops are scaled up (1440% vs the native 1023.23% window) so
-            the garment fills the full 3/4 height with no pale band and
-            no adjacent garments showing; the y position is unchanged
-            and x is re-centred for the larger scale. */}
-        <div className="relative aspect-[3/4] w-full">
-          <div
-            role="img"
-            aria-label={image.alt}
-            className="absolute inset-0 bg-cover bg-center transition duration-700 group-hover:scale-[1.03]"
-            style={{
-              backgroundImage: `url("${image.src}")`,
-              backgroundSize: image.crop ? "1440% auto" : "cover",
-              backgroundPosition: image.crop
-                ? `79.2% ${image.crop.position.split(" ")[1] ?? "center"}`
-                : "center",
-              filter: image.filter,
-            }}
+        <button
+          type="button"
+          onClick={() => setQuickViewId(product.id)}
+          aria-label={`Quick view ${product.name}`}
+          className="relative block aspect-[3/4] w-full cursor-pointer overflow-hidden"
+        >
+          <CardImage image={image} className="group-hover:scale-[1.03] group-hover:opacity-0" />
+          <CardImage
+            image={alternate}
+            className="scale-[1.03] opacity-0 group-hover:scale-100 group-hover:opacity-100"
           />
-        </div>
-        {product.isNew && (
+        </button>
+        {product.isNew && !soldOut && (
           <span className="eyebrow absolute top-3 left-3 rounded-full bg-white/80 px-3 py-1 text-[10px] backdrop-blur">
             New
+          </span>
+        )}
+        {soldOut && (
+          <span className="eyebrow absolute top-3 left-3 rounded-full bg-ink/85 px-3 py-1 text-[10px] text-ivory backdrop-blur">
+            Sold out
           </span>
         )}
         <button
@@ -57,24 +88,53 @@ export default function ProductCard({ product }: { product: Product }) {
             strokeWidth={1.6}
           />
         </button>
-        <button
-          type="button"
-          onClick={() => {
-            addToBag(product.id, product.variants[0].id);
-            notify("Added to bag", product.name);
-          }}
-          className="absolute right-3 bottom-3 inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full bg-ink px-4 text-[13px] font-medium text-ivory opacity-0 transition duration-300 group-hover:opacity-100 focus-visible:opacity-100 max-lg:opacity-100"
-        >
-          <Plus className="size-4" strokeWidth={1.8} /> Add
-        </button>
+        <div className="absolute right-3 bottom-3 flex gap-2">
+          <button
+            type="button"
+            onClick={() => setQuickViewId(product.id)}
+            aria-label={`Quick view ${product.name}`}
+            className="grid size-9 cursor-pointer place-items-center rounded-full bg-white/85 backdrop-blur transition duration-300 hover:bg-white lg:opacity-0 lg:group-hover:opacity-100 lg:focus-visible:opacity-100"
+          >
+            <Eye className="size-4" strokeWidth={1.6} />
+          </button>
+          <button
+            type="button"
+            disabled={soldOut}
+            onClick={() => {
+              addToBag(product.id, firstAvailable.id);
+              notify("Added to bag", `${product.name} · ${firstAvailable.color} · ${firstAvailable.size}`);
+            }}
+            className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full bg-ink px-4 text-[13px] font-medium text-ivory transition duration-300 hover:bg-crimson disabled:cursor-not-allowed disabled:opacity-50 lg:opacity-0 lg:group-hover:opacity-100 lg:focus-visible:opacity-100"
+          >
+            <Plus className="size-4" strokeWidth={1.8} /> Add
+          </button>
+        </div>
       </div>
       <div className="flex items-baseline justify-between gap-3 px-1 pt-3">
-        <h3 className="font-display text-[19px] leading-tight">{product.name}</h3>
+        <h3 className="font-display text-[19px] leading-tight">
+          <button
+            type="button"
+            onClick={() => setQuickViewId(product.id)}
+            className="cursor-pointer text-left transition hover:text-crimson"
+          >
+            {product.name}
+          </button>
+        </h3>
         <p className="text-sm text-ink-soft">{money(product.price)}</p>
       </div>
-      <p className="px-1 text-[13px] tracking-wide text-ink-muted">
-        {product.collection}
-      </p>
+      <div className="flex items-center justify-between gap-3 px-1 pt-1">
+        <p className="text-[13px] tracking-wide text-ink-muted">{product.collection}</p>
+        <span className="flex gap-1" aria-label={`Available in ${colors.map((c) => c.color).join(", ")}`}>
+          {colors.map((c) => (
+            <span
+              key={c.color}
+              title={c.color}
+              className="size-3 rounded-full border border-white/90 shadow-sm"
+              style={{ background: c.colorHex }}
+            />
+          ))}
+        </span>
+      </div>
     </article>
   );
 }

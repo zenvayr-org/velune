@@ -632,7 +632,7 @@ export default function HomePage() {
           {mockCollections.map((collection, index) => (
             <Reveal key={collection.id} delay={index * 0.08}>
               <Link
-                href="/collections"
+                href={`/collections?collection=${encodeURIComponent(collection.name)}`}
                 className="group relative block overflow-hidden rounded-[1.5rem]"
               >
                 <div
@@ -675,7 +675,7 @@ export default function HomePage() {
           eyebrow="Just landed"
           title="New"
           italic="arrivals"
-          href="/collections"
+          href="/new-arrivals"
         />
         <div className="grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 lg:grid-cols-4">
           {newArrivals.slice(0, 4).map((product, index) => (
@@ -695,7 +695,7 @@ export default function HomePage() {
           eyebrow="Most wanted"
           title="Trending"
           italic="now"
-          href="/collections"
+          href="/trending"
         />
         <div className="grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 lg:grid-cols-4">
           {trendingProducts.slice(0, 4).map((product, index) => (

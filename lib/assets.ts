@@ -41,6 +41,14 @@ export const RUNWAY_PORTRAIT_LEFT = runwayCrop(300, 0, 744, 992);
 export const RUNWAY_PORTRAIT_RIGHT = runwayCrop(560, 0, 744, 992);
 /** Tight upper-body crop for icon/editorial cards. */
 export const RUNWAY_PORTRAIT_TIGHT = runwayCrop(590, 40, 465, 620);
+/** Lower-body crop — wide-leg trousers and pointed heels. */
+export const RUNWAY_LOWER = runwayCrop(560, 430, 465, 562);
+/** Feet/heels crop for footwear cards. */
+export const RUNWAY_FEET = runwayCrop(600, 640, 420, 352);
+/** Hand + mini tote detail crop for accessories. */
+export const RUNWAY_TOTE = runwayCrop(520, 380, 480, 612);
+/** Architecture/halo crop with model at the edge, for outerwear/editorial variety. */
+export const RUNWAY_HALO = runwayCrop(180, 0, 744, 992);
 
 /**
  * CSS filters that recolour the scarlet tailoring into the preset
@@ -53,6 +61,8 @@ export const COLOURWAY_FILTERS: Record<string, string> = {
   plum: "hue-rotate(-38deg) saturate(0.8) brightness(0.82)",
   navy: "hue-rotate(215deg) saturate(0.55) brightness(0.72)",
   burgundy: "hue-rotate(-18deg) saturate(0.78) brightness(0.9)",
+  black: "grayscale(0.92) brightness(0.52) contrast(1.12)",
+  noir: "grayscale(0.92) brightness(0.52) contrast(1.12)",
 };
 
 export const colourwayFilter = (color: string | undefined) =>

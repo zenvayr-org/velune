@@ -1,5 +1,9 @@
 import {
   COLOURWAY_FILTERS,
+  FOOTWEAR_BLACK,
+  FOOTWEAR_BURGUNDY,
+  FOOTWEAR_MIDNIGHT,
+  FOOTWEAR_SCARLET,
   REFERENCE_IMAGE,
   RUNWAY_BAG_CLOSE,
   RUNWAY_BAG_TIGHT,
@@ -50,7 +54,10 @@ const COLOR_HEX: Record<string, string> = {
   Charcoal: "#3a3138",
 };
 
-const IMAGE_SOURCES: Record<string, { src: string; cropY?: string }> = {
+const IMAGE_SOURCES: Record<
+  string,
+  { src: string; cropY?: string; exactColour?: boolean }
+> = {
   blazer: { src: REFERENCE_IMAGE, cropY: "29.7%" },
   trousers: { src: REFERENCE_IMAGE, cropY: "48.4%" },
   tote: { src: REFERENCE_IMAGE, cropY: "66.38%" },
@@ -71,16 +78,24 @@ const IMAGE_SOURCES: Record<string, { src: string; cropY?: string }> = {
   shoeRight: { src: RUNWAY_SHOE_RIGHT },
   shoeLeft: { src: RUNWAY_SHOE_LEFT },
   shoesBoth: { src: RUNWAY_SHOES_BOTH },
+  // AI-generated full-shoe product imagery (real colours, no filter);
+  // hover alternate keeps the runway toe crop as the styled view.
+  shoeBlack: { src: FOOTWEAR_BLACK, exactColour: true },
+  shoeBurgundy: { src: FOOTWEAR_BURGUNDY, exactColour: true },
+  shoeScarlet: { src: FOOTWEAR_SCARLET, exactColour: true },
+  shoeMidnight: { src: FOOTWEAR_MIDNIGHT, exactColour: true },
   bagClose: { src: RUNWAY_BAG_CLOSE },
   bagTight: { src: RUNWAY_BAG_TIGHT },
 };
 
 const catalogImage = (kind: string, alt: string, color: string) => {
   const source = IMAGE_SOURCES[kind];
-  const filter = COLOURWAY_FILTERS[color.toLowerCase()];
+  const filter = source.exactColour
+    ? undefined
+    : COLOURWAY_FILTERS[color.toLowerCase()];
   return source.cropY
     ? { ...referenceCrop(source.cropY), alt, filter }
-    : { src: source.src, alt, filter };
+    : { src: source.src, alt, filter, exactColour: source.exactColour };
 };
 
 interface CatalogSeed {
@@ -423,12 +438,12 @@ export const mockProducts: Product[] = [
   catalogProduct({ id: "black-runway-suit-men", name: "Black runway suit", price: 460, category: "Suits", gender: "men", collection: "Evening Tailoring", fabric: "Wool blend", occasion: ["business", "evening"], colors: ["Black"], sizes: APPAREL_SIZES, image: "torso", altImage: "detail", stock: 6, rating: 4.9, reviewCount: 44, createdAt: "2026-12-09", description: "Black suiting, sharp enough for the front row.", isTrending: true }),
   catalogProduct({ id: "navy-trousers-men", name: "Navy tailored trousers", price: 180, category: "Trousers", gender: "men", collection: "Evening Tailoring", fabric: "Wool blend", occasion: ["business", "office"], colors: ["Navy", "Black"], sizes: APPAREL_SIZES, image: "trousersDetail", altImage: "lower", stock: 12, rating: 4.6, reviewCount: 37, createdAt: "2026-12-07", description: "Navy trousers with a pressed, tailored crease." }),
   catalogProduct({ id: "scarlet-blazer-men", name: "Scarlet tailored blazer", price: 265, category: "Tailoring", gender: "men", collection: "Runway Icons", fabric: "Wool blend", occasion: ["fashion week", "evening"], colors: ["Scarlet"], sizes: APPAREL_SIZES, image: "detail", altImage: "torso", stock: 0, rating: 4.8, reviewCount: 52, createdAt: "2026-11-28", description: "The scarlet blazer, currently sold out in every size." }),
-  catalogProduct({ id: "midnight-overcoat-men", name: "Midnight overcoat", price: 420, category: "Outerwear", gender: "men", collection: "Evening Tailoring", fabric: "Wool blend", occasion: ["evening", "business"], colors: ["Midnight", "Black"], sizes: APPAREL_SIZES, image: "torso", altImage: "detail", stock: 4, rating: 4.8, reviewCount: 17, createdAt: "2026-12-23", description: "A midnight overcoat with a mirrored-runway sheen.", isNew: true }),
+  catalogProduct({ id: "midnight-tailored-suit-men", name: "Midnight tailored suit", price: 420, category: "Tailoring", gender: "men", collection: "Evening Tailoring", fabric: "Wool blend", occasion: ["evening", "business"], colors: ["Midnight", "Black"], sizes: APPAREL_SIZES, image: "torso", altImage: "detail", stock: 4, rating: 4.8, reviewCount: 17, createdAt: "2026-12-23", description: "A midnight tailored suit with a mirrored-runway sheen.", isNew: true }),
   catalogProduct({ id: "burgundy-overcoat-women", name: "Burgundy overcoat", price: 395, category: "Outerwear", gender: "women", collection: "The Burgundy Edit", fabric: "Wool blend", occasion: ["evening", "day"], colors: ["Burgundy"], sizes: APPAREL_SIZES, image: "right", altImage: "portrait", stock: 5, rating: 4.7, reviewCount: 15, createdAt: "2026-12-16", description: "Burgundy outerwear over sculpted tailoring.", isNew: true }),
-  catalogProduct({ id: "black-evening-heels", name: "Black evening heels", price: 190, category: "Footwear", gender: "women", collection: "Runway Icons", fabric: "Leather", occasion: ["evening", "fashion week"], colors: ["Black"], sizes: SHOE_SIZES, image: "shoeRight", altImage: "shoesBoth", stock: 9, rating: 4.8, reviewCount: 46, createdAt: "2026-12-14", description: "Pointed black heels from the runway look.", isTrending: true }),
-  catalogProduct({ id: "burgundy-evening-heels", name: "Evening heels, burgundy look", price: 195, category: "Footwear", gender: "women", collection: "The Burgundy Edit", fabric: "Leather", occasion: ["evening", "gallery"], colors: ["Burgundy"], sizes: SHOE_SIZES, image: "shoeLeft", altImage: "shoeRight", stock: 7, rating: 4.7, reviewCount: 21, createdAt: "2026-12-20", description: "Black pointed heels styled with the burgundy look.", isNew: true }),
-  catalogProduct({ id: "midnight-evening-shoes", name: "Evening shoes, midnight look", price: 185, category: "Footwear", gender: "unisex", collection: "Evening Tailoring", fabric: "Leather", occasion: ["evening", "business"], colors: ["Midnight", "Black"], sizes: SHOE_SIZES, image: "shoeRight", altImage: "shoesBoth", stock: 8, rating: 4.6, reviewCount: 18, createdAt: "2026-12-13", description: "Black pointed shoes styled with midnight tailoring." }),
-  catalogProduct({ id: "scarlet-evening-heels", name: "Evening heels, scarlet look", price: 198, category: "Footwear", gender: "women", collection: "Runway Icons", fabric: "Leather", occasion: ["fashion week", "evening"], colors: ["Scarlet"], sizes: SHOE_SIZES, image: "shoeRight", altImage: "shoeLeft", stock: 0, rating: 4.9, reviewCount: 39, createdAt: "2026-11-25", description: "Black pointed heels from the scarlet runway look, sold out after the show." }),
+  catalogProduct({ id: "black-evening-heels", name: "Black evening heels", price: 190, category: "Footwear", gender: "women", collection: "Runway Icons", fabric: "Leather", occasion: ["evening", "fashion week"], colors: ["Black"], sizes: SHOE_SIZES, image: "shoeBlack", altImage: "shoesBoth", stock: 9, rating: 4.8, reviewCount: 46, createdAt: "2026-12-14", description: "Pointed black heels with a slim stiletto.", isTrending: true }),
+  catalogProduct({ id: "burgundy-evening-heels", name: "Burgundy evening heels", price: 195, category: "Footwear", gender: "women", collection: "The Burgundy Edit", fabric: "Leather", occasion: ["evening", "gallery"], colors: ["Burgundy"], sizes: SHOE_SIZES, image: "shoeBurgundy", altImage: "shoeLeft", stock: 7, rating: 4.7, reviewCount: 21, createdAt: "2026-12-20", description: "Pointed burgundy heels with a slim stiletto.", isNew: true }),
+  catalogProduct({ id: "midnight-evening-heels", name: "Midnight evening heels", price: 185, category: "Footwear", gender: "women", collection: "Evening Tailoring", fabric: "Leather", occasion: ["evening", "business"], colors: ["Midnight"], sizes: SHOE_SIZES, image: "shoeMidnight", altImage: "shoesBoth", stock: 8, rating: 4.6, reviewCount: 18, createdAt: "2026-12-13", description: "Pointed midnight-navy heels for evening tailoring." }),
+  catalogProduct({ id: "scarlet-evening-heels", name: "Scarlet evening heels", price: 198, category: "Footwear", gender: "women", collection: "Runway Icons", fabric: "Leather", occasion: ["fashion week", "evening"], colors: ["Scarlet"], sizes: SHOE_SIZES, image: "shoeScarlet", altImage: "shoeRight", stock: 0, rating: 4.9, reviewCount: 39, createdAt: "2026-11-25", description: "Pointed scarlet heels, sold out after the show." }),
   catalogProduct({ id: "plum-mini-tote", name: "Mini tote, plum look", price: 128, category: "Accessories", gender: "women", collection: "The Tailoring Edit", fabric: "Leather", occasion: ["evening", "everyday"], colors: ["Plum"], sizes: ["One size"], image: "bagClose", altImage: "bagTight", stock: 14, rating: 4.8, reviewCount: 35, createdAt: "2026-12-17", description: "The structured black mini tote styled with the plum look.", isNew: true }),
   catalogProduct({ id: "midnight-clutch", name: "Mini bag, midnight look", price: 145, category: "Accessories", gender: "women", collection: "Evening Tailoring", fabric: "Leather", occasion: ["evening", "gallery"], colors: ["Midnight", "Black"], sizes: ["One size"], image: "bagTight", altImage: "bagClose", stock: 10, rating: 4.7, reviewCount: 27, createdAt: "2026-12-12", description: "The black mini bag with gold-tone clasp, styled with midnight tailoring.", isTrending: true }),
   catalogProduct({ id: "burgundy-clutch", name: "Mini bag, burgundy look", price: 148, category: "Accessories", gender: "unisex", collection: "The Burgundy Edit", fabric: "Leather", occasion: ["evening", "everyday"], colors: ["Burgundy"], sizes: ["One size"], image: "bagClose", altImage: "bagTight", stock: 9, rating: 4.6, reviewCount: 14, createdAt: "2026-12-21", description: "The black mini bag styled with the burgundy edit.", isNew: true }),

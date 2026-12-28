@@ -272,7 +272,7 @@ export default function SiteHeader() {
                         backgroundSize: image.crop?.size ?? "cover",
                         backgroundPosition: image.crop?.position ?? "center",
                         filter:
-                          colourwayFilter(variant?.color) ?? image.filter,
+                          image.exactColour ? undefined : (colourwayFilter(variant?.color) ?? image.filter),
                       }}
                     />
                     <div className="min-w-0 flex-1">

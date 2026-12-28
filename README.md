@@ -44,5 +44,11 @@ Checks: `npm run typecheck`, `npm run lint`, `npm test`, `npm run build`.
   typed API interfaces for the future FastAPI/Gemini backend (`lib/api/`)
 - `store/` — Zustand store (bag, wishlist, saved looks, notifications)
 - `design/velune/` — supplied reference design, prototype and artwork
+- Footwear product images are AI-generated demo imagery (black, burgundy,
+  scarlet and midnight heels on a blush studio background, generated
+  2026-12-28 because the supplied runway artwork only shows a shoe toe);
+  hosted on Cloudinary as `velune/footwear-<colour>`, originals in
+  `design/generated-footwear/`. All other imagery is cropped from the
+  supplied runway artwork.
 - Artwork is hosted on Cloudinary (`lib/assets.ts`); originals stay in
   `design/velune/assets/` locally (binary files are not in the GitHub snapshot)

@@ -16,6 +16,8 @@ export interface ProductImage {
   crop?: { size: string; position: string };
   /** Optional CSS filter for mock colourways of the same artwork. */
   filter?: string;
+  /** True when the image already shows its real colour (no colourway filter). */
+  exactColour?: boolean;
   /** Optional CSS background-position focal point for cover crops. */
   position?: string;
 }

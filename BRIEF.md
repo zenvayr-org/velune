@@ -30,6 +30,12 @@ Next.js App Router, TypeScript, Tailwind CSS v4, Framer Motion,
 Lucide React, Zustand. Artwork hosted on Cloudinary (lib/assets.ts);
 original PNGs stay in design/velune/assets/ locally because the GitHub
 snapshot push route is UTF-8 only.
+Footwear exception: the supplied artwork only shows a shoe toe under the
+hem, so the four footwear products use AI-generated demo product imagery
+(black/burgundy/scarlet/midnight heels, blush studio background) hosted on
+Cloudinary as velune/footwear-<colour>; originals in
+design/generated-footwear/. Disclose as demo imagery, not real photography
+of a physical product.
 
 ## ZENVAYR workflow
 1. Muse writes the code as requested, step by step.

@@ -156,11 +156,20 @@ test("quick-view title/description follow the selected colour", () => {
   );
 });
 
-test("footwear/accessory names match the supplied black shoe/bag artwork", () => {
+test("footwear uses generated full-shoe imagery in honest colours", () => {
   for (const product of mockProducts) {
     assert.ok(!/noir/i.test(product.name), product.name);
     for (const variant of product.variants) assert.notEqual(variant.color, "Noir");
   }
   const heels = mockProducts.filter((p) => p.category === "Footwear");
-  assert.ok(heels.every((p) => p.images[0].src.includes("c_crop")));
+  assert.equal(heels.length, 4);
+  for (const heel of heels) {
+    assert.ok(heel.images[0].src.includes("velune/footwear-"), heel.name);
+    assert.equal(heel.images[0].exactColour, true, heel.name);
+    assert.ok(
+      heel.name.toLowerCase().startsWith(heel.variants[0].color.toLowerCase()),
+      heel.name,
+    );
+  }
+  assert.ok(!mockProducts.some((p) => /overcoat/i.test(p.name) && p.gender === "men"));
 });

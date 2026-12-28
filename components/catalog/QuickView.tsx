@@ -93,7 +93,9 @@ function QuickViewBody({
           backgroundPosition: image.crop
             ? `79.2% ${image.crop.position.split(" ")[1] ?? "center"}`
             : "center",
-          filter: colourwayFilter(color) ?? image.filter,
+          filter: image.exactColour
+            ? undefined
+            : (colourwayFilter(color) ?? image.filter),
         }}
       />
       <div>

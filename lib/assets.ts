@@ -79,6 +79,20 @@ export const RUNWAY_BAG_CLOSE = runwayCrop(560, 480, 240, 320);
 export const RUNWAY_BAG_TIGHT = runwayCrop(590, 510, 170, 227);
 
 /**
+ * AI-generated demo footwear product imagery (2026-12-28). The supplied
+ * runway artwork only shows a shoe toe under the trouser hem, so dedicated
+ * full-shoe images were generated in the VÉLUNE blush/ivory palette,
+ * inspected, and uploaded to Cloudinary as velune/footwear-<colour>.
+ * Originals live locally in design/generated-footwear/.
+ */
+const footwearImage = (colour: string) =>
+  `https://res.cloudinary.com/d0kojcth/image/upload/w_900,f_auto,q_auto/velune/footwear-${colour}.webp`;
+export const FOOTWEAR_BLACK = footwearImage("black");
+export const FOOTWEAR_BURGUNDY = footwearImage("burgundy");
+export const FOOTWEAR_SCARLET = footwearImage("scarlet");
+export const FOOTWEAR_MIDNIGHT = footwearImage("midnight");
+
+/**
  * CSS filters that recolour the scarlet tailoring into the preset
  * colourways. Shared by Shop the Look, product imagery and bag
  * thumbnails so a Midnight/Plum variant never shows as scarlet.

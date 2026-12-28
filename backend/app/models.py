@@ -6,9 +6,10 @@ Conventions:
   (frontend lib/format.ts renders "$"); one currency per cart/order enforced.
 - Historical order lines snapshot product/SKU/price; catalog FKs use RESTRICT
   or SET NULL so deleting/archiving catalog rows never deletes order history.
-- Embeddings: text and image spaces are separate rows (kind), vector is NULL
-  while status='pending' — SigLIP 2 / MiniLM checkpoint dimensions are not yet
-  confirmed, so no dimension is locked and no fake vectors are seeded.
+- Embeddings (Phase 5.2): image and text vectors live in separate columns
+  (image_embedding vector(768) SigLIP 2, text_embedding vector(384) MiniLM)
+  and must never be compared across spaces. Only status='ready' AND
+  is_active rows are searchable; pending/failed/stale rows are inactive.
 """
 import uuid
 from datetime import datetime
@@ -33,17 +34,29 @@ from sqlalchemy.types import UserDefinedType
 
 
 class Vector(UserDefinedType):
-    """pgvector column without a locked dimension (see module docstring).
-
-    When the SigLIP 2 / MiniLM checkpoints are chosen, a migration will alter
-    this to vector(N) per kind (or split tables) and add an ANN index only if
-    the workload justifies it.
-    """
+    """pgvector column with a locked dimension (Phase 5.1 verified dims)."""
 
     cache_ok = True
 
+    def __init__(self, dimension: int | None = None):
+        self.dimension = dimension
+
     def get_col_spec(self, **kw):  # noqa: ANN003
-        return "vector"
+        return f"vector({self.dimension})" if self.dimension else "vector"
+
+    def bind_processor(self, dialect):  # noqa: ANN001
+        def process(value):  # noqa: ANN001
+            if value is None:
+                return None
+            return "[" + ",".join(repr(float(v)) for v in value) + "]"
+        return process
+
+    def result_processor(self, dialect, coltype):  # noqa: ANN001
+        def process(value):  # noqa: ANN001
+            if value is None or isinstance(value, (list, tuple)):
+                return list(value) if value is not None else None
+            return [float(v) for v in str(value).strip("[]").split(",") if v]
+        return process
 
 
 class Base(DeclarativeBase):
@@ -676,35 +689,60 @@ class StoreSetting(Base):
 
 # ---------------------------------------------------------------- future AI
 class ProductEmbedding(Base):
-    """Separate text/image embedding spaces. Pending rows have NULL vector until
-    the SigLIP 2 (image) / MiniLM (text) checkpoint dimensions are confirmed;
-    a later migration locks vector(N) per kind. No fake vectors, ever."""
+    """One embedding per source per model revision (Phase 5.2).
+
+    Text rows: one per product (product_image_id NULL), vector in
+    text_embedding vector(384). Image rows: one per product image,
+    vector in image_embedding vector(768), variant_id set when the
+    image colour matches a variant. The two spaces are never compared.
+    Exactly one model revision per kind may be is_active (enforced by
+    the indexer, which stales other revisions); searchable =
+    status='ready' AND is_active.
+    """
 
     __tablename__ = "product_embeddings"
     __table_args__ = (
-        UniqueConstraint(
-            "product_id", "kind", "model_id", "model_version", "source_fingerprint",
-            name="uq_embedding_product_kind_model_source",
-        ),
         CheckConstraint("kind IN ('text','image')", name="ck_embeddings_kind"),
         CheckConstraint("status IN ('pending','ready','failed','stale')", name="ck_embeddings_status"),
         CheckConstraint(
-            "(status = 'ready' AND embedding IS NOT NULL AND dimension IS NOT NULL AND dimension > 0)"
-            " OR (status <> 'ready' AND embedding IS NULL)",
+            "(kind = 'image' AND (product_image_id IS NOT NULL OR status = 'stale') AND text_embedding IS NULL)"
+            " OR (kind = 'text' AND product_image_id IS NULL AND image_embedding IS NULL)",
+            name="ck_embeddings_space_column",
+        ),
+        CheckConstraint(
+            "(status = 'ready' AND is_active AND dimension IS NOT NULL AND ("
+            " (kind = 'image' AND dimension = 768 AND image_embedding IS NOT NULL)"
+            " OR (kind = 'text' AND dimension = 384 AND text_embedding IS NOT NULL)))"
+            " OR (status <> 'ready' AND NOT is_active)",
             name="ck_embeddings_ready_has_vector",
         ),
         Index("ix_embeddings_kind_status", "kind", "status"),
+        Index("ix_embeddings_active", "kind", "is_active", "status"),
+        Index("ix_embeddings_image", "product_image_id"),
+        Index(
+            "uq_embedding_source_revision", "kind", "product_id",
+            text("COALESCE(product_image_id, '00000000-0000-0000-0000-000000000000'::uuid)"),
+            "model_id", "model_version", unique=True,
+        ),
     )
 
     id: Mapped[uuid.UUID] = _pk()
     product_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("products.id", ondelete="CASCADE"), nullable=False, index=True)
+    product_image_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("product_images.id", ondelete="SET NULL"))
+    variant_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("product_variants.id", ondelete="SET NULL"))
     kind: Mapped[str] = mapped_column(String(16), nullable=False)
-    model_id: Mapped[str] = mapped_column(String(200), nullable=False)  # e.g. siglip2 / minilm checkpoint id
-    model_version: Mapped[str] = mapped_column(String(100), nullable=False)
-    source_fingerprint: Mapped[str] = mapped_column(String(128), nullable=False)  # hash of source text/image
+    model_id: Mapped[str] = mapped_column(String(200), nullable=False)
+    model_version: Mapped[str] = mapped_column(String(100), nullable=False)  # pinned revision
+    preprocessing_version: Mapped[str] = mapped_column(String(64), default="", server_default=text("''"), nullable=False)
+    source_fingerprint: Mapped[str] = mapped_column(String(128), nullable=False)  # sha256 of source
+    searchable_text: Mapped[str | None] = mapped_column(Text)  # text rows: exact encoded text
     dimension: Mapped[int | None] = mapped_column(Integer)
-    embedding = mapped_column(Vector)
+    image_embedding = mapped_column(Vector(768))
+    text_embedding = mapped_column(Vector(384))
     status: Mapped[str] = mapped_column(String(16), default="pending", server_default=text("'pending'"), nullable=False)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"), nullable=False)
+    error: Mapped[str | None] = mapped_column(Text)
+    indexed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = _created()
     updated_at: Mapped[datetime] = _updated()
 

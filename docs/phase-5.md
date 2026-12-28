@@ -124,3 +124,78 @@ Embedding dimension-split migration (`vector(768)` image / `vector(384)`
 text), catalog description builder, image fetch bounds for Cloudinary
 URLs, indexing CLI (dry-run/limit/resume/retry-failed) and a 10-product
 pilot run twice against the development database.
+
+## 5.2 — Build the catalog index in Neon ✅ (real local + Neon dev)
+
+### Schema (migration `0004_embedding_dimensions`)
+- Split the un-dimensioned `embedding` column into `image_embedding
+  vector(768)` (SigLIP 2) and `text_embedding vector(384)` (MiniLM) —
+  separate spaces, check constraints forbid a vector in the wrong
+  column and require ready rows to carry the verified dimension.
+- Added `product_image_id` (FK, SET NULL), `variant_id` (colour-variant
+  link when determinable from presentation/alt), `preprocessing_version`,
+  `searchable_text`, `is_active`, `error`, `indexed_at`. Searchable =
+  `status='ready' AND is_active`; the indexer stales other model
+  revisions so exactly one revision per kind is active. Unique index on
+  (kind, product, image-or-zero-uuid, model, revision) prevents dupes.
+- Migration is incremental/idempotent (fresh metadata DB no-ops; legacy
+  rows copied to their space, dimension-mismatched or unlinked legacy
+  image rows marked stale with reason — verified on a disposable
+  legacy-shape DB: text ready row preserved at 384, image pending row
+  staled). Downgrade restores the legacy column.
+- Neon dev was at `0002`; `0003`+`0004` DDL was applied via the Neon
+  HTTPS SQL batch endpoint (VM still blocks TCP 5432) and
+  `alembic_version` is now `0004_embedding_dimensions`.
+
+### Indexer (`backend/app/ai/indexing.py`, CLI `app.ai.index_catalog`)
+- One text embedding per published product from approved fields only
+  (name, gender+category, fabric, colours, sizes, collections, tags/
+  occasions, description — no price/stock; those stay SQL filters).
+  One image embedding per product image (64 rows); identical image
+  URLs are fetched/encoded once and reused (16 distinct URLs).
+- Fingerprint = sha256 of exact source text/image bytes; skip when
+  ready+active with matching fingerprint/revision/preprocessing,
+  regenerate in place on change, stale removed/archived/other-revision
+  rows. CLI: `--dry-run --limit --resume --retry-failed --batch-size
+  --kinds`. Small batches commit incrementally; catalog reads stay up.
+- Image fetch: https + trusted hosts only (`AI_IMAGE_HOSTS`, default
+  `res.cloudinary.com`), 5 MiB / 16 MP / 10 s bounds, content-type and
+  decode verification. Explicit egress proxy honoured when configured.
+- Admin edits mark embeddings pending (searchable-field/variant-colour
+  changes) or stale (archive/image delete); price/stock edits do not.
+
+### Measured runs (real models, local disposable PG16+pgvector, seeded catalog)
+```
+dry-run --limit 10 : encoded_text=10 planned, image fetch failures reported
+                     (direct egress blocked; fixed via explicit proxy)
+pilot --limit 10   : text_ready=10 image_ready=19 encoded_distinct_images=14
+                     failed=0 elapsed_s=13.6
+pilot again        : skipped_unchanged=29 encoded=0 elapsed_s=3.3
+fixture desc change: encoded_text=1 skipped=28 (only affected row)
+fixture restored   : encoded_text=1 skipped=28
+full catalog       : products=36 text_ready=36 image_ready=64
+                     encoded_text=26 encoded_distinct_images=2 elapsed_s=6.2
+full again         : skipped_unchanged=100 encoded=0 failed=0 elapsed_s=4.0
+```
+DB verification: 36 text + 64 image ready/active rows, one active
+revision per kind, all dims 384/768, 61/64 image rows variant-linked
+(3 alt/presentation hints carry no colour — left honestly unlinked),
+0 missing images, 0 failures. Text cosine sanity: sculpted-blazer
+neighbours are its navy/plum/black variants (0.87/0.86/0.84).
+The same 100 embeddings were upserted to Neon dev (matched by product
+slug + image position/src + variant SKU) twice via HTTPS SQL; Neon
+counts identical after rerun (36 text / 64 image ready+active).
+
+### Tests
+- Backend **40/40** (36 regression + 4 new in
+  `tests/test_phase5_indexing.py`: approved-fields description,
+  untrusted-host rejection, pilot-twice/no-dupes/fixture-change with a
+  deterministic fake encoder, single-active-revision + pending/stale).
+  Phase 2 pending-embedding test updated for split columns.
+- No frontend changes in 5.2; search UI remains labelled simulation
+  until 5.3 wires the real endpoints.
+
+### Next dependency (5.3)
+Visual/semantic/similar endpoints over these exact pgvector indexes
+(exact cosine first), Next.js proxy `ai/*` allowlist + multipart
+limits, browser resize + consent copy, keyword fallback labelling.

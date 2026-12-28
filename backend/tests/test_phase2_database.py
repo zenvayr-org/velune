@@ -112,18 +112,22 @@ async def test_foreign_keys_enforced(session):
 
 async def test_pending_embedding_has_null_vector(session):
     product = (await session.execute(select(m.Product).limit(1))).scalar_one()
+    image = (await session.execute(select(m.ProductImage)
+             .where(m.ProductImage.product_id == product.id).limit(1))).scalar_one()
     session.add(m.ProductEmbedding(
-        product_id=product.id, kind="image", model_id="siglip2-pending",
-        model_version="unconfirmed", source_fingerprint="test-fingerprint",
-        status="pending", embedding=None, dimension=None))
+        product_id=product.id, product_image_id=image.id, kind="image",
+        model_id="siglip2-pending", model_version="unconfirmed",
+        source_fingerprint="test-fingerprint", status="pending", dimension=None))
     await session.commit()
-    row = (await session.execute(select(m.ProductEmbedding))).scalar_one()
-    assert row.embedding is None and row.status == "pending"
+    row = (await session.execute(select(m.ProductEmbedding)
+           .where(m.ProductEmbedding.model_id == "siglip2-pending"))).scalar_one()
+    assert row.image_embedding is None and row.text_embedding is None
+    assert row.status == "pending" and not row.is_active
     # 'ready' without a vector must be rejected — no fake embeddings.
     session.add(m.ProductEmbedding(
         product_id=product.id, kind="text", model_id="minilm-pending",
         model_version="unconfirmed", source_fingerprint="test-fingerprint-2",
-        status="ready", embedding=None, dimension=None))
+        status="ready", is_active=True, dimension=None))
     with pytest.raises(IntegrityError):
         await session.commit()
     await session.rollback()

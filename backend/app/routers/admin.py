@@ -10,6 +10,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app import models as m
+from app.ai.indexing import mark_embeddings_pending, stale_embeddings
 from app import schemas as s
 from app import services as svc
 from app.deps import Principal, get_session, require_admin
@@ -106,6 +107,12 @@ async def admin_patch_product(slug: str, payload: s.ProductPatch,
         raise unprocessable("compare_at_below_price", "compare_at must be >= price.")
     if product.status == "archived" and product.archived_at is None:
         product.archived_at = svc.now()
+    # Phase 5.2: searchable-field edits mark embeddings pending for the
+    # indexer; archiving stales them. Price/stock edits do not (SQL filters).
+    if product.status == "archived":
+        await stale_embeddings(session, product.id)
+    elif {"name", "description", "fabric", "gender", "category_id"} & set(data):
+        await mark_embeddings_pending(session, product.id, kinds=("text",))
     await svc.audit(session, admin.user_id, "product.update", "product", slug,
                     {"fields": sorted(data)})
     await session.flush()
@@ -119,6 +126,7 @@ async def admin_archive_product(slug: str,
     """Archive, never hard-delete: order history must survive catalog changes."""
     product = await _product(session, slug)
     product.status, product.archived_at = "archived", svc.now()
+    await stale_embeddings(session, product.id)
     await svc.audit(session, admin.user_id, "product.archive", "product", slug)
     await session.flush()
     return {"slug": slug, "status": "archived"}
@@ -165,6 +173,8 @@ async def admin_patch_variant(sku: str, payload: s.VariantPatch,
                                 "stock_on_hand cannot be below stock_reserved.",
                                 stock_reserved=inv.stock_reserved)
         inv.stock_on_hand = stock
+    if {"color", "size", "is_active"} & set(data):
+        await mark_embeddings_pending(session, product.id, kinds=("text",))
     await svc.audit(session, admin.user_id, "variant.update", "variant", sku,
                     {"fields": sorted(payload.model_dump(exclude_unset=True))})
     await session.flush()
@@ -196,6 +206,7 @@ async def admin_delete_image(slug: str, image_id: uuid.UUID,
     image = await session.get(m.ProductImage, image_id)
     if image is None or image.product_id != product.id:
         raise not_found("Image")
+    await stale_embeddings(session, product.id, image_id=image.id)
     await session.delete(image)
     await svc.audit(session, admin.user_id, "product.image_delete", "product", slug)
     return Response(status_code=204)

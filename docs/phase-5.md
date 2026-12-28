@@ -510,5 +510,149 @@ retry reindex. Demo admin keeps its labelled simulated assistant.
   the Assistant tab (needs local FastAPI+Next API mode; endpoints and
   panel covered by API tests + typecheck/build).
 
-### Next dependency (5.7)
-Evaluation + 4 GiB server budget review. Not started.
+## 5.7 — Evaluation and 4 GiB server budget ✅ (real local; no Docker/EC2)
+
+Release review on an isolated fresh database (`velune_eval57`, migrated
+from empty, seeded, indexed with the real models). Mock and real results
+kept separate; nothing purchased or deployed. Eval set:
+`backend/eval/phase5_eval_set.json` (20 NL queries with hand-reviewed
+complete relevant sets, 10 visual queries, 10 outfit requests, human
+review template). Harness: `backend/app/ai/evaluate.py`.
+
+```bash
+# from backend/ — isolated DB, then:
+DATABASE_URL=postgresql+asyncpg://postgres@/velune_eval57?host=/tmp/velune-pgdata \
+  .venv/bin/python -m alembic -x db_url=$DATABASE_URL upgrade head
+DATABASE_URL=... .venv/bin/python -m app.seed_cli
+DATABASE_URL=... taskset -c 0,1 .venv/bin/python -m app.ai.index_catalog
+DATABASE_URL=... taskset -c 0,1 .venv/bin/python -m app.ai.evaluate \
+  --output /tmp/phase5-eval.json
+TEST_DATABASE_URL=postgresql+asyncpg://postgres@/velune_test57?host=/tmp/velune-pgdata \
+  .venv/bin/python -m pytest -q
+```
+
+Catalog coverage: 36 products / 223 variants / 100 ready embeddings
+(36 text MiniLM 384-d rev `1110a243…`, 64 image SigLIP 2 768-d rev
+`d1114256…`; see 5.1 manifest). Index throughput: full index 7.3 s
+(52 encodes incl. image fetch; 100 rows), ≈14 embeddings/s end-to-end.
+
+### Text search quality (20 queries, real MiniLM vs keyword)
+
+| Method | Precision@5 | Recall@10 | MRR |
+|---|---|---|---|
+| Semantic (MiniLM) | **0.370** | **0.983** | 0.950 |
+| Keyword endpoint (`GET /search`, whole-phrase LIKE) | 0.090 | 0.258 | 0.350 |
+| Token-OR keyword (harness baseline, not shipped) | 0.340 | 0.983 | **0.958** |
+
+Relevant sets average 2.0 products, so the Precision@5 ceiling is 0.400 —
+semantic reaches 93% of ceiling. Honest reading: semantic clearly beats
+the shipped keyword endpoint, but only ties a simple token-OR baseline on
+this small, name-heavy catalog; its value is NL phrasing tolerance, not
+proven superiority over good keyword search. Invalid product IDs: **0**.
+Concrete poor matches: t01 "scarlet blazer for a woman" ranks men's
+`scarlet-suit-men` first (gender is not inferred as a hard filter — use
+the gender filter); t20 "document tote for business" ranks
+`noir-mini-tote` above `midnight-document-tote` (shared tote/bag
+vocabulary); t19 misses `burgundy-wide-leg-trousers` in top 10 (its black
+variant colour is not in the searchable text — variant colours of
+non-primary variants are under-represented in descriptions).
+
+### Visual search (10 transformed views — coverage-limited)
+
+No held-out per-product photos exist (shared-artwork crops; 16 distinct
+URLs / 64 image rows). Queries were centre-crop/resize/recompress
+transforms of indexed images, so this is self-retrieval-adjacent sanity
+evidence only. Source product: top-1 in 2/10, top-5 in 5/10, absent from
+top 10 in 3/10 (`scarlet-evening-coat`, `black-turtleneck-knit`,
+`plum-runway-suit-women`); category-peer Precision@5 = 0.42. Footwear
+(generated, distinct photos) retrieves itself at rank 1; tailoring crops
+of the same artwork return near-identical neighbour lists regardless of
+source — the encoder cannot distinguish products that share artwork.
+**Visual quality for real customer photos is unverified** until distinct
+per-product photography exists; use the review template in the eval set.
+
+### Outfits (10 requests, local planner; Gemini off)
+
+All expected statuses matched (7 ok, tight-budget honest `no_fit`,
+PKR `no_fit`, currency-ambiguity `clarification`). Violations across all
+returned outfits: budget **0** (incl. strict "under $520" max $515 vs
+inclusive "up to $520" = $520), stock **0**, invalid IDs **0**, size **0**,
+excluded colour/category **0**, total-math **0**.
+
+### Performance (this VM pinned to 2 CPUs, shared host — not EC2)
+
+Cold start (fresh process): import 0.15 s, first text embed 0.55 s,
+first image embed 0.80 s; RSS after both models 259 MiB.
+Warm latency through the API (ASGI, real models, concurrency 1):
+semantic p50 95 ms / p95 192 ms (n=30); visual p50 271 ms / p95 397 ms
+(n=15); stylist p50 44 ms / p95 67 ms (n=20); browse p50 60 ms /
+p95 71 ms (n=30). Errors: 0. Browsing while 5 visual searches ran
+concurrently: browse p50 71 ms but p95 907 ms (n=10) — CPU contention on
+2 cores; all 5 visual requests succeeded. Inference is serialized
+(1 concurrent) by design; visual search is the bottleneck.
+Process memory (warm, real servers): FastAPI+models 352 MiB RSS,
+Next.js 150 MiB, PostgreSQL ≈35 MiB → **aggregate ≈0.54 GiB**.
+Eval harness peak RSS 400 MiB. Docker is unavailable on this VM and
+systemd cgroup limits could not be applied, so no container-limit test
+was run; co-hosting a shared chatbot is **unverified**.
+
+### Browser/proxy, outage and regression checks
+
+Local Next.js (prod build) + FastAPI: semantic, visual (multipart),
+stylist, products and guest-cart creation all 200/201 through the
+allowlisted `/api/store` proxy; admin path without auth 401. Uploaded
+photo disposal: processed in memory, re-encoded, released; no new files
+written under `backend/` during visual search. Model outage
+(`AI_MODEL_DIR` empty): semantic/visual 503 `ai_unavailable`, products
+200, cart 201 — shopping unaffected. Provider fallback (Gemini enabled,
+no key): stylist `local_fallback`/`no_api_key` with valid outfits.
+Logout isolation, checkout idempotency/stock, access control: covered by
+the backend suite. **Backend 74/74** (71 regression + 3 eval-harness
+tests) on a fresh disposable DB; **frontend 28/28**, typecheck ✅,
+lint ✅, production build ✅.
+
+### Endpoint map (FastAPI `/api/v1`, via Next.js `/api/store` proxy)
+
+`POST ai/visual-search`, `POST ai/semantic-search`,
+`GET ai/similar/{id}`, `GET ai/complete-the-look/{id}`,
+`GET ai/recommendations`, `POST ai/events`,
+`GET ai/products/{slug}/colors`, `POST ai/stylist`,
+admin: `PUT/DELETE ai/admin/products/{slug}/colors`,
+`POST ai/admin/products/{slug}/colors/extract`,
+`POST/GET ai/admin/products/{slug}/assistant/drafts`,
+`GET/PATCH ai/admin/assistant/drafts/{id}[/suggestions/{key}]`,
+`POST ai/admin/assistant/drafts/{id}/retry|approve|reject|reindex`.
+
+### Recommended settings for a 2-vCPU / 4-GiB host
+
+One FastAPI worker (models loaded once, ≈350 MiB), `AI_INFERENCE_THREADS=2`,
+1 concurrent inference, Next.js single instance, PostgreSQL
+`shared_buffers=256MB`, `work_mem=8MB`, connection pool ≤10. Budget:
+app aggregate ≈0.6 GiB, OS+proxy ≈0.5 GiB, leaving >2.5 GiB headroom —
+enough for a modest co-hosted chatbot, but that combination is untested.
+Re-run this harness on the target instance before committing; expect
+visual p95 ≈0.4 s single-user and browse degradation under concurrent
+visual load (consider a separate inference queue/process if visual
+traffic grows).
+
+### Remaining mocks / limitations
+
+Gemini stylist + admin wording (mocked tests only, flags off, no key in
+backend env); SigLIP zero-shot labels (manual/curated — no paired text
+encoder pinned); visual-search quality on real photos (shared artwork);
+demo-mode storefront simulations when API mode is off; payments
+simulated; Neon direct asyncpg unverified from this VM (HTTPS SQL used);
+mobile visual layout unverified; ranking weights untuned hypotheses.
+
+### EC2 verdict
+
+**Supported for VÉLUNE alone, with conditions; shared-chatbot co-hosting
+unverified.** Measured aggregate memory (≈0.54 GiB) and 2-CPU latencies
+fit a 2-vCPU/4-GiB instance with large headroom. Conditions: re-benchmark
+on the actual instance (this VM is shared and not EC2), keep one
+inference process, and verify the chatbot's own footprint before
+co-hosting. Deployment itself is out of scope and was not performed.
+
+**Phase 5 complete (5.1–5.7).** Next phases (external API integration,
+system integration, AWS/Vercel deployment, production readiness) not
+started.

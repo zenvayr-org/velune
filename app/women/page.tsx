@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import CatalogPage from "@/components/catalog/CatalogPage";
 
-export const metadata: Metadata = { title: "Women — VÉLUNE" };
+export const metadata: Metadata = { title: "Women — VÉLUNE", description: "VÉLUNE womenswear — sculpted tailoring, evening looks and runway icons." };
 
 export default async function Page({
   searchParams,

@@ -47,6 +47,7 @@ export default function SiteHeader() {
   }, []);
 
   const wishlist = useVeluneStore((s) => s.wishlist);
+  const user = useVeluneStore((s) => s.user);
   const searchHistory = useVeluneStore((s) => s.searchHistory);
   const results = useMemo(() => {
     const q = query.trim();
@@ -130,8 +131,9 @@ export default function SiteHeader() {
                 <span className="absolute -top-0.5 -right-0.5 grid size-4.5 place-items-center rounded-full bg-crimson text-[10px] font-medium text-ivory">{wishlist.length}</span>
               )}
             </Link>
-            <Link href="/account" aria-label="Account" className={iconButton}>
-              <User className="size-5" strokeWidth={1.5} />
+            <Link href="/account" aria-label={user ? `Account, signed in as ${user.name}` : "Account"} className={iconButton}>
+              {user ? <span aria-hidden className="grid size-7 place-items-center rounded-full bg-crimson text-[12px] font-semibold text-ivory">{user.name.charAt(0).toUpperCase()}</span>
+                : <User className="size-5" strokeWidth={1.5} />}
             </Link>
             <button
               type="button"
@@ -171,7 +173,7 @@ export default function SiteHeader() {
             onClick={() => setMenuOpen(false)}
             className="font-display border-b hairline py-4 text-[28px] transition hover:text-crimson"
           >
-            Account
+            {user ? `Account · ${user.name}` : "Account"}
           </Link>
           <p className="eyebrow mt-6 flex items-center gap-2 text-ink-muted">
             <Sparkles className="size-4" strokeWidth={1.5} /> AI styling studio
@@ -179,7 +181,7 @@ export default function SiteHeader() {
         </nav>
       </Drawer>
 
-      {/* Search overlay (preview; full visual/semantic search is Step 7) */}
+      {/* Search overlay — full visual/semantic search lives at /search */}
       <Modal open={searchOpen} title="Search" onClose={() => setSearchOpen(false)}>
         <form
           onSubmit={(e) => {

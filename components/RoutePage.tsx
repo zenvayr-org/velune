@@ -57,7 +57,7 @@ export function ProductGrid({ products }: { products: Product[] }) {
   if (products.length === 0) {
     return (
       <p className="mt-12 text-sm text-ink-muted">
-        Pieces for this edit arrive with the full catalog in Step 3.
+        No pieces in this edit yet — browse the full catalog.
       </p>
     );
   }

@@ -1,13 +1,13 @@
 # VÉLUNE — Project Brief
 
-Status: Batch 2 (Steps 7+8+9) complete 2026-12-28 — AI visual/semantic search (simulated), recommendations/wishlist/for-you, cart + simulated checkout (Easypaisa/JazzCash/COD/card demo, demo orders saved locally). Batch 1 (Steps 4+5+6) complete 2026-12-28 — product details for all 36 products, AI Atelier Virtual Fitting Room (reference design, simulated presets), AI stylist chatbot (/stylist + floating assistant, rule-based mock). Steps 1-3 polished earlier (36-product catalog, persisted bag/wishlist/saved looks). Batch 3 (Steps 10+11+12) next under standing approval; user directed 2-3 steps at a time, one push + deploy per batch.
+Status: ALL 12 STEPS COMPLETE 2026-12-28. Batch 3 (Steps 10+11+12): demo auth + customer dashboard (/account), simulated admin (/admin, product CRUD overrides feed storefront, coupons/settings wired into checkout, order status feeds tracking), final audit/SEO/OG/favicon/sitemap/robots/.env.example/README final report. Earlier: Batch 2 search/recommendations/cart-checkout, Batch 1 product/Atelier/stylist, Steps 1-3 setup/homepage/catalog. Mock only; mobile visual unverified.
 Repository: https://github.com/zenvayr-org/velune (main)
 Live URL: https://velune-ochre.vercel.app (Vercel project velune, production).
 Step 2 added the site header/footer, cinematic homepage with all ten
 sections, interactive Shop the Look ($520), bag drawer, search preview
 overlay, and honest placeholder/preview routes for later steps.
 Step 3 added the 36-product catalog with filters, sorting and quick view.
-Next: Batch 3 (Steps 10+11+12), under Muhammad Humayun's standing approval to proceed through all steps.
+Next phase (not started): database → FastAPI backend → AI models (Gemini/SigLIP 2/MiniLM/pgvector) → API integration. Needs user go-ahead + credentials.
 Rule (2026-12-28): when each step completes, push to GitHub and deploy to
 Vercel for every step. Email zenvayr@gmail.com BEFORE any approval card.
 

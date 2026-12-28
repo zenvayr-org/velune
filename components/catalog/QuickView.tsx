@@ -7,7 +7,7 @@ import { Modal } from "@/components/ui/Dialog";
 import { colourwayFilter } from "@/lib/assets";
 import { colourwayName, colourwayText, productColors, productStock, sortBySize } from "@/lib/catalog";
 import { money } from "@/lib/format";
-import { productById } from "@/lib/mock-data";
+import { useCatalog } from "@/lib/useCatalog";
 import { useVeluneStore } from "@/store/useVeluneStore";
 
 /**
@@ -23,7 +23,8 @@ export default function QuickView() {
   const wishlist = useVeluneStore((s) => s.wishlist);
   const toggleWishlist = useVeluneStore((s) => s.toggleWishlist);
   const notify = useVeluneStore((s) => s.notify);
-  const product = quickViewId ? productById(quickViewId) : undefined;
+  const catalog = useCatalog();
+  const product = quickViewId ? catalog.find((p) => p.id === quickViewId) : undefined;
   // Dialog title follows the selected colourway (Step 3 polish); the body
   // reports it up so the Modal stays mounted for focus restore on close.
   const [title, setTitle] = useState("Quick view");
@@ -66,7 +67,8 @@ function QuickViewBody({
   onToggleWishlist: () => void;
   onAdd: (variantId: string, quantity: number, label: string) => void;
 }) {
-  const product = productById(productId)!;
+  const catalog = useCatalog();
+  const product = catalog.find((p) => p.id === productId)!;
   const colors = productColors(product);
   const [color, setColor] = useState(colors[0]?.color ?? "");
   const displayName = colourwayName(product.name, color, colors.map((c) => c.color));

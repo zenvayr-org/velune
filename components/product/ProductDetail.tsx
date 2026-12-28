@@ -23,7 +23,7 @@ import {
 } from "@/lib/assets";
 import { colourwayName, colourwayText, productColors, productStock, sortBySize } from "@/lib/catalog";
 import { money } from "@/lib/format";
-import { mockProducts, productById } from "@/lib/mock-data";
+import { useCatalog } from "@/lib/useCatalog";
 import {
   careInstructions,
   colourCompatibility,
@@ -55,7 +55,9 @@ function imageStyle(image: ProductImage, colour: string) {
  * size selection with stock, size guide, quantity, bag/wishlist,
  * accordions, mock reviews and simulated-AI styling sections.
  */
-export default function ProductDetail({ product }: { product: Product }) {
+export default function ProductDetail({ product: seedProduct }: { product: Product }) {
+  const catalog = useCatalog();
+  const product = catalog.find((p) => p.id === seedProduct.id) ?? seedProduct;
   const addToBag = useVeluneStore((s) => s.addToBag);
   const setBagOpen = useVeluneStore((s) => s.setBagOpen);
   const wishlist = useVeluneStore((s) => s.wishlist);
@@ -103,12 +105,12 @@ export default function ProductDetail({ product }: { product: Product }) {
   })();
   const image = gallery[Math.min(index, gallery.length - 1)];
 
-  const complete = completeTheLook(product, mockProducts, 3, colour);
-  const similar = similarProducts(product, mockProducts, 4);
+  const complete = completeTheLook(product, catalog, 3, colour);
+  const similar = similarProducts(product, catalog, 4);
   const taste = wishlist
-    .map((id) => productById(id)?.category)
+    .map((id) => catalog.find((p) => p.id === id)?.category)
     .filter((c): c is string => Boolean(c));
-  const recommended = recommendedForYou(mockProducts, 4, [product.id], taste);
+  const recommended = recommendedForYou(catalog, 4, [product.id], taste);
   const reviews = mockReviews(product);
 
   const step = (delta: number) =>
@@ -407,7 +409,7 @@ export default function ProductDetail({ product }: { product: Product }) {
 
         <ProductRow title="Complete" italic="the look" note="Simulated AI pairing from the catalog" products={complete} />
         <ProductRow title="Similar" italic="pieces" products={similar} />
-        <ProductRow title="Recommended" italic="for you" note="Demo recommendations — personalisation arrives in Step 8" products={recommended} />
+        <ProductRow title="Recommended" italic="for you" note="Demo recommendations from your wishlist and views on this device" products={recommended} />
 
         {/* Reviews */}
         <section aria-labelledby="reviews-title" className="mt-20">

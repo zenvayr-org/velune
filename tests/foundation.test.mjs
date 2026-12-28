@@ -388,3 +388,54 @@ test("batch 2 fixes: consistent look prices, varied reviews, sorted sizes", asyn
     ["XS", "S", "M", "XL"],
   );
 });
+
+test("step 10: demo auth validation, no password stored, order tracking", async () => {
+  const { validateAuth, mockAuthService, orderStepIndex, sampleOrders, DEMO_ACCOUNT } = await import("../lib/account.ts");
+  assert.ok(validateAuth({ email: "bad", password: "secret1" }, "login").email);
+  assert.ok(validateAuth({ email: "a@b.com", password: "123" }, "login").password);
+  assert.deepEqual(validateAuth({ name: "Ayesha Khan", email: "a@b.com", password: "secret1" }, "register"), {});
+  const user = await mockAuthService.signIn("Ayesha@Example.com");
+  assert.equal(user.email, "ayesha@example.com");
+  assert.ok(!("password" in user));
+  assert.equal((await mockAuthService.signInWithGoogle()).email, DEMO_ACCOUNT.email);
+  assert.equal(orderStepIndex("placed"), 0);
+  assert.equal(orderStepIndex("delivered"), 4);
+  const samples = sampleOrders(mockProducts);
+  assert.equal(samples.length, 2);
+  assert.ok(samples.every((o) => o.total > 0 && o.items.length >= 1));
+});
+
+test("step 11: admin overrides, coupons, analytics, AI assist", async () => {
+  const { applyCatalogOverrides, couponRate, validateCoupon, computeAnalytics, aiProductAssist, DEFAULT_COUPONS } = await import("../lib/admin.ts");
+  const target = mockProducts[0];
+  const merged = applyCatalogOverrides(mockProducts, { [target.id]: { price: 999 }, [mockProducts[1].id]: { deleted: true } }, []);
+  assert.equal(merged.find((p) => p.id === target.id).price, 999);
+  assert.ok(!merged.some((p) => p.id === mockProducts[1].id));
+  assert.equal(couponRate(DEFAULT_COUPONS, "velune10"), 0.1);
+  assert.equal(couponRate([{ code: "X20", percent: 20, active: false }], "X20"), 0);
+  assert.ok(validateCoupon({ code: "VELUNE10", percent: 10, active: true }, DEFAULT_COUPONS));
+  const a = computeAnalytics(mockProducts, []);
+  assert.ok(a.revenue > 0 && a.bestSellers.length >= 1 && a.weekly.length === 7);
+  const assist = aiProductAssist("Scarlet evening heels", "Tailoring", "Scarlet");
+  assert.equal(assist.category, "Footwear");
+  assert.ok(assist.description.includes("Simulated AI draft"));
+});
+
+test("step 11/12: coupon + settings drive cart totals; routes metadata sanity", async () => {
+  const { cartTotals } = await import("../lib/cart.ts");
+  const { couponRate } = await import("../lib/admin.ts");
+  const bag = [{ productId: mockProducts[0].id, variantId: mockProducts[0].variants[0].id, quantity: 1 }];
+  const totals = cartTotals(bag, mockProducts, "NEW20", "standard", {
+    discountRate: couponRate([{ code: "NEW20", percent: 20, active: true }], "NEW20"),
+    freeShippingThreshold: 100, rates: { standard: 5, express: 9 },
+  });
+  assert.equal(totals.discount, Math.round(mockProducts[0].price * 0.2));
+  const fs = await import("node:fs");
+  for (const route of ["admin", "account", "collections", "atelier", "stylist", "search", "cart", "checkout"]) {
+    const src = fs.readFileSync(new URL(`../app/${route}/page.tsx`, import.meta.url), "utf8");
+    assert.ok(src.includes("metadata"), `${route} has metadata`);
+    assert.ok(!/arrive in Step|arrives in Step/.test(src), `${route} has no step-preview copy`);
+  }
+  assert.ok(fs.existsSync(new URL("../app/not-found.tsx", import.meta.url)));
+  assert.ok(fs.existsSync(new URL("../app/sitemap.ts", import.meta.url)));
+});

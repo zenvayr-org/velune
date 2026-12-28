@@ -229,7 +229,7 @@ export default function DesignSystemPreview() {
 
             <footer className="hairline mt-16 flex flex-wrap items-center justify-between gap-3 border-t pt-6 text-[13px] tracking-wide text-ink-muted">
               <p className="font-display text-lg text-ink">VÉLUNE</p>
-              <p>Step 01 foundation complete · Homepage arrives in Step 02</p>
+              <p>VÉLUNE design system · foundation reference</p>
             </footer>
           </div>
         </section>
@@ -256,7 +256,7 @@ export default function DesignSystemPreview() {
         >
           <p className="text-[15px] leading-relaxed text-ink-soft">
             Sculpted suits in scarlet, midnight and plum. Collections and the
-            full catalog arrive in Steps 02 and 03.
+            full catalog live across the storefront.
           </p>
           <Button className="mt-6 w-full" onClick={() => setModalOpen(false)}>
             Close

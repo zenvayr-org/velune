@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import ProductCard from "@/components/ui/ProductCard";
 import { money } from "@/lib/format";
-import { mockProducts, productById } from "@/lib/mock-data";
+import { useCatalog } from "@/lib/useCatalog";
 import { completeTheLook, recommendPersonalized, similarProducts } from "@/lib/personalization";
 import type { Product } from "@/lib/types";
 import { useVeluneStore } from "@/store/useVeluneStore";
@@ -46,9 +46,11 @@ function Grid({ items }: { items: { product: Product; reason?: string }[] }) {
 }
 
 export function ForYouContent() {
+  const catalog = useCatalog();
+  const productById = (id: string) => catalog.find((p) => p.id === id);
   const interactions = useInteractions();
   const recentlyViewed = useVeluneStore((s) => s.recentlyViewed);
-  const recommended = recommendPersonalized(mockProducts, interactions, 8);
+  const recommended = recommendPersonalized(catalog, interactions, 8);
   const viewed = recentlyViewed.map(productById).filter((p): p is Product => Boolean(p));
   const anchor = viewed[0];
   return (
@@ -65,10 +67,10 @@ export function ForYouContent() {
       {anchor && (
         <>
           <Section title="Complete" italic="the look" note={`To finish ${anchor.name}.`}>
-            <Grid items={completeTheLook(anchor, mockProducts, 4).map((product) => ({ product }))} />
+            <Grid items={completeTheLook(anchor, catalog, 4).map((product) => ({ product }))} />
           </Section>
           <Section title="Similar" italic="pieces" note={`Neighbours of ${anchor.name} in the catalog.`}>
-            <Grid items={similarProducts(anchor, mockProducts, 4).map((product) => ({ product }))} />
+            <Grid items={similarProducts(anchor, catalog, 4).map((product) => ({ product }))} />
           </Section>
         </>
       )}
@@ -77,6 +79,8 @@ export function ForYouContent() {
 }
 
 export function WishlistContent() {
+  const catalog = useCatalog();
+  const productById = (id: string) => catalog.find((p) => p.id === id);
   const wishlist = useVeluneStore((s) => s.wishlist);
   const toggleWishlist = useVeluneStore((s) => s.toggleWishlist);
   const addToBag = useVeluneStore((s) => s.addToBag);

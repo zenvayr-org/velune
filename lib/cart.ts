@@ -18,15 +18,16 @@ export function cartSubtotal(bag: BagItem[], products: Product[]): number {
   return bag.reduce((sum, item) => sum + (byId.get(item.productId)?.price ?? 0) * item.quantity, 0);
 }
 
+export interface CartOptions { discountRate?: number; freeShippingThreshold?: number; rates?: Record<ShippingMethod, number>; }
 export function cartTotals(
   bag: BagItem[], products: Product[],
-  discountCode = "", shippingMethod: ShippingMethod = "standard",
+  discountCode = "", shippingMethod: ShippingMethod = "standard", options: CartOptions = {},
 ): CartTotals {
   const subtotal = cartSubtotal(bag, products);
-  const discountRate = DISCOUNT_CODES[discountCode.trim().toUpperCase()] ?? 0;
+  const discountRate = options.discountRate ?? DISCOUNT_CODES[discountCode.trim().toUpperCase()] ?? 0;
   const discount = Math.round(subtotal * discountRate);
-  const freeShipping = subtotal - discount >= FREE_SHIPPING_THRESHOLD || subtotal === 0;
-  const shipping = freeShipping ? 0 : SHIPPING_RATES[shippingMethod];
+  const freeShipping = subtotal - discount >= (options.freeShippingThreshold ?? FREE_SHIPPING_THRESHOLD) || subtotal === 0;
+  const shipping = freeShipping ? 0 : (options.rates ?? SHIPPING_RATES)[shippingMethod];
   return { subtotal, discount, shipping, total: subtotal - discount + shipping, discountRate, freeShipping };
 }
 

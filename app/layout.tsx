@@ -26,9 +26,17 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "VÉLUNE — Luxury fashion, tailored by intelligence",
+  metadataBase: new URL("https://velune-ochre.vercel.app"),
+  title: { default: "VÉLUNE — Luxury fashion, tailored by intelligence", template: "%s" },
   description:
-    "VÉLUNE luxury tailoring with an AI styling atelier: virtual fitting room, personal stylist and runway looks.",
+    "VÉLUNE luxury tailoring with an AI styling atelier: virtual fitting room, personal stylist and runway looks. Frontend demo with simulated AI.",
+  openGraph: {
+    title: "VÉLUNE — Luxury fashion, tailored by intelligence",
+    description: "Luxury tailoring with an AI styling atelier: virtual fitting room, personal stylist and runway looks.",
+    url: "https://velune-ochre.vercel.app", siteName: "VÉLUNE", type: "website",
+    images: [{ url: RUNWAY_HERO, alt: "VÉLUNE runway look in a crimson suit" }],
+  },
+  twitter: { card: "summary_large_image", title: "VÉLUNE", description: "Luxury tailoring with an AI styling atelier.", images: [RUNWAY_HERO] },
 };
 
 export const viewport: Viewport = {

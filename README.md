@@ -4,16 +4,7 @@ Luxury fashion storefront with an AI styling atelier, built in 12 sequential
 frontend steps (see `PLAN-12-STEPS.md`). Visual identity comes from the
 supplied reference design in `design/velune/`.
 
-**Current status: Batch 2 complete — Steps 7+8+9 (search, recommendations/wishlist, cart/checkout); Batch 1 Steps 4+5+6 (product details, AI
-Atelier, AI stylist).** Navigation and cinematic homepage (Step 2), catalog
-pages over a 36-product mock catalog (Step 3), product detail pages with
-gallery/zoom/reviews and simulated AI pairing (Step 4), the Virtual
-Fitting Room reproducing the reference design with preset colourways and
-local photo preview (Step 5, simulated — no real AI generation), and a
-rule-based AI stylist chat at `/stylist` plus a floating assistant
-(Step 6, simulated demo behind a typed service abstraction). Bag,
-wishlist, saved looks/outfits and stylist history persist in localStorage.
-Batch 3 (Steps 10+11+12) is next.
+**Current status: ALL 12 STEPS COMPLETE (2026-12-28).** Full storefront demo: homepage, 36-product catalog, product pages, AI Atelier, stylist, visual/semantic search, recommendations/wishlist, cart/checkout, demo auth + customer dashboard, simulated admin, final SEO/audit pass. Mock data only — see Final report below.
 
 ## Stack
 
@@ -61,3 +52,56 @@ Checks: `npm run typecheck`, `npm run lint`, `npm test`, `npm run build`.
   supplied runway artwork.
 - Artwork is hosted on Cloudinary (`lib/assets.ts`); originals stay in
   `design/velune/assets/` locally (binary files are not in the GitHub snapshot)
+
+## Final report (Step 12, 2026-12-28)
+
+### Pages
+`/` homepage · `/collections` `/men` `/women` `/new-arrivals` `/accessories`
+`/footwear` `/trending` catalog with URL-synced filters · `/products/[slug]`
+(36 seed products + admin-created) · `/atelier` Virtual Fitting Room ·
+`/stylist` AI stylist + floating assistant · `/search` visual/semantic search ·
+`/wishlist` `/for-you` `/saved-looks` · `/cart` `/checkout` ·
+`/account` demo auth + customer dashboard · `/admin` simulated admin ·
+on-brand 404/loading/error, `sitemap.xml`, `robots.txt`, favicon.
+
+### Functionality (all local, persisted in localStorage)
+Bag/wishlist/saved looks/outfits, filters/sorting/quick view, colour/size/
+stock selection, preset colourway try-on with local photo preview, rule-based
+stylist with outfit recommendations, natural-language + on-device image
+colour search, recommendations with reasons, discount coupons (admin-managed),
+simulated Easypaisa/JazzCash/COD/card checkout with decline path, demo orders,
+demo sign-in (passwords never stored) with dashboard/orders tracking
+(placed→delivered)/addresses/preferences, admin analytics + product CRUD
+(overrides merge into the storefront catalog) + AI assistant UI + orders/
+customers/coupons/categories/reviews/AI usage/settings.
+
+### Simulated features (honest list)
+No backend, database, real authentication, real AI generation, real payments
+or API keys. Try-on = preset colourways; stylist/search/recommendations =
+local mock logic; auth/admin authorization = demo only; analytics/customers/
+reviews/AI usage = seeded demo data; footwear images = AI-generated demo
+product imagery; other imagery cropped from the supplied runway artwork.
+Mobile layout is CSS-audited (390/768/1024/1440) but not visually verified —
+the checking browser cannot resize.
+
+### Future backend endpoints (planned)
+FastAPI: `POST /auth/*` (Auth.js session), `GET/POST /products`,
+`GET /products/{slug}`, `POST /orders`, `GET /orders/{id}/tracking`,
+`POST /ai/stylist` (Gemini), `POST /ai/try-on`, `POST /search/visual`
+(SigLIP 2 embeddings), `POST /search/semantic` (MiniLM), PostgreSQL +
+pgvector for catalog/embeddings, admin CRUD + analytics APIs. Typed seams:
+`lib/account.ts` (AuthService), `lib/ai/stylist-service.ts`,
+`lib/ai/search-service.ts`, `lib/api/`.
+
+### Environment variables
+See `.env.example`. The mock frontend needs none. Backend phase:
+`NEXT_PUBLIC_API_BASE_URL`, `AUTH_SECRET`, `GOOGLE_CLIENT_ID/SECRET`,
+`DATABASE_URL`, `GEMINI_API_KEY`, `CLOUDINARY_CLOUD_NAME` — set in Vercel
+project settings, never committed.
+
+### Vercel deployment
+Production: https://velune-ochre.vercel.app (project `velune`, team
+`zenvayr-1458`). Deploy from this folder with the Vercel CLI
+(`vercel --prod`) or the Muse Vercel connector (inline-files production
+deployment, as used for every step). Build command `npm run build`,
+framework Next.js, no env vars required for the demo.

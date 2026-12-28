@@ -1,6 +1,8 @@
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
-import type { BagItem, DemoOrder, SavedOutfit } from "@/lib/types";
+import type { BagItem, DemoOrder, OrderStatus, Product, SavedOutfit } from "@/lib/types";
+import { DEFAULT_PREFERENCES, type Address, type DemoUser, type Preferences } from "../lib/account.ts";
+import { DEFAULT_COUPONS, DEFAULT_SETTINGS, type Coupon, type ProductOverride, type StoreSettings } from "../lib/admin.ts";
 
 export interface Toast {
   id: number;
@@ -18,6 +20,29 @@ interface VeluneState {
   demoOrders: DemoOrder[];
   discountCode: string;
   shippingMethod: "standard" | "express";
+  user: DemoUser | null;
+  addresses: Address[];
+  preferences: Preferences;
+  productOverrides: Record<string, ProductOverride>;
+  customProducts: Product[];
+  coupons: Coupon[];
+  orderStatuses: Record<string, OrderStatus>;
+  reviewStates: Record<string, string>;
+  storeSettings: StoreSettings;
+  extraCategories: string[];
+  setExtraCategories: (c: string[]) => void;
+  setUser: (user: DemoUser | null) => void;
+  updateProfile: (name: string, email: string) => void;
+  saveAddress: (address: Address) => void;
+  removeAddress: (id: string) => void;
+  setPreferences: (p: Preferences) => void;
+  setProductOverride: (id: string, o: ProductOverride) => void;
+  addCustomProduct: (p: Product) => void;
+  resetCatalog: () => void;
+  setCoupons: (c: Coupon[]) => void;
+  setOrderStatus: (id: string, status: OrderStatus) => void;
+  setReviewState: (id: string, status: string) => void;
+  setStoreSettings: (s: StoreSettings) => void;
   toasts: Toast[];
   bagOpen: boolean;
   setBagOpen: (open: boolean) => void;
@@ -54,6 +79,16 @@ export interface PersistedVeluneState {
   demoOrders: DemoOrder[];
   discountCode: string;
   shippingMethod: "standard" | "express";
+  user: DemoUser | null;
+  addresses: Address[];
+  preferences: Preferences;
+  productOverrides: Record<string, ProductOverride>;
+  customProducts: Product[];
+  coupons: Coupon[];
+  orderStatuses: Record<string, OrderStatus>;
+  reviewStates: Record<string, string>;
+  storeSettings: StoreSettings;
+  extraCategories: string[];
 }
 
 export const persistedSlice = (state: VeluneState): PersistedVeluneState => ({
@@ -66,6 +101,10 @@ export const persistedSlice = (state: VeluneState): PersistedVeluneState => ({
   demoOrders: state.demoOrders,
   discountCode: state.discountCode,
   shippingMethod: state.shippingMethod,
+  user: state.user, addresses: state.addresses, preferences: state.preferences,
+  productOverrides: state.productOverrides, customProducts: state.customProducts,
+  coupons: state.coupons, orderStatuses: state.orderStatuses,
+  reviewStates: state.reviewStates, storeSettings: state.storeSettings, extraCategories: state.extraCategories,
 });
 
 /** Validate a rehydrated payload so stale/corrupt storage cannot break the UI. */
@@ -115,6 +154,16 @@ export function mergePersisted(
     demoOrders,
     discountCode: typeof data.discountCode === "string" ? data.discountCode : "",
     shippingMethod: data.shippingMethod === "express" ? "express" : "standard",
+    user: data.user && typeof data.user.email === "string" ? data.user : null,
+    addresses: Array.isArray(data.addresses) ? data.addresses.filter((a) => a && typeof a.id === "string") : [],
+    preferences: data.preferences && Array.isArray(data.preferences.sizes) ? data.preferences : DEFAULT_PREFERENCES,
+    productOverrides: data.productOverrides && typeof data.productOverrides === "object" ? data.productOverrides : {},
+    customProducts: Array.isArray(data.customProducts) ? data.customProducts.filter((p) => p && typeof p.id === "string" && Array.isArray(p.variants)) : [],
+    coupons: Array.isArray(data.coupons) && data.coupons.length ? data.coupons : DEFAULT_COUPONS,
+    orderStatuses: data.orderStatuses && typeof data.orderStatuses === "object" ? data.orderStatuses : {},
+    reviewStates: data.reviewStates && typeof data.reviewStates === "object" ? data.reviewStates : {},
+    extraCategories: strings(data.extraCategories),
+    storeSettings: data.storeSettings && typeof data.storeSettings.storeName === "string" ? { ...DEFAULT_SETTINGS, ...data.storeSettings } : DEFAULT_SETTINGS,
   };
 }
 
@@ -147,6 +196,22 @@ export const useVeluneStore = create<VeluneState>()(
   demoOrders: [],
   discountCode: "",
   shippingMethod: "standard",
+  user: null, addresses: [], preferences: DEFAULT_PREFERENCES,
+  productOverrides: {}, customProducts: [], coupons: DEFAULT_COUPONS,
+  orderStatuses: {}, reviewStates: {}, storeSettings: DEFAULT_SETTINGS, extraCategories: [],
+  setExtraCategories: (extraCategories) => set({ extraCategories }),
+  setUser: (user) => set({ user }),
+  updateProfile: (name, email) => set((st) => ({ user: st.user ? { ...st.user, name, email } : st.user })),
+  saveAddress: (address) => set((st) => ({ addresses: st.addresses.some((a) => a.id === address.id) ? st.addresses.map((a) => a.id === address.id ? address : a) : [...st.addresses, address] })),
+  removeAddress: (id) => set((st) => ({ addresses: st.addresses.filter((a) => a.id !== id) })),
+  setPreferences: (preferences) => set({ preferences }),
+  setProductOverride: (id, o) => set((st) => ({ productOverrides: { ...st.productOverrides, [id]: { ...st.productOverrides[id], ...o } } })),
+  addCustomProduct: (p) => set((st) => ({ customProducts: [p, ...st.customProducts] })),
+  resetCatalog: () => set({ productOverrides: {}, customProducts: [] }),
+  setCoupons: (coupons) => set({ coupons }),
+  setOrderStatus: (id, status) => set((st) => ({ orderStatuses: { ...st.orderStatuses, [id]: status } })),
+  setReviewState: (id, status) => set((st) => ({ reviewStates: { ...st.reviewStates, [id]: status } })),
+  setStoreSettings: (storeSettings) => set({ storeSettings }),
   toasts: [],
   bagOpen: false,
   setBagOpen: (open) => set({ bagOpen: open }),
@@ -264,7 +329,7 @@ export const useVeluneStore = create<VeluneState>()(
     }),
     {
       name: "velune-store",
-      version: 2,
+      version: 3,
       storage: createJSONStorage(() =>
         typeof window === "undefined" ? memoryStorage : window.localStorage,
       ),

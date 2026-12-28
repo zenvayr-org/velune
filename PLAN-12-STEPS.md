@@ -129,8 +129,24 @@ skeleton bg, Atelier head/nav spacing, Original-mode label, XS-XL size
 order, varied reviews, consistent $240/$160/$120 look prices, stylist
 default size M + size chips, chat scroll padding, higher-res imagery).
 Tests 20/20.
-Batch 3 (Steps 10+11+12: auth/dashboard, admin, final optimization) is
-next under the standing approval below.
+Batch 3 (Steps 10+11+12) COMPLETE 2026-12-28 — ALL 12 STEPS DONE.
+Step 10: /account demo auth (login/register/forgot/reset/Google UI, one-click
+demo account, passwords never stored) + customer dashboard (overview, orders
+with placed→delivered tracking incl. checkout demo orders + samples, addresses
+CRUD, wishlist, saved AI outfits, preferences, settings/profile, logout;
+header reflects signed-in state; lib/account.ts AuthService seam for
+Auth.js/FastAPI). Step 11: /admin simulated authorization — analytics
+(revenue/orders/customers/best sellers/low stock, SVG charts), product CRUD
+persisted as overrides/custom products merged into the storefront catalog
+(reset option), simulated AI product assistant (tags/description/colours/
+category/embedding status), orders with status updates feeding customer
+tracking, customers, coupons CRUD wired into checkout, categories, review
+moderation, AI usage panel, store settings wired into checkout shipping.
+Step 12: audit (no step-preview copy, all links valid, on-brand 404/loading/
+error), per-page SEO metadata + Open Graph/Twitter, favicon, sitemap/robots,
+.env.example, README final report. Responsive CSS audited for
+390/768/1024/1440; mobile visual still unverified (browser cannot resize).
+Mock only throughout: no backend, real auth/passwords, real AI, payments.
 Delivery rule (user, 2026-12-28): when each step is complete, push the code to
 github.com/zenvayr-org/velune AND deploy to Vercel — for every step, not only
 the final one. Email zenvayr@gmail.com before any approval card. Updated

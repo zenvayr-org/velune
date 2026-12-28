@@ -12,7 +12,7 @@ export default function SearchPage() {
   return (
     <RouteShell eyebrow="AI search · simulated demo" title="Find" italic="your piece."
       intro="Describe the look in your own words, or search by image. Matching runs locally over the mock catalog in this frontend demo."
-      stepNote="Step 7: semantic + visual search (simulated, ready for SigLIP 2 / MiniLM later).">
+      stepNote="Semantic + visual search, simulated on-device; SigLIP 2 / MiniLM in the backend phase.">
       <Suspense fallback={<p className="mt-10 text-sm text-ink-muted">Loading search…</p>}>
         <SearchExperience />
       </Suspense>

@@ -16,7 +16,8 @@ import {
   type SortKey,
 } from "@/lib/catalog";
 import { money } from "@/lib/format";
-import { mockCollections, mockProducts } from "@/lib/mock-data";
+import { mockCollections } from "@/lib/mock-data";
+import { useCatalog } from "@/lib/useCatalog";
 import type { Product } from "@/lib/types";
 
 const container = "mx-auto w-full max-w-[1600px] px-4 sm:px-6 lg:px-10";
@@ -29,8 +30,8 @@ export interface CatalogBase {
   flag?: "isNew" | "isTrending";
 }
 
-function baseProducts(base: CatalogBase): Product[] {
-  return mockProducts.filter((p) => {
+function baseProducts(base: CatalogBase, all: Product[]): Product[] {
+  return all.filter((p) => {
     if (base.gender && p.gender !== base.gender && p.gender !== "unisex") return false;
     if (base.category && p.category !== base.category) return false;
     if (base.flag && !p[base.flag]) return false;
@@ -104,7 +105,8 @@ export default function CatalogPage({
     });
   };
 
-  const scoped = useMemo(() => baseProducts(base), [base.gender, base.category, base.flag]); // eslint-disable-line react-hooks/exhaustive-deps
+  const catalog = useCatalog();
+  const scoped = useMemo(() => baseProducts(base, catalog), [base, catalog]);
   const facets = useMemo(() => catalogFacets(scoped), [scoped]);
   const results = useMemo(() => applyFilters(scoped, filters), [scoped, filters]);
   const activeCount = activeFilterCount(filters);

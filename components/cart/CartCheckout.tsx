@@ -4,12 +4,10 @@ import { ArrowLeft, CheckCircle2, Heart, LoaderCircle, Minus, Plus, ShieldCheck,
 import Link from "next/link";
 import { useMemo, useState, type FormEvent } from "react";
 import { colourwayFilter } from "@/lib/assets";
-import {
-  FREE_SHIPPING_THRESHOLD, cartTotals, createDemoOrder, isValidDiscount,
-  validateCheckout, type CheckoutForm,
-} from "@/lib/cart";
+import { cartTotals, createDemoOrder, validateCheckout, type CheckoutForm } from "@/lib/cart";
+import { couponRate } from "@/lib/admin";
+import { useCatalog } from "@/lib/useCatalog";
 import { money } from "@/lib/format";
-import { mockProducts, productById } from "@/lib/mock-data";
 import type { DemoOrder, PaymentMethod } from "@/lib/types";
 import { useVeluneStore } from "@/store/useVeluneStore";
 
@@ -20,6 +18,8 @@ export function BagLines({ compact = false }: { compact?: boolean }) {
   const wishlist = useVeluneStore((s) => s.wishlist);
   const toggleWishlist = useVeluneStore((s) => s.toggleWishlist);
   const notify = useVeluneStore((s) => s.notify);
+  const catalog = useCatalog();
+  const productById = (id: string) => catalog.find((p) => p.id === id);
   return (
     <ul className="flex flex-col">
       {bag.map((item) => {
@@ -75,8 +75,14 @@ function useTotals() {
   const bag = useVeluneStore((s) => s.bag);
   const discountCode = useVeluneStore((s) => s.discountCode);
   const shippingMethod = useVeluneStore((s) => s.shippingMethod);
-  return useMemo(() => cartTotals(bag, mockProducts, discountCode, shippingMethod),
-    [bag, discountCode, shippingMethod]);
+  const coupons = useVeluneStore((s) => s.coupons);
+  const settings = useVeluneStore((s) => s.storeSettings);
+  const catalog = useCatalog();
+  return useMemo(() => cartTotals(bag, catalog, discountCode, shippingMethod, {
+    discountRate: couponRate(coupons, discountCode),
+    freeShippingThreshold: settings.freeShippingThreshold,
+    rates: { standard: settings.standardShipping, express: settings.expressShipping },
+  }), [bag, catalog, coupons, discountCode, settings, shippingMethod]);
 }
 
 export function OrderSummary({ showShippingChoice = true }: { showShippingChoice?: boolean }) {
@@ -86,10 +92,12 @@ export function OrderSummary({ showShippingChoice = true }: { showShippingChoice
   const shippingMethod = useVeluneStore((s) => s.shippingMethod);
   const setShippingMethod = useVeluneStore((s) => s.setShippingMethod);
   const [codeInput, setCodeInput] = useState(discountCode);
+  const coupons = useVeluneStore((s) => s.coupons);
+  const settings = useVeluneStore((s) => s.storeSettings);
   const [codeError, setCodeError] = useState<string | null>(null);
   const apply = () => {
     if (!codeInput.trim()) { setDiscountCode(""); setCodeError(null); return; }
-    if (isValidDiscount(codeInput)) { setDiscountCode(codeInput.trim().toUpperCase()); setCodeError(null); }
+    if (couponRate(coupons, codeInput) > 0) { setDiscountCode(codeInput.trim().toUpperCase()); setCodeError(null); }
     else setCodeError("That code is not valid in this demo. Try VELUNE10.");
   };
   return (
@@ -109,7 +117,7 @@ export function OrderSummary({ showShippingChoice = true }: { showShippingChoice
         <fieldset className="mt-6">
           <legend className="eyebrow text-ink-muted">Delivery (demo rates)</legend>
           <div className="mt-3 grid gap-2">
-            {([["standard", "Standard · 3–5 days · $18"], ["express", "Express · 1–2 days · $42"]] as const).map(([value, label]) => (
+            {([["standard", "Standard · 3–5 days"], ["express", "Express · 1–2 days"]] as const).map(([value, label]) => (
               <label key={value} className="glass-soft flex cursor-pointer items-center gap-3 rounded-2xl px-4 py-3 text-sm">
                 <input type="radio" name="shipping" value={value} checked={shippingMethod === value}
                   onChange={() => setShippingMethod(value)} className="accent-[#8f1024]" />
@@ -117,7 +125,7 @@ export function OrderSummary({ showShippingChoice = true }: { showShippingChoice
               </label>
             ))}
           </div>
-          <p className="mt-2 text-[12px] text-ink-muted">Free shipping on demo orders of {money(FREE_SHIPPING_THRESHOLD)}+ after discount.</p>
+          <p className="mt-2 text-[12px] text-ink-muted">Free shipping on demo orders of {money(settings.freeShippingThreshold)}+ after discount.</p>
         </fieldset>
       )}
       <dl className="mt-6 space-y-2.5 border-t hairline pt-5 text-sm">
@@ -170,6 +178,8 @@ const PAYMENTS: { value: PaymentMethod; label: string; note: string }[] = [
 ];
 
 export function CheckoutContent() {
+  const catalog = useCatalog();
+  const productById = (id: string) => catalog.find((p) => p.id === id);
   const bag = useVeluneStore((s) => s.bag);
   const totals = useTotals();
   const shippingMethod = useVeluneStore((s) => s.shippingMethod);

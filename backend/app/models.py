@@ -724,6 +724,63 @@ class Notification(Base):
     created_at: Mapped[datetime] = _created()
 
 
+class EmailOutbox(Base):
+    """Transactional email outbox (Phase 6.3).
+
+    One row per notification event, committed in the same transaction as
+    the order/status change that caused it. ``event_key`` is unique, so a
+    repeated checkout/transition can never create a second confirmation.
+    ``payload`` holds identifiers only (user/order ids, status) — never
+    plaintext auth tokens: security links are issued fresh at dispatch
+    time from the hashed-token store. Delivery state is separate from
+    payment/shipment status.
+    """
+
+    __tablename__ = "email_outbox"
+    __table_args__ = (
+        CheckConstraint(
+            "kind IN ('email_verification','password_reset',"
+            "'order_confirmation','shipping_status')",
+            name="ck_email_outbox_kind"),
+        CheckConstraint(
+            "status IN ('pending','sent','failed','skipped')",
+            name="ck_email_outbox_status"),
+        CheckConstraint("attempts >= 0", name="ck_email_outbox_attempts"),
+        Index("ix_email_outbox_due", "status", "next_attempt_at"),
+    )
+
+    id: Mapped[uuid.UUID] = _pk()
+    event_key: Mapped[str] = mapped_column(String(200), unique=True, nullable=False)
+    kind: Mapped[str] = mapped_column(String(32), nullable=False)
+    recipient: Mapped[str] = mapped_column(String(320), nullable=False)
+    payload: Mapped[dict] = mapped_column(JSONB, default=dict, server_default=text("'{}'::jsonb"), nullable=False)
+    status: Mapped[str] = mapped_column(String(16), default="pending", server_default=text("'pending'"), nullable=False)
+    attempts: Mapped[int] = mapped_column(Integer, default=0, server_default=text("0"), nullable=False)
+    next_attempt_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Stable provider idempotency key == event_key; provider id recorded
+    # for webhook ownership checks. last_error is a safe class name only.
+    provider: Mapped[str | None] = mapped_column(String(32))
+    provider_message_id: Mapped[str | None] = mapped_column(String(200), index=True)
+    delivery_status: Mapped[str | None] = mapped_column(String(32))
+    last_error: Mapped[str | None] = mapped_column(String(100))
+    sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = _created()
+    updated_at: Mapped[datetime] = _updated()
+
+
+class EmailWebhookEvent(Base):
+    """Verified provider webhook deliveries, deduplicated by event id."""
+
+    __tablename__ = "email_webhook_events"
+
+    id: Mapped[uuid.UUID] = _pk()
+    provider: Mapped[str] = mapped_column(String(32), nullable=False)
+    provider_event_id: Mapped[str] = mapped_column(String(200), unique=True, nullable=False)
+    event_type: Mapped[str] = mapped_column(String(100), nullable=False)
+    provider_message_id: Mapped[str | None] = mapped_column(String(200), index=True)
+    created_at: Mapped[datetime] = _created()
+
+
 class AdminAuditEvent(Base):
     __tablename__ = "admin_audit_events"
     __table_args__ = (Index("ix_audit_entity", "entity_type", "entity_id", "created_at"),)

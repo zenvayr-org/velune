@@ -512,3 +512,52 @@ test("Phase 4: real registration password policy mirrors the server", () => {
   assert.deepEqual(
     validateAuth({ ...base, password: "demo12" }, "register"), {});
 });
+
+import { readFileSync } from "node:fs";
+import {
+  buildSentryEvent,
+  captureServerError,
+  redactValue,
+  scrubText,
+} from "../lib/server/observability.ts";
+
+test("Phase 6.5: Sentry event redaction strips secrets and query strings", async () => {
+  const event = buildSentryEvent({
+    error: new Error("boom for person@example.com token=supersecret123"),
+    requestId: "rid-1",
+    method: "POST",
+    path: "/api/store/checkout?token=supersecret123",
+  });
+  const blob = JSON.stringify(event);
+  assert.ok(!blob.includes("person@example.com"));
+  assert.ok(!blob.includes("supersecret123"));
+  assert.ok(!blob.includes("token="));
+  assert.equal(event.request.url, "/api/store/checkout");
+  assert.equal(event.tags.request_id, "rid-1");
+  assert.equal(event.breadcrumbs, undefined);
+  assert.equal(redactValue("password", "hunter2"), "[redacted]");
+  assert.ok(!scrubText("card 4111111111111111").includes("4111111111111111"));
+  // Off by default: no DSN -> no report attempted.
+  delete process.env.SENTRY_DSN;
+  assert.equal(await captureServerError({ error: new Error("x") }), false);
+});
+
+test("Phase 6.3/6.5: Google cancellation copy, email login, demo payments", () => {
+  const account = readFileSync("components/account/RealAccount.tsx", "utf8");
+  assert.ok(account.includes("AccessDenied"));
+  assert.ok(account.includes("Google sign-in was cancelled"));
+  assert.ok(account.includes("email sign-in")); // always visible fallback
+  const auth = readFileSync("auth.ts", "utf8");
+  assert.ok(auth.includes("http://localhost:3000/api/auth/callback/google"));
+  assert.ok(auth.includes("https://<domain>/api/auth/callback/google"));
+  const checkout = readFileSync("components/cart/CartCheckout.tsx", "utf8");
+  for (const label of ["Easypaisa", "JazzCash", "Cash on delivery",
+                       "Card (demonstration)"]) {
+    assert.ok(checkout.includes(label), label);
+  }
+  assert.ok(checkout.includes("no real money, card credentials or OTPs"));
+  // No credential inputs exist in the checkout UI.
+  for (const field of ["cardNumber", "cvv", "walletPin", "otpCode"]) {
+    assert.ok(!checkout.includes(field), field);
+  }
+});

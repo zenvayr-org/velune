@@ -6,14 +6,16 @@ import secrets
 import uuid
 from datetime import timedelta
 
-from fastapi import APIRouter, Depends, Header, Response
+from fastapi import APIRouter, Depends, Header, Request, Response
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app import mailer
 from app import models as m
 from app import schemas as s
 from app import services as svc
-from app.deps import Principal, get_current_principal, get_optional_principal, get_session
+from app.deps import (Principal, get_current_principal,
+                      get_optional_principal, get_session, settings_for)
 from app.errors import ApiError, conflict, not_found, unprocessable
 
 router = APIRouter(tags=["cart", "checkout"])
@@ -182,7 +184,8 @@ async def merge_guest_cart(payload: s.CartMergeIn,
 
 
 @router.post("/checkout", status_code=201)
-async def create_checkout(payload: s.CheckoutIn, response: Response,
+async def create_checkout(payload: s.CheckoutIn, request: Request,
+                          response: Response,
                           session: AsyncSession = Depends(get_session),
                           principal: Principal | None = Depends(get_optional_principal),
                           x_guest_cart_token: str | None = Header(default=None),
@@ -194,6 +197,12 @@ async def create_checkout(payload: s.CheckoutIn, response: Response,
         session, payload, principal, x_guest_cart_token, idempotency_key)
     if replayed:
         response.status_code = 200
+    # Attempt confirmation delivery; failure leaves the event pending
+    # for the outbox worker and never fails/retries checkout (6.3).
+    # On replay this is a no-op once the event is sent.
+    await mailer.dispatch_by_key(
+        request.app, session, settings_for(request),
+        f"order-confirmation:{order.id}")
     out = await svc.order_out(session, order)
     out["idempotent_replay"] = replayed
     return out

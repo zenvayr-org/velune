@@ -104,10 +104,12 @@ def provider_status(settings: Settings) -> dict[str, ProviderStatus]:
                               detail="local capture; no real sending")
     elif settings.mail_backend == "resend":
         missing = () if settings.resend_api_key else ("RESEND_API_KEY",)
+        detail = "resend" + ("" if settings.resend_webhook_secret
+                             else " (webhook off: RESEND_WEBHOOK_SECRET)")
         out["mail"] = _status(
             "mail",
             ProviderState.INCOMPLETE if missing else ProviderState.READY,
-            missing, "resend")
+            missing, detail)
     else:
         out["mail"] = _status("mail", ProviderState.INCOMPLETE,
                               detail="unknown MAIL_BACKEND")
@@ -162,6 +164,8 @@ def validate_startup(settings: Settings) -> None:
                         "is authorized)")
     if settings.shipping_mode != "simulated":
         problems.append("SHIPPING_MODE must stay 'simulated'")
+    if settings.log_format not in ("text", "json"):
+        problems.append("LOG_FORMAT must be 'text' or 'json'")
     if settings.assertion_public_key:
         key = settings.assertion_public_key.replace("\\n", "\n")
         if "BEGIN PUBLIC KEY" not in key:

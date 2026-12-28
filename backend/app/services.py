@@ -17,6 +17,7 @@ from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from app import mailer
 from app import models as m
 from app.errors import ApiError, conflict, not_found, unprocessable
 
@@ -385,6 +386,14 @@ async def transition_order(session: AsyncSession, order: m.Order, to_status: str
         order_id=order.id, from_status=order.status, to_status=to_status,
         changed_by=actor_id, note=note))
     order.status = to_status
+    if to_status in ("shipped", "delivered"):
+        # Same transaction as the transition; unique key dedupes repeats.
+        # Wording is explicitly simulated (no parcel dispatched).
+        await mailer.enqueue(
+            session,
+            event_key=f"order-shipping:{order.id}:{to_status}",
+            kind="shipping_status", recipient=order.email,
+            payload={"order_id": str(order.id), "status": to_status})
     return order
 
 
@@ -486,6 +495,12 @@ async def checkout(session: AsyncSession, payload, principal,
         expires_at=now() + timedelta(days=7)))
     cart.status = "converted"
     await session.flush()
+    # Confirmation event commits with the order; a replayed checkout
+    # returns above and never enqueues a second one (Phase 6.3).
+    await mailer.enqueue(
+        session, event_key=f"order-confirmation:{order.id}",
+        kind="order_confirmation", recipient=order.email,
+        payload={"order_id": str(order.id)})
     return order, False
 
 

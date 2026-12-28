@@ -4,16 +4,17 @@ Sensitive auth fields (password_hash, tokens) are never serialized.
 """
 import uuid
 
-from fastapi import APIRouter, Depends, Response
+from fastapi import APIRouter, Depends, Request, Response
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app import mailer
 from app import models as m
 from app.ai.indexing import mark_embeddings_pending, stale_embeddings
 from app import schemas as s
 from app import services as svc
-from app.deps import Principal, get_session, require_admin
+from app.deps import Principal, get_session, require_admin, settings_for
 from app.errors import conflict, not_found, unprocessable
 
 router = APIRouter(prefix="/admin", tags=["admin"])
@@ -444,6 +445,7 @@ async def admin_get_order(order_id: uuid.UUID,
 
 @router.post("/orders/{order_id}/transition")
 async def admin_transition_order(order_id: uuid.UUID, payload: s.OrderTransitionIn,
+                                 request: Request,
                                  session: AsyncSession = Depends(get_session),
                                  admin: Principal = Depends(require_admin)):
     order = await session.get(m.Order, order_id)
@@ -454,6 +456,12 @@ async def admin_transition_order(order_id: uuid.UUID, payload: s.OrderTransition
     await svc.audit(session, admin.user_id, "order.transition", "order",
                     order.order_number, {"to_status": payload.status})
     await session.flush()
+    if payload.status in ("shipped", "delivered"):
+        # Simulated shipping-status email; failure stays pending in the
+        # outbox and never blocks the transition (Phase 6.3).
+        await mailer.dispatch_by_key(
+            request.app, session, settings_for(request),
+            f"order-shipping:{order.id}:{payload.status}")
     return await svc.order_out(session, order)
 
 
@@ -539,8 +547,13 @@ async def admin_analytics(session: AsyncSession = Depends(get_session),
         .where(m.Inventory.stock_on_hand - m.Inventory.stock_reserved <= 3)
         .order_by(m.Inventory.stock_on_hand - m.Inventory.stock_reserved)
         .limit(20))).all()
+    # Phase 6.5: every payment is simulated, so order totals are demo
+    # figures only — never real revenue. COD is unpaid until delivery
+    # in a real store and is not counted as received either.
     return {
-        "currency": "USD", "revenue_minor": int(revenue), "order_count": order_count,
+        "currency": "USD", "revenue_minor": int(revenue),
+        "simulated_revenue_minor": int(revenue), "real_revenue_minor": 0,
+        "payments_simulated": True, "order_count": order_count,
         "average_order_minor": int(revenue // order_count) if order_count else 0,
         "customer_count": customers,
         "orders_by_status": {status: count for status, count in by_status},
@@ -548,7 +561,8 @@ async def admin_analytics(session: AsyncSession = Depends(get_session),
                          for slug, units, rev in top],
         "low_stock": [{"sku": sku, "stock_available": int(avail)}
                       for sku, avail in low_stock],
-        "note": "Computed from stored orders; payments are simulated.",
+        "note": "Demo figures from stored orders; all payments are "
+                "simulated and real revenue is zero.",
     }
 
 

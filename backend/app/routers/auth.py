@@ -13,6 +13,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app import auth as a
+from app import mailer
 from app import models as m
 from app import schemas as s
 from app.deps import Principal, get_current_principal, get_session, settings_for
@@ -47,16 +48,18 @@ async def _user_by_email(session: AsyncSession, email: str) -> m.User | None:
 
 async def _send_verification(request: Request, session: AsyncSession,
                              user: m.User) -> None:
+    """Enqueue (same transaction) + attempt dispatch (Phase 6.3).
+
+    The payload carries only the user id; the raw token is issued at
+    dispatch time and never persisted. A delivery failure leaves the
+    event pending for the outbox worker — registration still succeeds.
+    """
     settings = settings_for(request)
-    token = await a.issue_token(session, user, "email_verification",
-                                a.VERIFY_TOKEN_TTL)
-    link = a.app_link(settings, "/account/verify", token)
-    await a.send_mail(
-        request.app, settings, to=user.email,
-        subject="Verify your VÉLUNE email",
-        text=(f"Welcome to VÉLUNE, {user.display_name}.\n\n"
-              f"Verify your email (link expires in 24 hours):\n{link}\n\n"
-              "If you did not create this account, ignore this email."))
+    event = await mailer.enqueue(
+        session, event_key=f"verify:{user.id}:{uuid.uuid4().hex}",
+        kind="email_verification", recipient=user.email,
+        payload={"user_id": str(user.id)})
+    await mailer.dispatch_event(request.app, session, settings, event)
 
 
 async def _session_out(session: AsyncSession, settings, user: m.User) -> dict:
@@ -236,14 +239,11 @@ async def forgot_password(payload: s.ForgotPasswordIn, request: Request,
     user = await _user_by_email(session, email)
     if user is not None and user.status == "active":
         settings = settings_for(request)
-        token = await a.issue_token(session, user, "password_reset",
-                                    a.RESET_TOKEN_TTL)
-        link = a.app_link(settings, "/account/reset", token)
-        await a.send_mail(
-            request.app, settings, to=user.email,
-            subject="Reset your VÉLUNE password",
-            text=(f"Reset your VÉLUNE password (link expires in 1 hour):\n"
-                  f"{link}\n\nIf you did not request this, ignore this email."))
+        event = await mailer.enqueue(
+            session, event_key=f"reset:{user.id}:{uuid.uuid4().hex}",
+            kind="password_reset", recipient=user.email,
+            payload={"user_id": str(user.id)})
+        await mailer.dispatch_event(request.app, session, settings, event)
     return GENERIC  # generic either way: no account discovery
 
 

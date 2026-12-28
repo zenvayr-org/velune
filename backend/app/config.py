@@ -44,6 +44,12 @@ class Settings(BaseSettings):
         default="VÉLUNE <no-reply@localhost>", alias="MAIL_FROM")
     mail_capture_file: str | None = Field(default=None, alias="MAIL_CAPTURE_FILE")
     resend_api_key: str | None = Field(default=None, alias="RESEND_API_KEY")
+    # Resend webhook signing secret (whsec_...); webhook route is disabled
+    # (503) until set. Verified against the raw body, Svix scheme (6.3).
+    resend_webhook_secret: str | None = Field(
+        default=None, alias="RESEND_WEBHOOK_SECRET")
+    # Outbox delivery attempts before an event is parked as failed.
+    mail_max_attempts: int = Field(default=5, alias="MAIL_MAX_ATTEMPTS")
     # Server-side session lifecycle (seconds).
     session_absolute_seconds: int = Field(
         default=7 * 24 * 3600, alias="SESSION_ABSOLUTE_SECONDS")
@@ -110,6 +116,9 @@ class Settings(BaseSettings):
     sentry_dsn: str | None = Field(default=None, alias="SENTRY_DSN")
     sentry_environment: str = Field(default="development",
                                     alias="SENTRY_ENVIRONMENT")
+    # Structured logs: "text" (dev) or "json" (one object per line on
+    # stdout, ready for later CloudWatch collection; nothing provisioned).
+    log_format: str = Field(default="text", alias="LOG_FORMAT")
     payment_mode: str = Field(default="simulated", alias="PAYMENT_MODE")
     shipping_mode: str = Field(default="simulated", alias="SHIPPING_MODE")
     # Bounded provider HTTP behaviour (safe/idempotent retries only).

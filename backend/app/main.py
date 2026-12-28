@@ -19,7 +19,9 @@ from app.db import make_engine, make_session_factory
 from app.errors import ApiError
 from app import auth as auth_core
 from app.providers import provider_status, validate_startup
-from app.routers import admin, ai, auth, cart_checkout, customer, media, public
+from app import observability
+from app.routers import (admin, ai, auth, cart_checkout, customer, media,
+                         public, webhooks)
 
 logger = logging.getLogger("velune.api")
 
@@ -27,6 +29,7 @@ logger = logging.getLogger("velune.api")
 def create_app(session_factory=None, settings=None) -> FastAPI:
     settings = settings or get_settings()
     validate_startup(settings)  # fail clearly on security-critical config
+    observability.configure_logging(settings)
     is_prod = settings.app_env == "production"
 
     @asynccontextmanager
@@ -60,8 +63,17 @@ def create_app(session_factory=None, settings=None) -> FastAPI:
         response = await call_next(request)
         response.headers["x-request-id"] = request_id
         # Never log bodies/headers: credentials and tokens must stay out of logs.
-        logger.info("%s %s -> %s (%.0fms) rid=%s", request.method, request.url.path,
-                    response.status_code, (time.perf_counter() - start) * 1000, request_id)
+        # Path only — never query strings (may carry tokens), bodies or
+        # headers. Structured fields feed JSON/CloudWatch logs (6.5).
+        logger.info("%s %s -> %s (%.0fms) rid=%s", request.method,
+                    request.url.path, response.status_code,
+                    (time.perf_counter() - start) * 1000, request_id,
+                    extra={"request_id": request_id,
+                           "method": request.method,
+                           "path": request.url.path,
+                           "status": response.status_code,
+                           "duration_ms": round(
+                               (time.perf_counter() - start) * 1000)})
         return response
 
     def error_body(request: Request, code: str, message: str, details=None) -> dict:
@@ -89,6 +101,12 @@ def create_app(session_factory=None, settings=None) -> FastAPI:
     @app.exception_handler(Exception)
     async def unhandled_handler(request: Request, exc: Exception):
         logger.exception("unhandled error rid=%s", getattr(request.state, "request_id", None))
+        # Optional Sentry (off unless SENTRY_DSN set); event is redacted
+        # and correlated by request ID. Never blocks the response.
+        await observability.capture_exception(
+            settings, exc,
+            request_id=getattr(request.state, "request_id", None),
+            method=request.method, path=request.url.path)
         return JSONResponse(status_code=500, content=error_body(
             request, "internal_error", "Internal server error."))
 
@@ -113,7 +131,8 @@ def create_app(session_factory=None, settings=None) -> FastAPI:
         return {"status": "ready"}
 
     for router in (public.router, customer.router, cart_checkout.router,
-                   admin.router, ai.router, auth.router, media.router):
+                   admin.router, ai.router, auth.router, media.router,
+                   webhooks.router):
         app.include_router(router, prefix="/api/v1")
     # Health/readiness also under /api/v1 for the Next.js proxy allowlist.
     app.add_api_route("/api/v1/health", health, methods=["GET"], tags=["health"])

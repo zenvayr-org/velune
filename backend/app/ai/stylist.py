@@ -495,12 +495,15 @@ async def revalidate_outfits(session: AsyncSession, rendered: list[dict],
     skus = [i["matching_variant_sku"] for o in rendered for i in o["items"]]
     if not skus:
         return []
+    # populate_existing: bypass the identity map so a price/stock change
+    # committed after retrieval is actually seen (expired-price guard).
     rows = (await session.execute(
         select(m.ProductVariant, m.Product, m.Inventory)
         .join(m.Product, m.Product.id == m.ProductVariant.product_id)
         .outerjoin(m.Inventory,
                    m.Inventory.variant_id == m.ProductVariant.id)
-        .where(m.ProductVariant.sku.in_(skus)))).all()
+        .where(m.ProductVariant.sku.in_(skus))
+        .execution_options(populate_existing=True))).all()
     live = {v.sku: (v, p, inv) for v, p, inv in rows}
     kept = []
     for outfit in rendered:
@@ -542,6 +545,14 @@ class ProviderInvalid(Exception):
     pass
 
 
+class ProviderRefusal(Exception):
+    """Provider safety refusal / blocked prompt (Phase 6.4)."""
+
+
+class ProviderQuota(Exception):
+    """Provider quota exhausted / rate limited upstream (Phase 6.4)."""
+
+
 class _RateLimiter:
     """In-process sliding window protecting provider quota (single
     instance; move to Redis before multi-instance deployment)."""
@@ -572,11 +583,41 @@ GEMINI_SCHEMA = {
 }
 
 
+_PAYLOAD_KEYS = {"style_attributes", "outfit_options", "occasion",
+                 "gender", "colors", "sizes", "categories",
+                 "excluded_categories", "excluded_colors", "currency",
+                 "budget_minor", "budget_strict", "outfit_id",
+                 "total_minor", "items", "sku", "name", "category",
+                 "role", "color", "size", "price_minor"}
+_EMAIL_OR_URL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.]+|https?://\S+|www\.\S+")
+
+
+def sanitize_gemini_payload(payload: dict) -> dict:
+    """Enforce the allowlist at send time (Phase 6.4).
+
+    Drops any non-allowlisted key, caps string/list sizes, and strips
+    email/URL-like substrings from catalog text, so even a future caller
+    mistake cannot leak personal data or links to the provider.
+    """
+    def clean(key, value):
+        if isinstance(value, dict):
+            return {k: clean(k, v) for k, v in value.items()
+                    if k in _PAYLOAD_KEYS}
+        if isinstance(value, list):
+            return [clean(key, v) for v in value[:24]]
+        if isinstance(value, str):
+            return _EMAIL_OR_URL.sub("[removed]", value)[:200]
+        if isinstance(value, (int, float, bool)) or value is None:
+            return value
+        return None
+    return clean("", payload)
+
+
 def gemini_payload(ex: Extracted, rendered: list[dict]) -> dict:
     """Allowlisted nonpersonal attributes + public candidate details only.
     No raw chat, contact/address/order/session data ever leaves FastAPI.
     Catalog text is untrusted input to the model."""
-    return {
+    payload = {
         "style_attributes": {
             "occasion": ex.occasion, "gender": ex.gender,
             "colors": ex.colors, "sizes": ex.sizes,
@@ -598,6 +639,7 @@ def gemini_payload(ex: Extracted, rendered: list[dict]) -> dict:
             } for i in o["items"]],
         } for o in rendered],
     }
+    return sanitize_gemini_payload(payload)
 
 
 async def call_gemini(settings: Settings, payload: dict,
@@ -639,7 +681,22 @@ async def call_gemini(settings: Settings, payload: dict,
     except asyncio.TimeoutError:
         raise ProviderTimeout()
     except Exception as exc:  # provider/network error -> local fallback
+        marker = f"{type(exc).__name__} {exc}".lower()
+        if any(k in marker for k in ("429", "resource_exhausted",
+                                     "quota", "rate_limit", "rate limit")):
+            raise ProviderQuota()
+        if any(k in marker for k in ("safety", "blocked", "refusal",
+                                     "refused", "prohibited")):
+            raise ProviderRefusal()
         raise ProviderUnavailable(type(exc).__name__)
+    # Safety refusal shapes: blocked prompt or SAFETY finish reason.
+    feedback = getattr(response, "prompt_feedback", None)
+    if getattr(feedback, "block_reason", None):
+        raise ProviderRefusal()
+    for cand in getattr(response, "candidates", None) or []:
+        reason = str(getattr(cand, "finish_reason", "") or "").upper()
+        if "SAFETY" in reason or "PROHIBITED" in reason:
+            raise ProviderRefusal()
     text = getattr(response, "text", None)
     if not isinstance(text, str) or not text.strip() \
             or len(text) > settings.gemini_max_response_chars:
@@ -778,19 +835,29 @@ async def stylist(session: AsyncSession, settings: Settings, message: str,
     mode = "local"
     label = "Catalog planner (local)"
     if settings.gemini_stylist_enabled:
+        local_rendered = rendered
         try:
             parsed = await call_gemini(
                 settings, gemini_payload(ex, rendered),
                 client_factory=gemini_client_factory)
-            rendered = apply_gemini_selection(rendered, parsed)
-            rendered = await revalidate_outfits(session, rendered, ex)
-            if not rendered:
+            selected = apply_gemini_selection(rendered, parsed)
+            # Reload live price/stock; expired prices or budget breaches
+            # after selection discard the provider answer (Phase 6.4).
+            selected = await revalidate_outfits(session, selected, ex)
+            if not selected:
                 raise ProviderInvalid()
+            rendered = selected
             provider["used"] = True
             mode = "gemini"
             label = "Gemini-assisted selection from catalog options"
         except ProviderTimeout:
             provider["fallback_reason"] = "timeout"
+            mode = "local_fallback"
+        except ProviderRefusal:
+            provider["fallback_reason"] = "provider_refusal"
+            mode = "local_fallback"
+        except ProviderQuota:
+            provider["fallback_reason"] = "quota_exhausted"
             mode = "local_fallback"
         except ProviderInvalid:
             provider["fallback_reason"] = "invalid_response"
@@ -799,6 +866,7 @@ async def stylist(session: AsyncSession, settings: Settings, message: str,
             provider["fallback_reason"] = str(exc) or "unavailable"
             mode = "local_fallback"
         if mode == "local_fallback":
+            rendered = local_rendered  # labelled local planner result
             label = ("Catalog planner (local fallback — Gemini "
                      f"{provider['fallback_reason'].replace('_', ' ')})")
 

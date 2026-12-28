@@ -58,6 +58,11 @@ function RealAuthPanel({ googleEnabled }: { googleEnabled: boolean }) {
       setMessage("An account with that email already exists. Sign in with your password first — Google is never auto-linked by email match.");
     } else if (error === "google_email_unverified") {
       setMessage("Your Google email is not verified, so Google sign-in was refused.");
+    } else if (error === "AccessDenied" || error === "access_denied") {
+      // User cancelled at Google: no account was created or linked.
+      setMessage("Google sign-in was cancelled. You can try again, or sign in with your email and password below.");
+    } else if (error === "Configuration") {
+      setMessage("Google sign-in is not configured in this environment; email sign-in below is fully functional.");
     } else {
       setMessage("Sign-in could not be completed. Please try again.");
     }

@@ -24,14 +24,12 @@ AUTH_SECRET the same way (AUTH_SECRET rotation signs everyone out).
 """
 import hashlib
 import hmac
-import json
 import re
 import secrets
 import time
 import uuid
 from collections import defaultdict, deque
 from datetime import datetime, timedelta, timezone
-from pathlib import Path
 
 import jwt
 from argon2 import PasswordHasher
@@ -105,33 +103,24 @@ def new_token() -> str:
 
 # --------------------------------------------------------------------- mail
 async def send_mail(app, settings: Settings, *, to: str, subject: str,
-                    text: str) -> None:
-    """Dev capture by default; Resend only when explicitly configured.
+                    text: str, html_body: str | None = None) -> None:
+    """Legacy direct send, kept for compatibility.
 
-    Automated tests always run with MAIL_BACKEND=capture, so no real
-    message is ever sent from a test.
+    Phase 6.3 flows enqueue through app.mailer (persistent outbox) so
+    delivery is deduplicated and retryable; this helper remains only as
+    a thin capture/Resend delegate with a stable idempotency key.
     """
-    message = {"to": to, "subject": subject, "text": text,
-               "from": settings.mail_from, "backend": settings.mail_backend}
-    outbox = getattr(app.state, "mail_outbox", None)
-    if outbox is not None:
-        outbox.append(message)
-    if settings.mail_backend == "resend" and settings.resend_api_key:
-        import httpx
+    from types import SimpleNamespace
 
-        async with httpx.AsyncClient(timeout=10) as client:
-            resp = await client.post(
-                "https://api.resend.com/emails",
-                headers={"Authorization": f"Bearer {settings.resend_api_key}"},
-                json={"from": settings.mail_from, "to": [to],
-                      "subject": subject, "text": text})
-            resp.raise_for_status()
-        return
-    if settings.mail_capture_file:
-        path = Path(settings.mail_capture_file)
-        path.parent.mkdir(parents=True, exist_ok=True)
-        with path.open("a", encoding="utf-8") as fh:
-            fh.write(json.dumps(message) + "\n")
+    from app import mailer
+
+    event = SimpleNamespace(
+        recipient=to, kind="direct",
+        event_key="direct:" + hashlib.sha256(
+            f"{to}|{subject}|{text}".encode()).hexdigest()[:32])
+    await mailer._deliver(app, settings, event,
+                          {"subject": subject, "text": text,
+                           "html": html_body or text})
 
 
 def app_link(settings: Settings, path: str, token: str) -> str:

@@ -50,7 +50,8 @@ interface VeluneState {
   serverCart: {
     id: string; currency: string; status: string;
     subtotalMinor: number; discountMinor: number;
-    shippingMinor: number; totalMinor: number; couponCode: string | null;
+    shippingMinor: number; taxMinor: number; totalMinor: number;
+    couponCode: string | null;
   } | null;
   setServerCart: (cart: VeluneState["serverCart"]) => void;
   setBag: (bag: BagItem[]) => void;

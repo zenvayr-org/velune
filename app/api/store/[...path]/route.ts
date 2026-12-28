@@ -33,10 +33,12 @@ const ALLOWED: { pattern: RegExp; methods: string[] }[] = [
   { pattern: /^carts$/, methods: ["POST"] },
   { pattern: new RegExp(`^carts/${UUID}$`), methods: ["GET"] },
   { pattern: new RegExp(`^carts/${UUID}/items$`), methods: ["POST"] },
+  { pattern: new RegExp(`^carts/${UUID}/items/bulk$`), methods: ["POST"] }, // 7.3 atomic look add
   { pattern: new RegExp(`^carts/${UUID}/items/[^/]+$`), methods: ["PATCH", "DELETE"] },
   { pattern: new RegExp(`^carts/${UUID}/coupon$`), methods: ["POST", "DELETE"] },
   { pattern: /^carts\/merge$/, methods: ["POST"] },
   { pattern: /^checkout$/, methods: ["POST"] },
+  { pattern: /^checkout\/quote$/, methods: ["POST"] }, // 7.4 review totals
   { pattern: new RegExp(`^orders/${UUID}$`), methods: ["GET"] },
   { pattern: new RegExp(`^orders/${UUID}/payments/simulate$`), methods: ["POST"] },
   { pattern: new RegExp(`^orders/${UUID}/cancel$`), methods: ["POST"] },

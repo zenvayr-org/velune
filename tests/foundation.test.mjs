@@ -677,3 +677,53 @@ test("Phase 7.2: integrated mode never persists private slices", () => {
   assert.ok(!proxySrc.includes('"x-user-id"'));
   assert.ok(!proxySrc.includes('"x-role"'));
 });
+
+// Phase 7.3/7.4: checkout idempotency attempt + AI failure states.
+import {
+  decideAttempt, fingerprintPayload,
+} from "../lib/api/checkout-attempt.ts";
+import { classifyAiFailure } from "../lib/api/ai-failure.ts";
+const StoreApiError = class extends Error {
+  constructor(status, code, message, ...rest) {
+    const retryAfterSeconds = rest[1] ?? null;
+    super(message); this.status = status; this.code = code;
+    this.retryAfterSeconds = retryAfterSeconds;
+  }
+};
+
+test("checkout attempt: same payload reuses key, changed pending remints", () => {
+  let n = 0;
+  const mint = () => `key-${++n}`;
+  const payload = { cart_id: "c1", email: "a@example.com" };
+  const first = decideAttempt(null, payload, mint);
+  assert.equal(first.action, "create");
+  const retry = decideAttempt(first.attempt,
+    { email: "a@example.com", cart_id: "c1" }, mint);
+  assert.equal(retry.action, "reuse");
+  assert.equal(retry.attempt.key, first.attempt.key);
+  const changed = decideAttempt(first.attempt,
+    { ...payload, email: "b@example.com" }, mint);
+  assert.equal(changed.action, "create");
+  assert.notEqual(changed.attempt.key, first.attempt.key);
+});
+
+test("checkout attempt: uncertain + changed payload reconciles first", () => {
+  const attempt = { key: "k1", fingerprint: fingerprintPayload({ a: 1 }),
+    state: "uncertain" };
+  assert.equal(decideAttempt(attempt, { a: 1 }, () => "k2").action, "reuse");
+  assert.equal(decideAttempt(attempt, { a: 2 }, () => "k2").action,
+    "reconcile_first");
+});
+
+test("AI failures classify rate-limited/unavailable/canceled/invalid", () => {
+  assert.equal(classifyAiFailure(
+    new StoreApiError(429, "rate", "slow", null, 5)).kind, "rate_limited");
+  assert.equal(classifyAiFailure(
+    new StoreApiError(429, "rate", "slow", null, 5)).retryAfterSeconds, 5);
+  assert.equal(classifyAiFailure(
+    new StoreApiError(503, "ai_unavailable", "down")).kind, "unavailable");
+  assert.equal(classifyAiFailure(
+    new DOMException("x", "AbortError")).kind, "canceled");
+  assert.equal(classifyAiFailure(
+    new StoreApiError(422, "invalid_image", "bad")).kind, "invalid");
+});

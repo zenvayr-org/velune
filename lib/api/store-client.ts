@@ -189,6 +189,14 @@ export const storeApi = {
       headers: guestToken ? { "x-guest-cart-token": guestToken } : {},
     }, parseApiCart);
   },
+  /** Phase 7.3 atomic bulk add: all lines or none (409 + problems). */
+  async bulkAddCartItems(cartId: string, guestToken: string | undefined,
+                    items: { sku: string; quantity: number }[]): Promise<ApiCart> {
+    return request(`carts/${cartId}/items/bulk`, {
+      method: "POST", body: JSON.stringify({ items }),
+      headers: guestToken ? { "x-guest-cart-token": guestToken } : {},
+    }, parseApiCart);
+  },
   async setCartItem(cartId: string, guestToken: string | undefined,
                     sku: string, quantity: number): Promise<ApiCart> {
     return request(`carts/${cartId}/items/${encodeURIComponent(sku)}`, {
@@ -219,7 +227,12 @@ export interface ApiAddress {
 export interface ApiOrder {
   id: string; order_number: string; status: string; email: string;
   currency: string; subtotal_minor: number; discount_minor: number;
-  shipping_minor: number; total_minor: number; shipping_method: string;
+  shipping_minor: number; tax_minor?: number; total_minor: number;
+  shipping_method: string;
+  tracking?: { from_status: string | null; to_status: string;
+               note: string | null; at: string }[];
+  shipment?: { status: string; carrier: string | null;
+               tracking_number: string | null } | null;
   placed_at: string;
   items: { product_slug: string; product_name: string; sku: string;
            size: string; color: string; unit_price_minor: number;
@@ -356,6 +369,29 @@ export const customerApi = {
       body: JSON.stringify(payload),
       headers: { "idempotency-key": idempotencyKey,
                  ...(guestToken ? { "x-guest-cart-token": guestToken } : {}) } }),
+  /** Phase 7.4 server quote for the review step (reserves nothing). */
+  checkoutQuote: (payload: Record<string, unknown>, guestToken?: string) =>
+    request<{ cart_id: string; currency: string;
+      totals: ApiCart["totals"] }>("checkout/quote", { method: "POST",
+      body: JSON.stringify(payload),
+      headers: guestToken ? { "x-guest-cart-token": guestToken } : {} },
+      (body) => {
+        const b = body as { totals?: unknown };
+        // Reuse cart contract arithmetic on the quoted totals.
+        const probe = parseApiCart({ id: (body as { cart_id: string }).cart_id,
+          status: "active", currency: (body as { currency: string }).currency,
+          items: (body as { items: unknown[] }).items, totals: b.totals },
+          "checkout_quote");
+        return { cart_id: probe.id, currency: probe.currency,
+                 totals: probe.totals };
+      }),
+  getOrder: (orderId: string, guestToken?: string) =>
+    request<ApiOrder>(`orders/${orderId}`,
+      { headers: guestToken ? { "x-guest-cart-token": guestToken } : {} }),
+  cancelOrder: (orderId: string, guestToken?: string) =>
+    request<ApiOrder>(`orders/${orderId}/cancel`, { method: "POST",
+      body: "{}",
+      headers: guestToken ? { "x-guest-cart-token": guestToken } : {} }),
   simulatePayment: (orderId: string, outcome: string, guestToken?: string) =>
     request<ApiOrder>(`orders/${orderId}/payments/simulate`, { method: "POST",
       body: JSON.stringify({ outcome }),
@@ -450,11 +486,7 @@ export interface AiSearchResponse {
 async function aiRequest(path: string, init: RequestInit): Promise<AiSearchResponse> {
   const res = await fetch(`/api/store/${path}`, init);
   const body = await res.json().catch(() => null);
-  if (!res.ok) {
-    const err = body?.error;
-    throw new StoreApiError(res.status, err?.code ?? "ai_error",
-      err?.message ?? `AI search failed (${res.status}).`);
-  }
+  if (!res.ok) throw errorFrom(res, body);
   return validateAiResults(body) as AiSearchResponse;
 }
 
@@ -485,6 +517,8 @@ export async function resizeImageForSearch(file: File): Promise<Blob> {
   return new Promise((resolve) =>
     canvas.toBlob((b) => resolve(b ?? file), "image/jpeg", 0.88));
 }
+
+export { classifyAiFailure, type AiFailureKind } from "./ai-failure";
 
 export const aiSearchApi = {
   semantic(query: string, filters: AiSearchFilters = {},
@@ -538,11 +572,7 @@ async function recommendRequest(
     signal, headers: { "x-guest-session": guestSessionId() },
   });
   const body = await res.json().catch(() => null);
-  if (!res.ok) {
-    const err = body?.error;
-    throw new StoreApiError(res.status, err?.code ?? "ai_error",
-      err?.message ?? `Recommendations failed (${res.status}).`);
-  }
+  if (!res.ok) throw errorFrom(res, body);
   return validateAiResults(body) as RecommendationResponse;
 }
 
@@ -637,11 +667,7 @@ export const aiStylistApi = {
       body: JSON.stringify({ message, preferences }),
     });
     const body = await res.json().catch(() => null);
-    if (!res.ok) {
-      const err = body?.error;
-      throw new StoreApiError(res.status, err?.code ?? "ai_error",
-        err?.message ?? `Stylist failed (${res.status}).`);
-    }
+    if (!res.ok) throw errorFrom(res, body);
     return body as StylistResponse;
   },
 };

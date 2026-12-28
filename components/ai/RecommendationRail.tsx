@@ -9,10 +9,10 @@
 import { useEffect, useState } from "react";
 import ProductCard from "@/components/ui/ProductCard";
 import {
-  aiRecommendApi, aiSearchApi, toProduct,
+  aiRecommendApi, aiSearchApi, classifyAiFailure, toProduct,
   type AiSearchItem, type RecommendationResponse,
 } from "@/lib/api/store-client";
-import { useVeluneStore } from "@/store/useVeluneStore";
+import { addLookAtomic } from "@/lib/api/server-state";
 
 export function useRecommendations(
   kind: "personalized" | "complete", slug?: string, limit = 8,
@@ -25,7 +25,7 @@ export function useRecommendations(
       ? aiRecommendApi.personalized(limit, controller.signal)
       : aiRecommendApi.completeTheLook(slug ?? "", limit, controller.signal);
     load.then(setData).catch((err: Error) => {
-      if (err.name !== "AbortError") setError(err.message);
+      if (err.name !== "AbortError") setError(classifyAiFailure(err).message);
     });
     return () => controller.abort();
   }, [kind, slug, limit]);
@@ -33,32 +33,41 @@ export function useRecommendations(
 }
 
 export function RecommendationGrid({ items }: { items: AiSearchItem[] }) {
-  const addToBag = useVeluneStore((s) => s.addToBag);
   const [notice, setNotice] = useState<string | null>(null);
+  const [busySku, setBusySku] = useState<string | null>(null);
+  const [chosen, setChosen] = useState<Record<string, string>>({});
 
   async function add(item: AiSearchItem) {
     const product = toProduct(item.product);
-    const variant = product.variants.find(
-      (v) => v.id === item.matching_variant_sku) ?? product.variants[0];
-    if (!variant) return;
+    const sku = chosen[product.id] ?? item.matching_variant_sku;
+    const variant = product.variants.find((v) => v.id === sku)
+      ?? product.variants[0];
+    if (!variant || busySku) return; // double-submit guard (7.3)
+    setBusySku(variant.id);
     try {
-      // Size/price/stock revalidated live before the cart accepts it.
-      await aiRecommendApi.validateVariantForCart(
-        item.matching_variant_sku, item.product.price_minor);
-      addToBag(product.id, variant.id, 1);
-      setNotice(`${product.name} (${variant.size}) added to your bag.`);
+      // Atomic server add revalidates sellability/stock; price shown is
+      // the catalog price and the cart total comes back from the server.
+      await addLookAtomic([{ sku: variant.id, quantity: 1 }]);
+      setNotice(`${product.name} (${variant.color} · ${variant.size}) added to your bag.`);
       void aiRecommendApi.recordEvent("bag", product.slug).catch(() => {});
     } catch (err) {
-      setNotice(err instanceof Error ? err.message
-        : "That piece is no longer available.");
+      setNotice(classifyAiFailure(err).message);
+    } finally {
+      setBusySku(null);
     }
   }
 
+  if (items.length === 0) {
+    return <p className="text-sm text-ink-soft">
+      No pieces matched right now — nothing was invented to fill this rail.</p>;
+  }
   return (
     <>
       <div className="grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 lg:grid-cols-4">
         {items.map((item) => {
           const product = toProduct(item.product);
+          const sku = chosen[product.id] ?? item.matching_variant_sku;
+          const orderable = product.variants.filter((v) => v.stock > 0);
           return (
             <div key={product.id}>
               <ProductCard product={product} />
@@ -77,9 +86,23 @@ export function RecommendationGrid({ items }: { items: AiSearchItem[] }) {
                   {item.role ? `${item.role} · ` : ""}{item.reason}
                 </p>
               )}
-              <button type="button" onClick={() => void add(item)}
-                className="mx-1 mt-2 text-[12px] font-medium underline underline-offset-4 hover:text-crimson">
-                Add to bag
+              <label className="mx-1 mt-2 block text-[12px] text-ink-muted">
+                Colour · size
+                <select value={sku} disabled={orderable.length === 0}
+                  onChange={(e) => setChosen((c) => ({ ...c, [product.id]: e.target.value }))}
+                  className="glass-soft mt-1 block h-9 w-full rounded-full px-3 text-[13px] text-ink">
+                  {orderable.length === 0
+                    ? <option value={sku}>Sold out</option>
+                    : orderable.map((v) => (
+                      <option key={v.id} value={v.id}>
+                        {v.color} · {v.size}
+                      </option>))}
+                </select>
+              </label>
+              <button type="button" disabled={busySku !== null || orderable.length === 0}
+                onClick={() => void add(item)}
+                className="mx-1 mt-2 text-[12px] font-medium underline underline-offset-4 hover:text-crimson disabled:opacity-40">
+                {busySku === sku ? "Adding…" : "Add to bag"}
               </button>
             </div>
           );
@@ -95,8 +118,7 @@ export function PersonalizedSection({ limit = 8 }: { limit?: number }) {
   const { data, error } = useRecommendations("personalized", undefined, limit);
   if (error) {
     return <p role="alert" className="text-sm text-ink-soft">
-      Recommendations are unavailable right now ({error}). Browsing, cart
-      and checkout still work.</p>;
+      {error}</p>;
   }
   if (!data) return <p className="text-sm text-ink-muted">Composing your edit…</p>;
   return (
@@ -120,7 +142,7 @@ export function CompleteTheLookSection({ slug, limit = 4 }: {
   const { data, error } = useRecommendations("complete", slug, limit);
   if (error) {
     return <p role="alert" className="text-sm text-ink-soft">
-      Outfit suggestions are unavailable right now ({error}).</p>;
+      {error}</p>;
   }
   if (!data) return <p className="text-sm text-ink-muted">Composing the look…</p>;
   if (data.results.length === 0) {
@@ -142,13 +164,13 @@ export function SimilarSection({ slug, limit = 4 }: {
     aiSearchApi.similar(slug, controller.signal)
       .then((r) => setItems(r.results.slice(0, limit)))
       .catch((err: Error) => {
-        if (err.name !== "AbortError") setError(err.message);
+        if (err.name !== "AbortError") setError(classifyAiFailure(err).message);
       });
     return () => controller.abort();
   }, [slug, limit]);
   if (error) {
     return <p role="alert" className="text-sm text-ink-soft">
-      Similar pieces are unavailable right now ({error}).</p>;
+      {error}</p>;
   }
   if (!items) return <p className="text-sm text-ink-muted">Finding similar pieces…</p>;
   return <RecommendationGrid items={items} />;

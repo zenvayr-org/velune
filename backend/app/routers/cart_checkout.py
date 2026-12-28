@@ -89,6 +89,21 @@ async def add_cart_item(cart_id: uuid.UUID, payload: s.CartItemIn,
     return await svc.cart_out(session, cart)
 
 
+@router.post("/carts/{cart_id}/items/bulk", status_code=201,
+             response_model=s.CartBulkOut)
+async def bulk_add_cart_items(cart_id: uuid.UUID, payload: s.CartBulkIn,
+                              session: AsyncSession = Depends(get_session),
+                              principal: Principal | None = Depends(get_optional_principal),
+                              x_guest_cart_token: str | None = Header(default=None)):
+    """Atomic look add (7.3): all lines land or none does."""
+    cart = await svc.resolve_cart(session, cart_id, principal,
+                                  x_guest_cart_token, require_active=True)
+    added = await svc.bulk_add_to_cart(session, cart, payload.items)
+    out = await svc.cart_out(session, cart)
+    out["added"] = added
+    return out
+
+
 @router.patch("/carts/{cart_id}/items/{sku}", response_model=s.CartOut)
 async def update_cart_item(cart_id: uuid.UUID, sku: str, payload: s.CartItemPatch,
                            session: AsyncSession = Depends(get_session),
@@ -224,6 +239,43 @@ async def merge_guest_cart(payload: s.CartMergeIn,
     return out
 
 
+@router.post("/checkout/quote")
+async def checkout_quote(payload: s.CheckoutQuoteIn,
+                         session: AsyncSession = Depends(get_session),
+                         principal: Principal | None = Depends(get_optional_principal),
+                         x_guest_cart_token: str | None = Header(default=None)):
+    """Server-validated totals for the review step (7.4). Validates the
+    address shape, cart ownership, currency, line sellability and coupon
+    (incl. expiry) and returns exact minor-unit totals. Reserves nothing
+    and creates no order; checkout re-validates everything."""
+    cart = await svc.resolve_cart(session, payload.cart_id, principal,
+                                  x_guest_cart_token, require_active=True)
+    if payload.currency != cart.currency:
+        raise unprocessable("currency_mismatch",
+                            f"Quote currency {payload.currency} != cart {cart.currency}.")
+    lines = await svc.cart_lines(session, cart)
+    if not lines:
+        raise unprocessable("cart_empty", "Cannot check out an empty cart.")
+    for line in lines:
+        if line["product_status"] != "published" or not line["is_active"]:
+            raise unprocessable("variant_unavailable",
+                                f"{line['sku']} is no longer available.",
+                                sku=line["sku"])
+        if line["quantity"] > line["stock_available"]:
+            raise conflict("insufficient_stock",
+                           f"Only {line['stock_available']} of {line['sku']} available.",
+                           sku=line["sku"],
+                           stock_available=line["stock_available"],
+                           requested=line["quantity"])
+    totals = await svc.compute_totals(session, cart, payload.shipping_method)
+    return {"cart_id": cart.id, "currency": cart.currency,
+            "items": [{k: v for k, v in l.items() if not k.startswith("_")}
+                      for l in lines],
+            "totals": totals,
+            "payment": {"is_simulated": True,
+                        "label": "Simulated payment — no real money moves."}}
+
+
 @router.post("/checkout", status_code=201)
 async def create_checkout(payload: s.CheckoutIn, request: Request,
                           response: Response,
@@ -275,6 +327,10 @@ async def cancel_order(order_id: uuid.UUID,
                        principal: Principal | None = Depends(get_optional_principal),
                        x_guest_cart_token: str | None = Header(default=None)):
     order = await svc.resolve_order(session, order_id, principal, x_guest_cart_token)
+    if order.status == "cancelled":
+        # Duplicate cancel is a no-op replay: stock was released/restocked
+        # exactly once by the first call (7.4).
+        return await svc.order_out(session, order)
     if order.status not in ("placed", "confirmed", "processing"):
         raise conflict("order_not_cancellable",
                        f"A {order.status} order cannot be cancelled.")

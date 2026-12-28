@@ -50,7 +50,8 @@ export interface ApiCart {
   owner?: string; expires_at?: string | null; items: ApiCartItem[];
   totals: {
     currency?: string; subtotal_minor: number; discount_minor: number;
-    shipping_minor: number; total_minor: number;
+    shipping_minor: number; tax_minor?: number; tax_rate_bps?: number;
+    total_minor: number;
     coupon_code: string | null; free_shipping?: boolean;
     shipping_method?: string;
   };
@@ -247,6 +248,10 @@ export function parseApiCart(raw: unknown, path = "cart"): ApiCart {
     subtotal_minor: moneyMinor(t.subtotal_minor, `${path}.totals.subtotal_minor`),
     discount_minor: moneyMinor(t.discount_minor, `${path}.totals.discount_minor`),
     shipping_minor: moneyMinor(t.shipping_minor, `${path}.totals.shipping_minor`),
+    tax_minor: t.tax_minor === undefined ? 0
+      : moneyMinor(t.tax_minor, `${path}.totals.tax_minor`),
+    tax_rate_bps: t.tax_rate_bps === undefined ? 0
+      : int(t.tax_rate_bps, `${path}.totals.tax_rate_bps`, 0),
     total_minor: moneyMinor(t.total_minor, `${path}.totals.total_minor`),
     coupon_code: nullable(t.coupon_code, `${path}.totals.coupon_code`,
       (x, p) => str(x, p)),
@@ -260,8 +265,9 @@ export function parseApiCart(raw: unknown, path = "cart"): ApiCart {
     fail(`${path}.totals.subtotal_minor`, "the sum of line totals");
   }
   if (totals.total_minor
-      !== totals.subtotal_minor - totals.discount_minor + totals.shipping_minor) {
-    fail(`${path}.totals.total_minor`, "subtotal - discount + shipping");
+      !== totals.subtotal_minor - totals.discount_minor + totals.shipping_minor
+        + (totals.tax_minor ?? 0)) {
+    fail(`${path}.totals.total_minor`, "subtotal - discount + shipping + tax");
   }
   return {
     id,

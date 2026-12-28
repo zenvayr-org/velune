@@ -925,6 +925,24 @@
     ]
    }
   },
+  "/api/v1/carts/{cart_id}/items/bulk": {
+   "post": {
+    "parameters": [
+     {
+      "name": "cart_id",
+      "in": "path"
+     },
+     {
+      "name": "x-guest-cart-token",
+      "in": "header"
+     }
+    ],
+    "responses": [
+     "201",
+     "422"
+    ]
+   }
+  },
   "/api/v1/carts/{cart_id}/items/{sku}": {
    "patch": {
     "parameters": [
@@ -989,6 +1007,20 @@
     ],
     "responses": [
      "201",
+     "422"
+    ]
+   }
+  },
+  "/api/v1/checkout/quote": {
+   "post": {
+    "parameters": [
+     {
+      "name": "x-guest-cart-token",
+      "in": "header"
+     }
+    ],
+    "responses": [
+     "200",
      "422"
     ]
    }
@@ -1901,6 +1933,44 @@
      }
     }
    },
+   "CartBulkIn": {
+    "properties": {
+     "items": {
+      "type": "array"
+     }
+    }
+   },
+   "CartBulkOut": {
+    "properties": {
+     "added": {
+      "type": "array"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "expires_at": {
+      "type": "any"
+     },
+     "guest_token": {
+      "type": "any"
+     },
+     "id": {
+      "type": "string"
+     },
+     "items": {
+      "type": "array"
+     },
+     "owner": {
+      "type": "string"
+     },
+     "status": {
+      "type": "string"
+     },
+     "totals": {
+      "type": "$ref"
+     }
+    }
+   },
    "CartItemIn": {
     "properties": {
      "quantity": {
@@ -2056,6 +2126,12 @@
      "subtotal_minor": {
       "type": "integer"
      },
+     "tax_minor": {
+      "type": "integer"
+     },
+     "tax_rate_bps": {
+      "type": "integer"
+     },
      "total_minor": {
       "type": "integer"
      }
@@ -2153,6 +2229,22 @@
       "type": "any"
      },
      "payment_method": {
+      "type": "string"
+     },
+     "shipping_method": {
+      "type": "string"
+     }
+    }
+   },
+   "CheckoutQuoteIn": {
+    "properties": {
+     "address": {
+      "type": "$ref"
+     },
+     "cart_id": {
+      "type": "string"
+     },
+     "currency": {
       "type": "string"
      },
      "shipping_method": {

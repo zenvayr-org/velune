@@ -171,10 +171,17 @@ async def compute_totals(session: AsyncSession, cart: m.Cart,
             coupon_code = coupon.code
     free = subtotal == 0 or (subtotal - discount) >= FREE_SHIPPING_THRESHOLD_MINOR
     shipping = 0 if free else SHIPPING_MINOR[shipping_method]
+    # Phase 7.4: tax only where configured (TAX_RATE_BPS, default 0),
+    # on the discounted subtotal, rounded half-up to minor units.
+    from app.config import get_settings
+    tax_rate_bps = get_settings().tax_rate_bps
+    taxable = max(0, subtotal - discount)
+    tax = (taxable * tax_rate_bps + 5000) // 10000 if tax_rate_bps else 0
     return {
         "currency": cart.currency, "subtotal_minor": subtotal,
         "discount_minor": discount, "shipping_minor": shipping,
-        "total_minor": subtotal - discount + shipping,
+        "tax_minor": tax, "tax_rate_bps": tax_rate_bps,
+        "total_minor": subtotal - discount + shipping + tax,
         "coupon_code": coupon_code, "free_shipping": free,
         "free_shipping_threshold_minor": FREE_SHIPPING_THRESHOLD_MINOR,
         "shipping_method": shipping_method,
@@ -236,6 +243,55 @@ def assert_variant_sellable(variant: m.ProductVariant, product: m.Product,
                             f"Cart currency {currency} != product currency {product.currency}.")
 
 
+async def bulk_add_to_cart(session: AsyncSession, cart: m.Cart,
+                           items: list) -> list[str]:
+    """Phase 7.3 atomic look add. Validates EVERY line (sellable, stock
+    including what is already in the cart, duplicate SKUs merged) before
+    writing anything: one bad line rejects the whole look with per-SKU
+    details and the cart is untouched — never a partial commit."""
+    wanted: dict[str, int] = {}
+    for item in items:
+        wanted[item.sku] = wanted.get(item.sku, 0) + item.quantity
+    problems: list[dict] = []
+    resolved: list[tuple] = []
+    for sku in sorted(wanted):
+        try:
+            variant, product = await get_variant_by_sku(session, sku)
+            assert_variant_sellable(variant, product, cart.currency)
+        except ApiError as err:
+            problems.append({"sku": sku, "code": err.code,
+                             "message": err.message})
+            continue
+        existing = (await session.execute(select(m.CartItem).where(
+            m.CartItem.cart_id == cart.id,
+            m.CartItem.variant_id == variant.id))).scalar_one_or_none()
+        requested = wanted[sku] + (existing.quantity if existing else 0)
+        await session.refresh(variant, ["inventory"])
+        inv = variant.inventory
+        available = (inv.stock_on_hand - inv.stock_reserved) if inv else 0
+        if requested > available or requested > 99:
+            problems.append({
+                "sku": sku, "code": "insufficient_stock",
+                "message": f"Only {available} of {sku} available.",
+                "stock_available": available, "requested": requested})
+            continue
+        resolved.append((variant, existing, requested))
+    if problems:
+        raise conflict(
+            "bulk_add_rejected",
+            "The look was not added: " + "; ".join(
+                p["message"] for p in problems),
+            problems=problems)
+    for variant, existing, requested in resolved:
+        if existing is None:
+            session.add(m.CartItem(cart_id=cart.id, variant_id=variant.id,
+                                   quantity=requested))
+        else:
+            existing.quantity = requested
+    await session.flush()
+    return sorted(wanted)
+
+
 # ------------------------------------------------------------------- orders
 async def order_out(session: AsyncSession, order: m.Order) -> dict:
     items = (await session.execute(
@@ -255,7 +311,8 @@ async def order_out(session: AsyncSession, order: m.Order) -> dict:
         "id": order.id, "order_number": order.order_number, "status": order.status,
         "email": order.email, "currency": order.currency,
         "subtotal_minor": order.subtotal_minor, "discount_minor": order.discount_minor,
-        "shipping_minor": order.shipping_minor, "total_minor": order.total_minor,
+        "shipping_minor": order.shipping_minor, "tax_minor": order.tax_minor,
+        "total_minor": order.total_minor,
         "shipping_method": order.shipping_method,
         "reservation_status": order.reservation_status,
         "reservation_expires_at": order.reservation_expires_at,
@@ -463,7 +520,8 @@ async def checkout(session: AsyncSession, payload, principal,
         user_id=principal.user_id if principal else None,
         email=payload.email, status="placed", currency=cart.currency,
         subtotal_minor=totals["subtotal_minor"], discount_minor=totals["discount_minor"],
-        shipping_minor=totals["shipping_minor"], total_minor=totals["total_minor"],
+        shipping_minor=totals["shipping_minor"], tax_minor=totals["tax_minor"],
+        total_minor=totals["total_minor"],
         shipping_method=payload.shipping_method, coupon_id=cart.coupon_id,
         reservation_status="reserved",
         reservation_expires_at=now() + timedelta(minutes=RESERVATION_MINUTES),
@@ -524,6 +582,25 @@ async def simulate_payment(session: AsyncSession, order: m.Order, outcome: str) 
         await release_reservation(session, order)
         await transition_order(session, order, "cancelled",
                                note="Simulated payment failed; reservation released.")
+        # Phase 7.4: restore the shopper's cart so retry is one click,
+        # unless they already started a different active cart. The coupon
+        # redemption for the failed order is removed so it can re-apply.
+        if order.cart_id:
+            cart = await session.get(m.Cart, order.cart_id)
+            if cart is not None and cart.status == "converted":
+                other_active = None
+                if cart.user_id is not None:
+                    other_active = (await session.execute(select(m.Cart).where(
+                        m.Cart.user_id == cart.user_id,
+                        m.Cart.status == "active",
+                        m.Cart.id != cart.id))).scalars().first()
+                if other_active is None:
+                    cart.status = "active"
+                    for redemption in (await session.execute(
+                            select(m.CouponRedemption).where(
+                                m.CouponRedemption.order_id == order.id)
+                    )).scalars().all():
+                        await session.delete(redemption)
     elif outcome == "cod":
         if payment.method != "cod":
             raise unprocessable("payment_method_mismatch", "Order payment method is not COD.")

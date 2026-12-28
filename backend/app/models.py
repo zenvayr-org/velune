@@ -535,8 +535,8 @@ class Order(Base):
             name="ck_orders_status",
         ),
         CheckConstraint("currency ~ '^[A-Z]{3}$'", name="ck_orders_currency"),
-        CheckConstraint("subtotal_minor >= 0 AND discount_minor >= 0 AND shipping_minor >= 0 AND total_minor >= 0", name="ck_orders_amounts_nonneg"),
-        CheckConstraint("total_minor = subtotal_minor - discount_minor + shipping_minor", name="ck_orders_total_math"),
+        CheckConstraint("subtotal_minor >= 0 AND discount_minor >= 0 AND shipping_minor >= 0 AND tax_minor >= 0 AND total_minor >= 0", name="ck_orders_amounts_nonneg"),
+        CheckConstraint("total_minor = subtotal_minor - discount_minor + shipping_minor + tax_minor", name="ck_orders_total_math"),
         CheckConstraint("shipping_method IN ('standard','express')", name="ck_orders_shipping_method"),
         Index("ix_orders_user_placed", "user_id", "placed_at"),
         Index("ix_orders_status_placed", "status", "placed_at"),
@@ -551,6 +551,7 @@ class Order(Base):
     subtotal_minor: Mapped[int] = mapped_column(Integer, nullable=False)
     discount_minor: Mapped[int] = mapped_column(Integer, default=0, server_default=text("0"), nullable=False)
     shipping_minor: Mapped[int] = mapped_column(Integer, default=0, server_default=text("0"), nullable=False)
+    tax_minor: Mapped[int] = mapped_column(Integer, default=0, server_default=text("0"), nullable=False)
     total_minor: Mapped[int] = mapped_column(Integer, nullable=False)
     shipping_method: Mapped[str] = mapped_column(String(16), default="standard", server_default=text("'standard'"), nullable=False)
     coupon_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("coupons.id", ondelete="SET NULL"))

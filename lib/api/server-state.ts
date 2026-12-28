@@ -37,9 +37,10 @@ const listSig = (xs: string[]) => JSON.stringify([...xs].sort());
 const outfitSig = (xs: SavedOutfit[]) => JSON.stringify(
   xs.map((o) => o.id).sort());
 
-function enqueue(task: () => Promise<void>): Promise<void> {
-  queue = queue.then(task, task);
-  return queue;
+function enqueue<T>(task: () => Promise<T>): Promise<T> {
+  const run = queue.then(task, task);
+  queue = run.then(() => undefined, () => undefined);
+  return run;
 }
 
 function notify(title: string, message?: string) {
@@ -59,6 +60,7 @@ export function applyServerCart(cart: ApiCart) {
     subtotalMinor: cart.totals.subtotal_minor,
     discountMinor: cart.totals.discount_minor,
     shippingMinor: cart.totals.shipping_minor,
+    taxMinor: cart.totals.tax_minor ?? 0,
     totalMinor: cart.totals.total_minor,
     couponCode: cart.totals.coupon_code,
   });
@@ -358,4 +360,24 @@ export function reconcileSavedOutfits(
  *  saved-look add) as the new authoritative mirror. */
 export function syncCartFromServer(cart: ApiCart) {
   if (STORE_API_ENABLED) applyServerCart(cart);
+}
+
+export function currentCartRef(): { id: string; token?: string } | null {
+  if (cartId) return { id: cartId, token: guestToken };
+  const saved = savedGuestCart();
+  return saved ? { id: saved.id, token: saved.token } : null;
+}
+
+/** Phase 7.3 atomic look add (API mode): one bulk request — the server
+ *  adds every line or none, so a sold-out piece never half-fills the bag.
+ *  Throws StoreApiError with per-SKU problems in details on rejection. */
+export function addLookAtomic(
+  items: { sku: string; quantity: number }[],
+): Promise<ApiCart> {
+  return enqueue(async () => {
+    const { id, token } = await ensureCart();
+    const cart = await storeApi.bulkAddCartItems(id, token, items);
+    applyServerCart(cart);
+    return cart;
+  });
 }

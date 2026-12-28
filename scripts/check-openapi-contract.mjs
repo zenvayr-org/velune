@@ -46,6 +46,12 @@ const REQUIRED_ROUTES = [
   ["post", "/api/v1/me/saved-looks/{outfit_id}/revalidate"],
   ["post", "/api/v1/me/saved-looks/{outfit_id}/add-to-cart"],
   ["get", "/api/v1/me/orders"],
+  ["post", "/api/v1/carts/{cart_id}/items/bulk"],
+  ["post", "/api/v1/checkout/quote"],
+  ["post", "/api/v1/checkout"],
+  ["get", "/api/v1/orders/{order_id}"],
+  ["post", "/api/v1/orders/{order_id}/cancel"],
+  ["post", "/api/v1/orders/{order_id}/payments/simulate"],
 ];
 
 const REQUIRED_SCHEMA_FIELDS = {
@@ -67,7 +73,7 @@ const REQUIRED_SCHEMA_FIELDS = {
   CartLineOut: ["sku", "product_slug", "quantity", "unit_price_minor",
     "line_total_minor", "stock_available"],
   CartTotalsOut: ["subtotal_minor", "discount_minor", "shipping_minor",
-    "total_minor", "coupon_code"],
+    "tax_minor", "tax_rate_bps", "total_minor", "coupon_code"],
   SavedLookOut: ["id", "title", "source", "items",
     "total_minor_snapshot"],
 };

@@ -12,10 +12,11 @@ import {
 } from "@/lib/ai/stylist-service";
 import {
   STORE_API_ENABLED,
-  aiRecommendApi,
   aiStylistApi,
+  classifyAiFailure,
   type StylistOutfit,
 } from "@/lib/api/store-client";
+import { addLookAtomic } from "@/lib/api/server-state";
 import { money } from "@/lib/format";
 import { mockProducts, productById } from "@/lib/mock-data";
 import { useVeluneStore } from "@/store/useVeluneStore";
@@ -70,6 +71,10 @@ export default function StylistChat({ compact = false }: { compact?: boolean }) 
   const [input, setInput] = useState("");
   const [typing, setTyping] = useState(false);
   const [loaded, setLoaded] = useState(false);
+  const [addingKey, setAddingKey] = useState<string | null>(null);
+  const [chosenSku, setChosenSku] = useState<Record<string, string>>({});
+  const [removedSku, setRemovedSku] = useState<Record<string, boolean>>({});
+  const [lastFailed, setLastFailed] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -176,10 +181,12 @@ export default function StylistChat({ compact = false }: { compact?: boolean }) 
                 ? "Catalog planner · local fallback"
                 : "Catalog planner · local",
           }]);
-        } catch {
+        } catch (err) {
+          const failure = classifyAiFailure(err);
+          setLastFailed(text);
           setMessages((current) => [...current, {
             role: "stylist",
-            text: "The stylist service could not be reached, so I have not composed a look. Shopping, cart and checkout still work — please try again in a moment.",
+            text: `${failure.message} I have not composed a look — use Retry below or ask again.`,
           }]);
         }
         setTyping(false);
@@ -232,19 +239,36 @@ export default function StylistChat({ compact = false }: { compact?: boolean }) 
     setBagOpen(true);
   };
 
-  const addApiOutfit = async (outfit: StylistOutfit) => {
+  const outfitSelection = (outfit: StylistOutfit) =>
+    outfit.items
+      .filter((item) => !removedSku[`${outfit.id}:${item.matching_variant_sku}`])
+      .map((item) => ({
+        item,
+        sku: chosenSku[`${outfit.id}:${item.matching_variant_sku}`]
+          ?? item.matching_variant_sku,
+      }));
+  const selectionTotal = (outfit: StylistOutfit) =>
+    outfitSelection(outfit).reduce((sum, { item, sku }) => {
+      const variant = item.product.variants.find((v) => v.sku === sku);
+      return sum + (variant?.price_minor ?? item.price_minor);
+    }, 0);
+
+  const addApiOutfit = async (outfit: StylistOutfit, onlySku?: string) => {
+    const selection = outfitSelection(outfit)
+      .filter(({ sku }) => !onlySku || sku === onlySku);
+    if (!selection.length || addingKey) return; // double-submit guard
+    const key = onlySku ?? outfit.id;
+    setAddingKey(key);
     try {
-      for (const item of outfit.items) {
-        await aiRecommendApi.validateVariantForCart(
-          item.matching_variant_sku, item.price_minor);
-      }
-      outfit.items.forEach((item) =>
-        addToBag(item.product.slug, item.matching_variant_sku));
-      notify("Outfit added to bag", money(outfit.total_minor / 100));
+      // One atomic bulk request: the whole look lands or none of it,
+      // with per-piece problems reported — never a partial bag (7.3).
+      await addLookAtomic(selection.map(({ sku }) => ({ sku, quantity: 1 })));
+      notify("Outfit added to bag", money(selectionTotal(outfit) / 100));
       setBagOpen(true);
-    } catch {
-      notify("Price or stock changed",
-        "That look just changed in the catalog — ask me to restyle it.");
+    } catch (err) {
+      notify("Look not added", classifyAiFailure(err).message);
+    } finally {
+      setAddingKey(null);
     }
   };
 
@@ -316,15 +340,44 @@ export default function StylistChat({ compact = false }: { compact?: boolean }) 
                           {item.product.name}
                         </Link>
                         <p className="text-[12px] text-ink-muted">
-                          {item.color} · {item.size}
-                          {item.reason ? ` · ${item.reason}` : ""}
+                          {item.reason ?? "Catalog piece"}
+                          {!item.thumbnail ? " · image unavailable" : ""}
                         </p>
+                        <label className="mt-1 block text-[11px] text-ink-muted">
+                          Colour · size
+                          <select
+                            value={chosenSku[`${message.outfit!.id}:${item.matching_variant_sku}`] ?? item.matching_variant_sku}
+                            onChange={(e) => setChosenSku((c) => ({
+                              ...c,
+                              [`${message.outfit!.id}:${item.matching_variant_sku}`]: e.target.value,
+                            }))}
+                            className="glass-soft mt-0.5 block h-8 max-w-full rounded-full px-2.5 text-[12px] text-ink">
+                            {item.product.variants
+                              .filter((v) => v.stock_available > 0)
+                              .map((v) => (
+                                <option key={v.sku} value={v.sku}>
+                                  {v.color} · {v.size} · {money(v.price_minor / 100)}
+                                </option>))}
+                          </select>
+                        </label>
+                        <button type="button"
+                          onClick={() => setRemovedSku((r) => ({
+                            ...r,
+                            [`${message.outfit!.id}:${item.matching_variant_sku}`]:
+                              !r[`${message.outfit!.id}:${item.matching_variant_sku}`],
+                          }))}
+                          className="mt-1 cursor-pointer text-[11px] text-ink-muted underline underline-offset-2 hover:text-crimson">
+                          {removedSku[`${message.outfit!.id}:${item.matching_variant_sku}`]
+                            ? "Restore piece" : "Remove piece"}
+                        </button>
                       </div>
                       <p className="text-sm">{money(item.price_minor / 100)}</p>
                       <button
                         type="button"
                         aria-label={`Add ${item.product.name} to bag`}
-                        onClick={() => void addApiOutfit({ ...message.outfit!, items: [item], total_minor: item.price_minor })}
+                        disabled={addingKey !== null}
+                        onClick={() => void addApiOutfit(message.outfit!,
+                          chosenSku[`${message.outfit!.id}:${item.matching_variant_sku}`] ?? item.matching_variant_sku)}
                         className="grid size-8 shrink-0 cursor-pointer place-items-center rounded-full bg-ink text-ivory transition hover:bg-crimson"
                       >
                         <Plus className="size-4" strokeWidth={1.8} />
@@ -335,10 +388,12 @@ export default function StylistChat({ compact = false }: { compact?: boolean }) 
                 <div className="mt-4 flex flex-wrap gap-2.5">
                   <button
                     type="button"
+                    disabled={addingKey !== null}
                     onClick={() => void addApiOutfit(message.outfit!)}
-                    className="inline-flex h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-full bg-ink px-5 text-sm font-medium whitespace-nowrap text-ivory transition hover:bg-crimson"
+                    className="inline-flex h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-full bg-ink px-5 text-sm font-medium whitespace-nowrap text-ivory transition hover:bg-crimson disabled:opacity-50"
                   >
-                    Add outfit to bag · {money(message.outfit.total_minor / 100)}
+                    {addingKey === message.outfit.id ? "Adding look…"
+                      : `Add outfit to bag · ${money(selectionTotal(message.outfit) / 100)}`}
                   </button>
                   <button
                     type="button"
@@ -450,6 +505,15 @@ export default function StylistChat({ compact = false }: { compact?: boolean }) 
         )}
       </div>
 
+      {lastFailed && !typing && (
+        <div className="pt-3">
+          <button type="button"
+            onClick={() => { const text = lastFailed; setLastFailed(null); send(text); }}
+            className="glass-soft cursor-pointer rounded-full px-4 py-2 text-[13px] font-medium transition hover:bg-white/70">
+            Retry last stylist request
+          </button>
+        </div>
+      )}
       <div className="flex flex-wrap gap-2 pt-4" aria-label="Suggested prompts">
         {suggestions.map((suggestion) => (
           <button

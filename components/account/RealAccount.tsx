@@ -312,7 +312,48 @@ export default function RealAccount({ googleEnabled }: { googleEnabled: boolean 
               <span className={`mx-auto grid size-8 place-items-center rounded-full text-[12px] ${o.status !== "cancelled" && i <= orderStepIndex(o.status as never) ? "bg-crimson text-ivory" : "glass-soft text-ink-muted"}`}>{o.status !== "cancelled" && i < orderStepIndex(o.status as never) ? <CheckCircle2 className="size-4" /> : i + 1}</span>
               <span className="mt-1.5 block text-[11px] capitalize tracking-wide text-ink-soft sm:text-[12px]">{step}</span></li>)}
           </ol>
+          <p className="mt-3 text-sm text-ink-soft">
+            Fulfilment: {o.status} · Payment: {o.payment?.method ?? "—"}
+            ({o.payment?.status ?? "—"}, simulated
+            {o.payment?.method === "cod" && o.payment?.status === "pending"
+              ? "; unpaid until delivery" : ""})
+            {(o.tax_minor ?? 0) > 0 ? ` · Tax ${money((o.tax_minor ?? 0) / 100)}` : ""}
+          </p>
+          {(o.tracking?.length ?? 0) > 0 && (
+            <ol className="mt-3 space-y-1 text-sm text-ink-soft" aria-label={`Timeline for ${o.order_number}`}>
+              {o.tracking!.map((step, i) => (
+                <li key={i} className="flex justify-between gap-4">
+                  <span className="capitalize">{step.to_status}{step.note ? ` — ${step.note}` : ""}</span>
+                  <span>{new Date(step.at).toLocaleString()}</span>
+                </li>))}
+            </ol>)}
+          {o.shipment?.tracking_number && (
+            <p className="mt-2 text-sm text-ink-soft">
+              Simulated shipment {o.shipment.tracking_number} — no parcel was dispatched.
+            </p>)}
           {o.status === "cancelled" && <p className="mt-3 text-sm text-crimson">Cancelled</p>}
+          <div className="mt-4 flex flex-wrap gap-2">
+            <button type="button" className={ghost}
+              onClick={() => void customerApi.getOrder(o.id)
+                .then((fresh) => setOrders((list) =>
+                  list.map((x) => x.id === fresh.id ? fresh : x)))
+                .catch((err) => notify("Refresh failed",
+                  err instanceof Error ? err.message : "Try again."))}>
+              Refresh status
+            </button>
+            {["placed", "confirmed", "processing"].includes(o.status) && (
+              <button type="button" className={ghost}
+                onClick={() => void customerApi.cancelOrder(o.id)
+                  .then((cancelled) => {
+                    setOrders((list) => list.map(
+                      (x) => x.id === cancelled.id ? cancelled : x));
+                    notify("Order cancelled", cancelled.order_number);
+                  })
+                  .catch((err) => notify("Cancel failed",
+                    err instanceof Error ? err.message : "Try again."))}>
+                Cancel order
+              </button>)}
+          </div>
         </article>)}
       </div>}
 

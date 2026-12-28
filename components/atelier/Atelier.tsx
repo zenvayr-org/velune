@@ -15,6 +15,9 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { COLOURWAY_FILTERS, RUNWAY_HERO } from "@/lib/assets";
 import { money } from "@/lib/format";
 import { lookTotal, mockLooks, productById } from "@/lib/mock-data";
+import { STORE_API_ENABLED, classifyAiFailure } from "@/lib/api/store-client";
+import { addLookAtomic } from "@/lib/api/server-state";
+import { useCatalog } from "@/lib/useCatalog";
 import { useVeluneStore } from "@/store/useVeluneStore";
 
 const PROMPT_MATCH: [RegExp, string][] = [
@@ -49,11 +52,21 @@ export default function Atelier() {
   const [generating, setGenerating] = useState(false);
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
   const [photoError, setPhotoError] = useState<string | undefined>();
+  const [size, setSize] = useState("M");
+  const [adding, setAdding] = useState(false);
+  const catalog = useCatalog();
+  // API mode: Shop-the-Look pieces/prices/variants are the real catalog;
+  // the runway picture stays a labelled preset preview (7.3).
+  const catalogProduct = (id: string) =>
+    STORE_API_ENABLED ? catalog.find((p) => p.id === id) : productById(id);
   const fileRef = useRef<HTMLInputElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const look = mockLooks.find((l) => l.id === lookId) ?? mockLooks[0];
-  const total = lookTotal(look);
+  const total = STORE_API_ENABLED
+    ? look.productIds.reduce(
+        (sum, id) => sum + (catalogProduct(id)?.price ?? 0), 0)
+    : lookTotal(look);
   const saved = savedLooks.includes(look.id);
 
   useEffect(
@@ -70,15 +83,18 @@ export default function Atelier() {
   );
 
   const variantFor = (productId: string) => {
-    const product = productById(productId);
+    const product = catalogProduct(productId);
     if (!product) return undefined;
+    const orderable = product.variants.filter((v) => v.stock > 0);
     return (
-      product.variants.find(
-        (v) => v.color.toLowerCase() === look.name.toLowerCase() && v.size === "M",
+      orderable.find(
+        (v) => v.color.toLowerCase() === look.name.toLowerCase() && v.size === size,
       ) ??
-      product.variants.find(
+      orderable.find((v) => v.size === size) ??
+      orderable.find(
         (v) => v.color.toLowerCase() === look.name.toLowerCase(),
       ) ??
+      orderable[0] ??
       product.variants[0]
     );
   };
@@ -119,7 +135,26 @@ export default function Atelier() {
     notify("Photo added", "Preview only — your photo stays on this device.");
   };
 
-  const addLookToBag = () => {
+  const addLookToBag = async () => {
+    if (adding) return; // double-submit guard
+    const items = look.productIds.flatMap((id) => {
+      const variant = variantFor(id);
+      return variant ? [{ sku: variant.id, quantity: 1 }] : [];
+    });
+    if (STORE_API_ENABLED) {
+      setAdding(true);
+      try {
+        // Atomic: whole look or none, server prices/stock (7.3).
+        await addLookAtomic(items);
+        notify("Look added to bag", `${look.name} · ${money(total)}`);
+        setBagOpen(true);
+      } catch (err) {
+        notify("Look not added", classifyAiFailure(err).message);
+      } finally {
+        setAdding(false);
+      }
+      return;
+    }
     look.productIds.forEach((id) => {
       const variant = variantFor(id);
       if (variant) addToBag(id, variant.id);
@@ -341,7 +376,7 @@ export default function Atelier() {
             </p>
             <ul className="mt-4">
               {look.productIds.map((id) => {
-                const product = productById(id);
+                const product = catalogProduct(id);
                 if (!product) return null;
                 const image = product.images[0];
                 const variant = variantFor(id);
@@ -373,9 +408,19 @@ export default function Atelier() {
                     <button
                       type="button"
                       aria-label={`Add ${product.name} to bag`}
+                      disabled={adding}
                       onClick={() => {
-                        if (variant) addToBag(id, variant.id);
-                        notify("Added to bag", `${product.name} · ${variant?.color ?? look.name}`);
+                        if (!variant) return;
+                        if (STORE_API_ENABLED) {
+                          setAdding(true);
+                          void addLookAtomic([{ sku: variant.id, quantity: 1 }])
+                            .then(() => notify("Added to bag", `${product.name} · ${variant.color}`))
+                            .catch((err) => notify("Not added", classifyAiFailure(err).message))
+                            .finally(() => setAdding(false));
+                        } else {
+                          addToBag(id, variant.id);
+                          notify("Added to bag", `${product.name} · ${variant.color ?? look.name}`);
+                        }
                       }}
                       className="grid size-9 shrink-0 cursor-pointer place-items-center rounded-full bg-ink text-ivory transition hover:bg-crimson"
                     >
@@ -385,12 +430,29 @@ export default function Atelier() {
                 );
               })}
             </ul>
+            <div className="mt-4 flex items-center gap-1.5" role="group" aria-label="Your size">
+              <span className="text-[12px] tracking-wide text-ink-muted">Size:</span>
+              {["XS", "S", "M", "L", "XL"].map((s) => (
+                <button key={s} type="button" aria-pressed={size === s}
+                  onClick={() => setSize(s)}
+                  className={`h-8 cursor-pointer rounded-full px-3 text-[13px] font-medium transition ${size === s ? "bg-ink text-ivory" : "glass-soft hover:bg-white/80"}`}>
+                  {s}
+                </button>
+              ))}
+            </div>
+            <p className="mt-3 text-[12px] text-ink-muted">
+              The runway picture is a preset colourway preview, not a
+              generated try-on. {STORE_API_ENABLED
+                ? "The pieces below are real catalog products at server prices."
+                : "Pieces and prices are from the demo catalog."}
+            </p>
             <button
               type="button"
-              onClick={addLookToBag}
-              className="mt-5 flex h-[52px] w-full cursor-pointer items-center justify-between rounded-full bg-ink px-6 text-[15px] font-medium text-ivory transition hover:bg-crimson"
+              disabled={adding}
+              onClick={() => void addLookToBag()}
+              className="mt-5 flex h-[52px] w-full cursor-pointer items-center justify-between rounded-full bg-ink px-6 text-[15px] font-medium text-ivory transition hover:bg-crimson disabled:opacity-50"
             >
-              <span>Add look to bag</span>
+              <span>{adding ? "Adding look…" : "Add look to bag"}</span>
               <span>{money(total)}</span>
             </button>
             <button

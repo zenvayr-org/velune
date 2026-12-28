@@ -275,3 +275,67 @@ Phase 7.1 typed API client + catalog integration. Not started.
 ### Next dependency
 
 Phase 7.3 AI shopping + Atelier integration. Not started.
+
+## Phase 7.3 — AI shopping + Atelier (2026-12-28)
+
+- Real Phase 5 endpoints in API mode (visual/semantic/similar,
+  complete-the-look, personalized, stylist) with typed failure states
+  (`lib/api/ai-failure.ts`): loading / success / empty / canceled /
+  rate-limited (429 + Retry-After) / unavailable (503, labelled keyword
+  fallback for semantic only) / invalid (413/422). No invented matches.
+- Variant choice before add: recommendation rails and stylist outfit
+  pieces expose colour·size selectors over orderable variants; pieces
+  can be removed/restored in a stylist outfit with the total recomputed
+  from server variant prices. Double-submit guards on every add.
+- Atomic bulk add: `POST /carts/{id}/items/bulk` validates every line
+  (sellable, stock incl. existing cart quantity, duplicate SKUs merged)
+  before writing — one bad line rejects the whole look with per-SKU
+  `problems`, cart untouched. Stylist outfit, Atelier look and rail
+  adds all use it via `addLookAtomic`. Proxy allowlist updated.
+- Atelier: preset runway picture explicitly distinguished from catalog
+  recommendations ("not a generated try-on"); API mode Shop-the-Look
+  pieces/prices/variants come from the real catalog with a size choice;
+  portrait stays browser-local, never uploaded. Visual-search photo
+  cancellation is explicit ("nothing was uploaded"); consent + in-memory
+  disposal unchanged. Missing thumbnails labelled, not substituted.
+- Fixture verified: $240+$160+$120 bulk subtotal exactly 52000 minor,
+  removing the tote leaves 40000; under/up-to $520 stylist behaviour
+  covered in Phase 5.5 tests. Amounts are server data, not hardcoded.
+
+## Phase 7.4 — Checkout, orders, tracking (2026-12-28)
+
+- `POST /checkout/quote`: server-validated address shape, ownership,
+  currency, line sellability/stock and coupon (incl. expiry) with exact
+  minor-unit totals; reserves nothing. Tax where configured:
+  `TAX_RATE_BPS` (default 0) on discounted subtotal, migration
+  `0010_order_tax` adds `orders.tax_minor` + total-math check; quote,
+  cart totals, order snapshot and UI all carry tax separately.
+- Changed totals require review: checkout quotes first, and if the
+  server total differs from the displayed bag total the shopper must
+  re-submit to accept; `expected_total_minor` is sent and enforced.
+- One idempotency key per intended order (`lib/api/checkout-attempt.ts`,
+  sessionStorage): retry after a lost response replays the same request
+  (server returns the existing order, `idempotent_replay`); changed
+  payload while uncertain blocks with a reconcile-first message;
+  double-click guard. Bag clears only after server confirmation.
+- Simulated payment/COD state machine unchanged in policy: confirmation
+  shows real order number, immutable line snapshots, separate payment
+  vs fulfilment status, sequenced timeline, simulated shipment label;
+  COD stays pending/unpaid. Payment failure now restores the cart
+  (active again, coupon redemption removed) and releases stock, so
+  retry needs no re-adding. Duplicate cancel is a no-op replay;
+  cancel/expiry release/restock exactly once (conditional transitions).
+- Account orders: refresh, cancel, timeline, payment/fulfilment split;
+  guest confirmation refresh/cancel via guest token. Saved addresses
+  selectable at checkout; profile name/email prefilled.
+- Verified local (fresh disposable PG + FastAPI + Next API mode via
+  proxy): bulk $520 look → quote 52000 → checkout VL order → replay
+  same order → COD confirmed/pending → timeline; pages 200.
+- Tests: backend **113/113** fresh DB (6 new), frontend **37/37**
+  (3 new), typecheck ✅, lint ✅, contract check ✅ (36 routes),
+  production build ✅. Payments/try-on simulated; demo labelled.
+  No AWS/Vercel deployment, no paid/live provider calls.
+
+### Next dependency
+
+Phase 7.5 administrator dashboard integration. Not started.

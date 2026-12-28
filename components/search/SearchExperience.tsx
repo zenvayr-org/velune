@@ -9,7 +9,7 @@ import {
   validateImageFile, type ParsedSearch, type SearchResult,
 } from "@/lib/ai/search-service";
 import { mockProducts } from "@/lib/mock-data";
-import { STORE_API_ENABLED, StoreApiError, aiSearchApi, toProduct } from "@/lib/api/store-client";
+import { STORE_API_ENABLED, StoreApiError, aiSearchApi, classifyAiFailure, toProduct } from "@/lib/api/store-client";
 import { useVeluneStore } from "@/store/useVeluneStore";
 
 const service = new MockSearchService(mockProducts);
@@ -46,6 +46,14 @@ export default function SearchExperience() {
   const [consent, setConsent] = useState(false);
 
   const fileRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    const input = fileRef.current;
+    if (!input) return;
+    const onCancel = () =>
+      setVisualNote("Photo selection cancelled — nothing was uploaded.");
+    input.addEventListener("cancel", onCancel);
+    return () => input.removeEventListener("cancel", onCancel);
+  }, []);
   const searchHistory = useVeluneStore((s) => s.searchHistory);
   const addSearchHistory = useVeluneStore((s) => s.addSearchHistory);
   const clearSearchHistory = useVeluneStore((s) => s.clearSearchHistory);
@@ -80,7 +88,11 @@ export default function SearchExperience() {
               product, score: 0, reasons: ["Keyword match"],
             })));
             setModeNote("Semantic search is unavailable right now — showing clearly labelled keyword results instead.");
-          } else throw err;
+          } else {
+            setResults(null);
+            setError(classifyAiFailure(err).message);
+            return;
+          }
         }
       } else {
         const found = await service.searchText(trimmed);
@@ -91,7 +103,7 @@ export default function SearchExperience() {
     } catch {
       if (!controller.signal.aborted) {
         setError(STORE_API_ENABLED
-          ? "Search could not reach the store backend. Check the connection and try again — browsing and cart still work."
+          ? classifyAiFailure(new StoreApiError(0, "network_error", "")).message
           : "Search could not run in this demo. Try again.");
       }
     } finally { if (!controller.signal.aborted) setLoading(false); }
@@ -104,7 +116,10 @@ export default function SearchExperience() {
   }, [initialQ, runText]);
 
   const runVisual = async (file: File | undefined) => {
-    if (!file) return;
+    if (!file) { // canceled photo selection: explicit, nothing sent
+      setVisualNote("Photo selection cancelled — nothing was uploaded.");
+      return;
+    }
     const problem = validateImageFile(file);
     if (problem) { setError(problem); return; }
     if (STORE_API_ENABLED && !consent) {
@@ -134,9 +149,10 @@ export default function SearchExperience() {
     } catch (err) {
       if (!controller.signal.aborted) {
         setResults(null);
-        setError(err instanceof StoreApiError
-          ? `${err.message} No matches were invented — try a clearer clothing photo, or search by description instead.`
-          : "Visual search could not run. No matches were invented — try again or search by description.");
+        const failure = classifyAiFailure(err);
+        setError(failure.kind === "invalid"
+          ? `${failure.message} No matches were invented — try a clearer clothing photo, or search by description instead.`
+          : failure.message);
       }
     } finally { if (!controller.signal.aborted) setLoading(false); }
   };
@@ -161,7 +177,7 @@ export default function SearchExperience() {
           placeholder="Elegant burgundy outfit for evening under $600…"
           className="h-12 w-full bg-transparent text-[15px] outline-none placeholder:text-ink-muted/70" />
         {query && <button type="button" aria-label="Clear" onClick={() => { setQuery(""); setResults(null); setParsed(null); }} className="cursor-pointer rounded-full p-1 hover:bg-white/60"><X className="size-4" /></button>}
-        <button type="submit" className="inline-flex h-10 shrink-0 cursor-pointer items-center gap-2 rounded-full bg-ink px-5 text-sm font-medium text-ivory transition hover:bg-crimson">
+        <button type="submit" disabled={loading} className="inline-flex h-10 shrink-0 cursor-pointer items-center gap-2 rounded-full bg-ink px-5 text-sm font-medium text-ivory transition hover:bg-crimson disabled:opacity-50">
           <Search className="size-4" /> Search
         </button>
       </form>
@@ -189,7 +205,8 @@ export default function SearchExperience() {
             </label>)}
         </div>
         <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" className="sr-only"
-          aria-label="Upload an image to search" onChange={(e) => void runVisual(e.target.files?.[0])} />
+          aria-label="Upload an image to search"
+          onChange={(e) => void runVisual(e.target.files?.[0])} />
         <button type="button" onClick={() => fileRef.current?.click()}
           className="glass-soft inline-flex h-11 cursor-pointer items-center gap-2 rounded-full px-5 text-sm font-medium transition hover:bg-white/80">
           <ImagePlus className="size-4" /> Upload image

@@ -272,6 +272,12 @@ class CartItemPatch(BaseModel):
     quantity: int = Field(ge=1, le=99)
 
 
+class CartBulkIn(BaseModel):
+    """Phase 7.3 atomic look add: every line lands or none does."""
+    model_config = ConfigDict(extra="forbid")
+    items: list[CartItemIn] = Field(min_length=1, max_length=24)
+
+
 class CouponIn(BaseModel):
     code: str = Field(min_length=1, max_length=64)
 
@@ -306,6 +312,8 @@ class CartTotalsOut(BaseModel):
     subtotal_minor: int
     discount_minor: int
     shipping_minor: int
+    tax_minor: int = 0
+    tax_rate_bps: int = 0
     total_minor: int
     coupon_code: str | None = None
     free_shipping: bool
@@ -336,6 +344,10 @@ class CartMergeOut(CartOut):
     # True when this guest cart was already merged into this user and the
     # repeat call changed nothing (idempotent replay).
     already_merged: bool = False
+
+
+class CartBulkOut(CartOut):
+    added: list[str] = []
 
 
 class SavedLookAddToCartOut(BaseModel):
@@ -375,6 +387,15 @@ class CheckoutIn(BaseModel):
         if "@" not in v or v.startswith("@") or v.endswith("@"):
             raise ValueError("invalid email")
         return v
+
+
+class CheckoutQuoteIn(BaseModel):
+    """Phase 7.4 pre-checkout quote: server totals for review, no reserve."""
+    model_config = ConfigDict(extra="forbid")
+    cart_id: uuid.UUID
+    address: CheckoutAddress
+    shipping_method: ShippingMethod = "standard"
+    currency: str = Field(default="USD", pattern=r"^[A-Z]{3}$")
 
 
 class SimulatePaymentIn(BaseModel):

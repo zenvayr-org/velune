@@ -2,7 +2,7 @@
 
 import { ArrowLeft, CheckCircle2, Heart, LoaderCircle, Minus, Plus, ShieldCheck, Trash2 } from "lucide-react";
 import Link from "next/link";
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { colourwayFilter } from "@/lib/assets";
 import { cartTotals, createDemoOrder, validateCheckout, type CheckoutForm } from "@/lib/cart";
 import { couponRate } from "@/lib/admin";
@@ -10,9 +10,13 @@ import { useCatalog } from "@/lib/useCatalog";
 import { money } from "@/lib/format";
 import type { DemoOrder, PaymentMethod } from "@/lib/types";
 import {
-  STORE_API_ENABLED, StoreApiError, customerApi,
+  STORE_API_ENABLED, StoreApiError, customerApi, storeApi,
+  type ApiAddress, type ApiOrder,
 } from "@/lib/api/store-client";
-import { syncCartFromServer } from "@/lib/api/server-state";
+import { currentCartRef, syncCartFromServer } from "@/lib/api/server-state";
+import {
+  decideAttempt, loadAttempt, saveAttempt,
+} from "@/lib/api/checkout-attempt";
 import { useVeluneStore } from "@/store/useVeluneStore";
 
 export function BagLines({ compact = false }: { compact?: boolean }) {
@@ -93,15 +97,16 @@ function useTotals() {
         subtotal, discount,
         discountRate: subtotal > 0 ? discount / subtotal : 0,
         shipping: serverCart.shippingMinor / 100,
+        tax: (serverCart.taxMinor ?? 0) / 100,
         total: serverCart.totalMinor / 100,
         freeShipping: serverCart.shippingMinor === 0,
       };
     }
-    return cartTotals(bag, catalog, discountCode, shippingMethod, {
+    return { tax: 0, ...cartTotals(bag, catalog, discountCode, shippingMethod, {
       discountRate: couponRate(coupons, discountCode),
       freeShippingThreshold: settings.freeShippingThreshold,
       rates: { standard: settings.standardShipping, express: settings.expressShipping },
-    });
+    }) };
   }, [serverCart, bag, catalog, coupons, discountCode, settings, shippingMethod]);
 }
 
@@ -172,6 +177,7 @@ export function OrderSummary({ showShippingChoice = true }: { showShippingChoice
         <div className="flex justify-between"><dt className="text-ink-soft">Subtotal</dt><dd>{money(totals.subtotal)}</dd></div>
         {totals.discount > 0 && <div className="flex justify-between text-crimson"><dt>Discount</dt><dd>−{money(totals.discount)}</dd></div>}
         <div className="flex justify-between"><dt className="text-ink-soft">Shipping</dt><dd>{totals.shipping === 0 ? "Free" : money(totals.shipping)}</dd></div>
+        {totals.tax > 0 && <div className="flex justify-between"><dt className="text-ink-soft">Tax</dt><dd>{money(totals.tax)}</dd></div>}
         <div className="flex items-baseline justify-between border-t hairline pt-3">
           <dt className="font-medium">Total</dt><dd className="font-display text-[28px]">{money(totals.total)}</dd>
         </div>
@@ -229,14 +235,98 @@ export function CheckoutContent() {
   const clearBag = useVeluneStore((s) => s.clearBag);
   const notify = useVeluneStore((s) => s.notify);
   const discountCode = useVeluneStore((s) => s.discountCode);
+  const serverCart = useVeluneStore((s) => s.serverCart);
   const [form, setForm] = useState<CheckoutForm>({
     name: "", email: "", phone: "", address: "", city: "", postalCode: "",
     country: "Pakistan", paymentMethod: "cod", simulateDecline: false,
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [placing, setPlacing] = useState(false);
+  const placingRef = useRef(false);
   const [failure, setFailure] = useState<string | null>(null);
   const [order, setOrder] = useState<DemoOrder | null>(null);
+  const [apiOrder, setApiOrder] = useState<ApiOrder | null>(null);
+  const [guestOrderToken, setGuestOrderToken] = useState<string | undefined>();
+  const [savedAddresses, setSavedAddresses] = useState<ApiAddress[]>([]);
+  const [reviewQuote, setReviewQuote] = useState<number | null>(null);
+  const [uncertain, setUncertain] = useState(false);
+
+  const user = useVeluneStore((s) => s.user);
+  const signedIn = Boolean(user
+    && (user.provider === "credentials" || user.provider === "google"));
+
+  useEffect(() => {
+    if (!STORE_API_ENABLED || !signedIn) return;
+    let live = true;
+    customerApi.addresses()
+      .then((list) => { if (live) setSavedAddresses(list); })
+      .catch(() => undefined);
+    customerApi.profile()
+      .then((profile) => {
+        if (live) setForm((f) => ({ ...f, email: f.email || profile.email,
+          name: f.name || profile.display_name }));
+      })
+      .catch(() => undefined);
+    return () => { live = false; };
+  }, [signedIn]);
+
+  if (apiOrder) return (
+    <div className="glass-panel mt-10 max-w-2xl rounded-[1.8rem] p-8 sm:p-10" role="status">
+      <CheckCircle2 className="size-8 text-crimson" strokeWidth={1.5} />
+      <h2 className="display-title mt-4 text-[38px]">Order <span className="display-italic">confirmed (simulated).</span></h2>
+      <p className="mt-3 text-sm leading-relaxed text-ink-soft">
+        Order <strong className="text-ink">{apiOrder.order_number}</strong> ·
+        total {money(apiOrder.total_minor / 100)} · fulfilment: {apiOrder.status} ·
+        payment: {apiOrder.payment?.method} ({apiOrder.payment?.status},
+        simulated — no real money moved
+        {apiOrder.payment?.method === "cod" ? "; cash on delivery is unpaid until delivery" : ""}).
+        A confirmation event was recorded for {apiOrder.email} (local capture in development).
+      </p>
+      <ul className="mt-5 space-y-1.5 text-sm text-ink-soft">
+        {apiOrder.items.map((item) => (
+          <li key={item.sku} className="flex justify-between gap-4">
+            <span>{item.product_name} · {item.color} · {item.size} × {item.quantity}</span>
+            <span>{money(item.line_total_minor / 100)}</span>
+          </li>))}
+      </ul>
+      <dl className="mt-4 space-y-1 border-t hairline pt-4 text-sm text-ink-soft">
+        <div className="flex justify-between"><dt>Subtotal</dt><dd>{money(apiOrder.subtotal_minor / 100)}</dd></div>
+        {apiOrder.discount_minor > 0 && <div className="flex justify-between"><dt>Discount</dt><dd>−{money(apiOrder.discount_minor / 100)}</dd></div>}
+        <div className="flex justify-between"><dt>Shipping ({apiOrder.shipping_method})</dt><dd>{money(apiOrder.shipping_minor / 100)}</dd></div>
+        {(apiOrder.tax_minor ?? 0) > 0 && <div className="flex justify-between"><dt>Tax</dt><dd>{money((apiOrder.tax_minor ?? 0) / 100)}</dd></div>}
+        <div className="flex justify-between font-medium text-ink"><dt>Total</dt><dd>{money(apiOrder.total_minor / 100)}</dd></div>
+      </dl>
+      {(apiOrder.tracking?.length ?? 0) > 0 && (
+        <ol className="mt-5 space-y-1.5 text-sm text-ink-soft" aria-label="Order timeline">
+          {apiOrder.tracking!.map((step, i) => (
+            <li key={i} className="flex justify-between gap-4">
+              <span className="capitalize">{step.to_status}{step.note ? ` — ${step.note}` : ""}</span>
+              <span>{new Date(step.at).toLocaleString()}</span>
+            </li>))}
+        </ol>)}
+      {apiOrder.shipment?.tracking_number && (
+        <p className="mt-3 text-sm text-ink-soft">
+          Simulated shipment {apiOrder.shipment.tracking_number} via {apiOrder.shipment.carrier} — no parcel was dispatched.
+        </p>)}
+      <div className="mt-7 flex flex-wrap gap-3">
+        <button type="button" className="glass-soft inline-flex h-11 cursor-pointer items-center rounded-full px-6 text-sm font-medium transition hover:bg-white/70"
+          onClick={() => void customerApi.getOrder(apiOrder.id, guestOrderToken)
+            .then(setApiOrder)
+            .catch((err) => notify("Refresh failed", err instanceof Error ? err.message : "Try again."))}>
+          Refresh status
+        </button>
+        {["placed", "confirmed", "processing"].includes(apiOrder.status) && (
+          <button type="button" className="glass-soft inline-flex h-11 cursor-pointer items-center rounded-full px-6 text-sm font-medium text-crimson transition hover:bg-white/70"
+            onClick={() => void customerApi.cancelOrder(apiOrder.id, guestOrderToken)
+              .then((cancelled) => { setApiOrder(cancelled); notify("Order cancelled", cancelled.order_number); })
+              .catch((err) => notify("Cancel failed", err instanceof Error ? err.message : "Try again."))}>
+            Cancel order
+          </button>)}
+        <Link href="/account" className="inline-flex h-11 items-center rounded-full bg-ink px-6 text-sm font-medium text-ivory transition hover:bg-crimson">View account</Link>
+        <Link href="/collections" className="glass-soft inline-flex h-11 items-center rounded-full px-6 text-sm font-medium transition hover:bg-white/70">Continue shopping</Link>
+      </div>
+    </div>
+  );
 
   if (order) return (
     <div className="glass-panel mt-10 max-w-2xl rounded-[1.8rem] p-8 sm:p-10" role="status">
@@ -266,7 +356,7 @@ export function CheckoutContent() {
     <div>
       <label htmlFor={`co-${key}`} className="eyebrow text-ink-muted">{label}</label>
       <input id={`co-${key}`} value={String(form[key])} aria-invalid={Boolean(errors[key])}
-        onChange={(e) => setForm((f) => ({ ...f, [key]: e.target.value }))}
+        onChange={(e) => { setForm((f) => ({ ...f, [key]: e.target.value })); setReviewQuote(null); }}
         className="glass-soft mt-2 h-12 w-full rounded-2xl px-4 text-[15px] outline-none placeholder:text-ink-muted/60" {...props} />
       {errors[key] && <p role="alert" className="mt-1.5 text-sm text-crimson">{errors[key]}</p>}
     </div>
@@ -274,74 +364,108 @@ export function CheckoutContent() {
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
+    if (placingRef.current) return; // rapid double-click guard
     const found = validateCheckout(form);
     setErrors(found);
     if (Object.keys(found).length) { setFailure("Please fix the highlighted fields."); return; }
-    setFailure(null); setPlacing(true);
+    setFailure(null);
+    placingRef.current = true;
+    setPlacing(true);
     if (STORE_API_ENABLED) {
-      // Phase 4: real server cart/order, simulated payment. Signed-in
-      // customers check out on their account cart; guests on the synced
-      // guest cart. Totals are recomputed by FastAPI.
       try {
-        const user = useVeluneStore.getState().user;
-        const signedIn = user && (user.provider === "credentials" || user.provider === "google");
         let cartId: string;
         let guestToken: string | undefined;
         if (signedIn) {
-          // The account cart already holds exactly these lines (7.2
-          // server mirror) — re-adding would double quantities.
           const cart = await customerApi.createCart();
           cartId = cart.id;
           syncCartFromServer(cart);
         } else {
-          const saved = JSON.parse(localStorage.getItem("velune-guest-cart") ?? "null") as
-            { id: string; token: string } | null;
-          if (!saved) throw new Error("Guest cart is still syncing — try again in a moment.");
-          cartId = saved.id;
-          guestToken = saved.token;
+          const ref = currentCartRef();
+          if (!ref?.token) throw new Error("Guest cart is still syncing — try again in a moment.");
+          cartId = ref.id;
+          guestToken = ref.token;
         }
         if (discountCode) {
           syncCartFromServer(await customerApi.applyCoupon(
             cartId, discountCode, guestToken));
         }
-        const placed = await customerApi.checkout({
-          cart_id: cartId, email: form.email,
-          address: { recipient_name: form.name, line1: form.address,
-                     city: form.city, postal_code: form.postalCode,
-                     country: form.country, phone: form.phone },
-          shipping_method: shippingMethod, payment_method: form.paymentMethod,
+        const address = { recipient_name: form.name, line1: form.address,
+          city: form.city, postal_code: form.postalCode,
+          country: form.country, phone: form.phone };
+        // Server quote first: exact totals, coupon expiry, stock (7.4).
+        const quote = await customerApi.checkoutQuote({
+          cart_id: cartId, address, shipping_method: shippingMethod,
           currency: "USD",
-        }, crypto.randomUUID(), guestToken);
+        }, guestToken);
+        const displayedMinor = serverCart && shippingMethod === "standard"
+          ? serverCart.totalMinor : null;
+        if (reviewQuote !== quote.totals.total_minor
+            && displayedMinor !== null
+            && quote.totals.total_minor !== displayedMinor) {
+          setReviewQuote(quote.totals.total_minor);
+          setFailure(`Totals changed since your bag was priced: the server total is now ${money(quote.totals.total_minor / 100)} (was ${money(displayedMinor / 100)}). Review the summary, then place the order again to accept the new total.`);
+          return;
+        }
+        const payload = {
+          cart_id: cartId, email: form.email, address,
+          shipping_method: shippingMethod, payment_method: form.paymentMethod,
+          currency: "USD", expected_total_minor: quote.totals.total_minor,
+        };
+        const decision = decideAttempt(loadAttempt(), payload,
+          () => crypto.randomUUID());
+        if (decision.action === "reconcile_first") {
+          setUncertain(true);
+          setFailure("A previous checkout attempt may already have created an order, and these details differ from it. Restore the original details and retry to recover that order — a new order will not be started until the first is reconciled.");
+          return;
+        }
+        const attempt = decision.attempt;
+        saveAttempt(attempt);
+        let placed: ApiOrder;
+        try {
+          placed = await customerApi.checkout(payload, attempt.key, guestToken);
+        } catch (err) {
+          if (err instanceof StoreApiError && err.status === 0) {
+            // Lost response: keep the same key; retry replays safely.
+            saveAttempt({ ...attempt, state: "uncertain" });
+            setUncertain(true);
+            setFailure("The connection dropped before we saw the result. Your bag is unchanged — press Place order again and the same request will be replayed, so you cannot be charged twice (simulated) or get two orders.");
+            return;
+          }
+          saveAttempt(null);
+          throw err;
+        }
+        setUncertain(false);
         const paid = await customerApi.simulatePayment(
           placed.id, form.simulateDecline ? "failure"
             : form.paymentMethod === "cod" ? "cod" : "success", guestToken);
+        saveAttempt(null);
         if (form.simulateDecline) {
-          setFailure("Simulated payment declined. Your bag is unchanged — untick the decline switch and try again.");
+          // Backend restored the cart; re-sync the mirror and keep the bag.
+          const restored = await storeApi.getCart(cartId, guestToken)
+            .catch(() => null);
+          if (restored) syncCartFromServer(restored);
+          setFailure("Simulated payment declined. No order was completed and your bag was restored — untick the decline switch and try again.");
           return;
         }
-        const demoShape: DemoOrder = {
-          id: paid.order_number, status: paid.status as DemoOrder["status"],
-          items: paid.items.map((i) => ({ productId: i.product_slug,
-            variantId: i.sku, quantity: i.quantity })),
-          subtotal: paid.subtotal_minor / 100, discount: paid.discount_minor / 100,
-          shipping: paid.shipping_minor / 100, total: paid.total_minor / 100,
-          paymentMethod: form.paymentMethod, shippingMethod,
-          customerName: form.name, email: form.email, city: form.city,
-          placedAt: paid.placed_at,
-        };
+        // Clear the bag only after the server confirmed the order.
         clearBag();
-        localStorage.removeItem("velune-guest-cart");
-        setOrder(demoShape);
+        if (!signedIn) localStorage.removeItem("velune-guest-cart");
+        setGuestOrderToken(guestToken);
+        setApiOrder(paid);
         notify("Order placed (simulated payment)", paid.order_number);
       } catch (err) {
-        setFailure(err instanceof Error ? err.message
+        setFailure(err instanceof StoreApiError
+          ? `${err.message}${err.code.startsWith("coupon_") ? " Remove or replace the discount code in the summary, then retry." : ""} Your bag is unchanged.`
+          : err instanceof Error ? err.message
           : "Checkout failed. Your bag is unchanged.");
       } finally {
+        placingRef.current = false;
         setPlacing(false);
       }
       return;
     }
     setTimeout(() => {
+      placingRef.current = false;
       setPlacing(false);
       if (form.simulateDecline) {
         setFailure("Simulated payment declined. Your bag is unchanged — untick the demo decline switch and try again.");
@@ -359,6 +483,24 @@ export function CheckoutContent() {
     <form onSubmit={submit} noValidate className="mt-10 grid items-start gap-8 lg:grid-cols-[1.5fr_1fr]">
       <div className="glass-panel rounded-[1.5rem] p-6 sm:p-8">
         <h2 className="font-display text-[26px]">Customer &amp; shipping</h2>
+        {STORE_API_ENABLED && savedAddresses.length > 0 && (
+          <label className="mt-5 block text-sm text-ink-soft">
+            Saved address
+            <select className="glass-soft mt-2 h-12 w-full rounded-2xl px-4 text-[15px]"
+              defaultValue=""
+              onChange={(e) => {
+                const a = savedAddresses.find((x) => x.id === e.target.value);
+                if (a) setForm((f) => ({ ...f, name: a.recipient_name,
+                  address: a.line1, city: a.city, postalCode: a.postal_code,
+                  country: a.country, phone: a.phone ?? f.phone }));
+              }}>
+              <option value="">Choose a saved address…</option>
+              {savedAddresses.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.label} · {a.line1}, {a.city}{a.is_default ? " (default)" : ""}
+                </option>))}
+            </select>
+          </label>)}
         <div className="mt-6 grid gap-5 sm:grid-cols-2">
           {field("name", "Full name", { autoComplete: "name", placeholder: "Your name" })}
           {field("email", "Email", { type: "email", autoComplete: "email", placeholder: "you@example.com" })}
@@ -392,6 +534,7 @@ export function CheckoutContent() {
         </fieldset>
 
         {failure && <p role="alert" className="mt-6 rounded-2xl bg-crimson/10 px-5 py-3 text-sm text-crimson">{failure}</p>}
+        {uncertain && <p role="status" className="mt-3 text-sm text-ink-soft">Checkout state: uncertain — retrying replays the same request safely.</p>}
         <button type="submit" disabled={placing}
           className="mt-7 flex h-[52px] w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-ink text-[15px] font-medium text-ivory transition hover:bg-crimson disabled:cursor-wait disabled:opacity-60">
           {placing ? <><LoaderCircle className="size-5 animate-spin" /> Placing demo order…</> : `Place demo order · ${money(totals.total)}`}

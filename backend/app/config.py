@@ -119,6 +119,9 @@ class Settings(BaseSettings):
     # Structured logs: "text" (dev) or "json" (one object per line on
     # stdout, ready for later CloudWatch collection; nothing provisioned).
     log_format: str = Field(default="text", alias="LOG_FORMAT")
+    # Phase 7.4: tax on (subtotal - discount), basis points; 0 = no tax
+    # configured (default). Server-computed only, shown before checkout.
+    tax_rate_bps: int = Field(default=0, ge=0, le=10000, alias="TAX_RATE_BPS")
     payment_mode: str = Field(default="simulated", alias="PAYMENT_MODE")
     shipping_mode: str = Field(default="simulated", alias="SHIPPING_MODE")
     # Bounded provider HTTP behaviour (safe/idempotent retries only).

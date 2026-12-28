@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, Playfair_Display } from "next/font/google";
 import type { ReactNode } from "react";
+import SiteFooter from "@/components/layout/SiteFooter";
+import SiteHeader from "@/components/layout/SiteHeader";
 import ToastViewport from "@/components/ui/ToastViewport";
 import "./globals.css";
 
@@ -20,9 +22,9 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "VÉLUNE — AI Atelier",
+  title: "VÉLUNE — Luxury fashion, tailored by intelligence",
   description:
-    "VÉLUNE luxury fashion with an AI styling atelier. Design system foundation.",
+    "VÉLUNE luxury tailoring with an AI styling atelier: virtual fitting room, personal stylist and runway looks.",
 };
 
 export const viewport: Viewport = {
@@ -36,7 +38,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" className={`${playfair.variable} ${inter.variable}`}>
       <body>
+        <SiteHeader />
         {children}
+        <SiteFooter />
         <ToastViewport />
       </body>
     </html>

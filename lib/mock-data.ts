@@ -1,4 +1,11 @@
-import { REFERENCE_IMAGE, RUNWAY_IMAGE } from "./assets.ts";
+import {
+  REFERENCE_IMAGE,
+  REFERENCE_PORTRAIT,
+  RUNWAY_IMAGE,
+  RUNWAY_PORTRAIT,
+  RUNWAY_PORTRAIT_EAST,
+  RUNWAY_PORTRAIT_WEST,
+} from "./assets.ts";
 import type { Collection, Look, Product } from "./types";
 
 /**
@@ -77,6 +84,204 @@ export const mockProducts: Product[] = [
     reviewCount: 74,
     isNew: true,
   },
+  // Step 2 homepage additions. Mock colourways reuse the supplied artwork
+  // crops with CSS filters until dedicated catalog photography exists (Step 3).
+  {
+    id: "midnight-blazer",
+    slug: "midnight-blazer",
+    name: "Midnight blazer",
+    price: 255,
+    category: "Tailoring",
+    gender: "men",
+    collection: "Evening Tailoring",
+    description: "Deep midnight tailoring with a clean, architectural shoulder.",
+    fabric: "Wool blend",
+    occasion: ["evening", "business"],
+    images: [
+      {
+        ...referenceCrop("29.7%"),
+        alt: "Midnight tailored blazer",
+        filter: "hue-rotate(215deg) saturate(0.55) brightness(0.72)",
+      },
+    ],
+    variants: [
+      { id: "midnight-blazer-m", size: "M", color: "Midnight", colorHex: "#283353", stock: 10 },
+    ],
+    rating: 4.8,
+    reviewCount: 61,
+    isNew: true,
+    isTrending: true,
+  },
+  {
+    id: "plum-trousers",
+    slug: "plum-trousers",
+    name: "Plum wide-leg trousers",
+    price: 170,
+    category: "Tailoring",
+    gender: "women",
+    collection: "The Tailoring Edit",
+    description: "Fluid wide-leg trousers in a deep plum tone.",
+    fabric: "Wool blend",
+    occasion: ["gallery", "evening"],
+    images: [
+      {
+        ...referenceCrop("48.4%"),
+        alt: "Plum wide-leg trousers",
+        filter: "hue-rotate(-38deg) saturate(0.8) brightness(0.82)",
+      },
+    ],
+    variants: [
+      { id: "plum-trousers-m", size: "M", color: "Plum", colorHex: "#74204c", stock: 9 },
+    ],
+    rating: 4.7,
+    reviewCount: 43,
+    isNew: true,
+  },
+  {
+    id: "scarlet-suit-men",
+    slug: "scarlet-suit-men",
+    name: "Scarlet runway suit",
+    price: 420,
+    category: "Suits",
+    gender: "men",
+    collection: "Runway Icons",
+    description: "The signature scarlet suit, cut long and worn with intent.",
+    fabric: "Wool blend",
+    occasion: ["fashion week", "evening"],
+    images: [{ src: RUNWAY_PORTRAIT, alt: "Scarlet suit on the runway" }],
+    variants: [
+      { id: "scarlet-suit-m", size: "M", color: "Scarlet", colorHex: "#ac1024", stock: 6 },
+    ],
+    rating: 5.0,
+    reviewCount: 38,
+    isTrending: true,
+  },
+  {
+    id: "ivory-editorial-look",
+    slug: "ivory-editorial-look",
+    name: "Ivory editorial look",
+    price: 310,
+    category: "Editorial",
+    gender: "women",
+    collection: "Soft Light",
+    description: "A soft ivory statement look from the editorial series.",
+    fabric: "Crepe",
+    occasion: ["gallery", "day"],
+    images: [
+      {
+        src: REFERENCE_PORTRAIT,
+        alt: "Ivory editorial portrait",
+        filter: "saturate(0.55) brightness(1.06)",
+      },
+    ],
+    variants: [
+      { id: "ivory-look-m", size: "M", color: "Ivory", colorHex: "#faf6f2", stock: 8 },
+    ],
+    rating: 4.8,
+    reviewCount: 52,
+    isNew: true,
+  },
+  {
+    id: "noir-mini-tote",
+    slug: "noir-mini-tote",
+    name: "Noir mini tote",
+    price: 135,
+    category: "Accessories",
+    gender: "unisex",
+    collection: "Evening Tailoring",
+    description: "The mini tote in a deeper noir finish.",
+    fabric: "Leather",
+    occasion: ["evening", "everyday"],
+    images: [
+      {
+        ...referenceCrop("66.38%"),
+        alt: "Noir mini tote",
+        filter: "brightness(0.82) contrast(1.08)",
+      },
+    ],
+    variants: [
+      { id: "noir-tote-os", size: "One size", color: "Noir", colorHex: "#100b0e", stock: 16 },
+    ],
+    rating: 4.9,
+    reviewCount: 88,
+    isTrending: true,
+  },
+  {
+    id: "lavender-evening-blazer",
+    slug: "lavender-evening-blazer",
+    name: "Lavender evening blazer",
+    price: 265,
+    category: "Tailoring",
+    gender: "women",
+    collection: "Soft Light",
+    description: "A lavender-washed blazer for after-dark tailoring.",
+    fabric: "Wool blend",
+    occasion: ["evening", "gallery"],
+    images: [
+      {
+        ...referenceCrop("29.7%"),
+        alt: "Lavender evening blazer",
+        filter: "hue-rotate(255deg) saturate(0.42) brightness(1.12)",
+      },
+    ],
+    variants: [
+      { id: "lavender-blazer-m", size: "M", color: "Lavender", colorHex: "#bfa8d9", stock: 7 },
+    ],
+    rating: 4.7,
+    reviewCount: 29,
+    isNew: true,
+  },
+  {
+    id: "midnight-suit-men",
+    slug: "midnight-suit-men",
+    name: "Midnight runway suit",
+    price: 440,
+    category: "Suits",
+    gender: "men",
+    collection: "Evening Tailoring",
+    description: "Midnight suiting with a mirrored-runway finish.",
+    fabric: "Wool blend",
+    occasion: ["business", "evening"],
+    images: [
+      {
+        src: RUNWAY_PORTRAIT_EAST,
+        alt: "Midnight suit on the runway",
+        filter: "hue-rotate(215deg) saturate(0.5) brightness(0.7)",
+      },
+    ],
+    variants: [
+      { id: "midnight-suit-m", size: "M", color: "Midnight", colorHex: "#283353", stock: 5 },
+    ],
+    rating: 4.9,
+    reviewCount: 47,
+    isTrending: true,
+  },
+  {
+    id: "plum-editorial-look",
+    slug: "plum-editorial-look",
+    name: "Plum editorial look",
+    price: 330,
+    category: "Editorial",
+    gender: "women",
+    collection: "Runway Icons",
+    description: "Plum tones and sculpted lines from the runway series.",
+    fabric: "Crepe",
+    occasion: ["fashion week", "evening"],
+    images: [
+      {
+        src: RUNWAY_PORTRAIT_WEST,
+        alt: "Plum editorial look on the runway",
+        filter: "hue-rotate(-38deg) saturate(0.8) brightness(0.85)",
+      },
+    ],
+    variants: [
+      { id: "plum-look-m", size: "M", color: "Plum", colorHex: "#74204c", stock: 6 },
+    ],
+    rating: 4.8,
+    reviewCount: 34,
+    isNew: true,
+    isTrending: true,
+  },
 ];
 
 export const mockCollections: Collection[] = [
@@ -85,9 +290,43 @@ export const mockCollections: Collection[] = [
     slug: "tailoring-edit",
     name: "The Tailoring Edit",
     tagline: "Sculpted suits in scarlet, midnight and plum",
-    image: { src: RUNWAY_IMAGE, alt: "Model in a scarlet suit on a mirrored runway" },
+    image: { src: RUNWAY_PORTRAIT, alt: "Model in a scarlet suit on a mirrored runway" },
+  },
+  {
+    id: "evening-tailoring",
+    slug: "evening-tailoring",
+    name: "Evening Tailoring",
+    tagline: "Midnight lines for after dark",
+    image: {
+      src: RUNWAY_PORTRAIT_EAST,
+      alt: "Midnight evening tailoring",
+      filter: "hue-rotate(215deg) saturate(0.5) brightness(0.7)",
+    },
+  },
+  {
+    id: "soft-light",
+    slug: "soft-light",
+    name: "Soft Light",
+    tagline: "Ivory and lavender, worn softly",
+    image: {
+      src: REFERENCE_PORTRAIT,
+      alt: "Soft ivory editorial portrait",
+      filter: "saturate(0.55) brightness(1.06)",
+    },
+  },
+  {
+    id: "runway-icons",
+    slug: "runway-icons",
+    name: "Runway Icons",
+    tagline: "The looks that opened the show",
+    image: { src: RUNWAY_IMAGE, alt: "Runway icon look in scarlet" },
   },
 ];
+
+export const newArrivals = mockProducts.filter((p) => p.isNew);
+export const trendingProducts = mockProducts.filter((p) => p.isTrending);
+export const productById = (id: string) =>
+  mockProducts.find((p) => p.id === id);
 
 export const mockLooks: Look[] = [
   {

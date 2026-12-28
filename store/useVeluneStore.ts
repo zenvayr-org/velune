@@ -12,6 +12,8 @@ interface VeluneState {
   wishlist: string[];
   savedLooks: string[];
   toasts: Toast[];
+  bagOpen: boolean;
+  setBagOpen: (open: boolean) => void;
   addToBag: (productId: string, variantId: string) => void;
   removeFromBag: (productId: string, variantId: string) => void;
   setQuantity: (productId: string, variantId: string, quantity: number) => void;
@@ -32,6 +34,8 @@ export const useVeluneStore = create<VeluneState>((set) => ({
   wishlist: [],
   savedLooks: [],
   toasts: [],
+  bagOpen: false,
+  setBagOpen: (open) => set({ bagOpen: open }),
 
   addToBag: (productId, variantId) =>
     set((state) => {

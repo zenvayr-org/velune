@@ -14,6 +14,8 @@ export interface ProductImage {
    * from the supplied reference artwork).
    */
   crop?: { size: string; position: string };
+  /** Optional CSS filter for mock colourways of the same artwork. */
+  filter?: string;
 }
 
 export interface ProductVariant {

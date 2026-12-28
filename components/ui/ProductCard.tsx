@@ -30,6 +30,7 @@ export default function ProductCard({ product }: { product: Product }) {
             backgroundImage: `url("${image.src}")`,
             backgroundSize: image.crop?.size ?? "cover",
             backgroundPosition: image.crop?.position ?? "center",
+            filter: image.filter,
           }}
         />
         {product.isNew && (

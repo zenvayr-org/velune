@@ -1,0 +1,355 @@
+"use client";
+
+import { Menu, Minus, Plus, Search, ShoppingBag, Sparkles, User, X } from "lucide-react";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useMemo, useState } from "react";
+import { Drawer, Modal } from "@/components/ui/Dialog";
+import { money } from "@/lib/format";
+import { mockProducts, productById } from "@/lib/mock-data";
+import { bagCount, useVeluneStore } from "@/store/useVeluneStore";
+
+const NAV = [
+  { href: "/collections", label: "Collections" },
+  { href: "/men", label: "Men" },
+  { href: "/women", label: "Women" },
+  { href: "/atelier", label: "AI Atelier" },
+  { href: "/saved-looks", label: "Saved Looks" },
+];
+
+export default function SiteHeader() {
+  const pathname = usePathname();
+  const router = useRouter();
+  const bag = useVeluneStore((s) => s.bag);
+  const bagOpen = useVeluneStore((s) => s.bagOpen);
+  const setBagOpen = useVeluneStore((s) => s.setBagOpen);
+  const setQuantity = useVeluneStore((s) => s.setQuantity);
+  const removeFromBag = useVeluneStore((s) => s.removeFromBag);
+  const notify = useVeluneStore((s) => s.notify);
+  const [scrolled, setScrolled] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const count = bagCount(bag);
+  const subtotal = bag.reduce((sum, item) => {
+    const product = productById(item.productId);
+    return sum + (product?.price ?? 0) * item.quantity;
+  }, 0);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 24);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  const results = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return mockProducts.slice(0, 4);
+    return mockProducts
+      .filter((p) =>
+        `${p.name} ${p.category} ${p.collection} ${p.gender}`
+          .toLowerCase()
+          .includes(q),
+      )
+      .slice(0, 6);
+  }, [query]);
+
+  const iconButton =
+    "relative grid size-10 cursor-pointer place-items-center rounded-full transition hover:bg-white/60";
+
+  return (
+    <>
+      <header
+        className={`fixed inset-x-0 top-0 z-40 transition-all duration-500 ${
+          scrolled
+            ? "glass-panel border-x-0 border-t-0 shadow-[0_10px_40px_rgb(57_21_44/0.08)]"
+            : "border-b border-transparent bg-transparent"
+        }`}
+      >
+        <div className="mx-auto flex h-[72px] w-full max-w-[1600px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-10">
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              aria-label="Open menu"
+              aria-expanded={menuOpen}
+              onClick={() => setMenuOpen(true)}
+              className={`${iconButton} lg:hidden`}
+            >
+              <Menu className="size-5" strokeWidth={1.5} />
+            </button>
+            <Link
+              href="/"
+              aria-label="VÉLUNE home"
+              className="font-display text-[26px] tracking-[0.08em] sm:text-[30px]"
+            >
+              VÉLUNE
+            </Link>
+          </div>
+
+          <nav aria-label="Primary" className="hidden items-center gap-7 lg:flex xl:gap-9">
+            {NAV.map((item) => {
+              const active = pathname === item.href;
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  aria-current={active ? "page" : undefined}
+                  className={`relative py-2 text-[14px] tracking-wide transition hover:text-crimson ${
+                    active ? "text-ink" : "text-ink-soft"
+                  }`}
+                >
+                  {item.label}
+                  <span
+                    className={`absolute inset-x-0 -bottom-0.5 h-px bg-ink transition-transform duration-300 ${
+                      active ? "scale-x-100" : "scale-x-0"
+                    }`}
+                  />
+                </Link>
+              );
+            })}
+          </nav>
+
+          <div className="flex items-center gap-1 sm:gap-2">
+            <button
+              type="button"
+              aria-label="Search"
+              onClick={() => setSearchOpen(true)}
+              className={iconButton}
+            >
+              <Search className="size-5" strokeWidth={1.5} />
+            </button>
+            <Link href="/account" aria-label="Account" className={iconButton}>
+              <User className="size-5" strokeWidth={1.5} />
+            </Link>
+            <button
+              type="button"
+              aria-label={`Shopping bag, ${count} items`}
+              onClick={() => setBagOpen(true)}
+              className="flex cursor-pointer items-center gap-1.5 rounded-full px-2 py-2 transition hover:bg-white/60"
+            >
+              <ShoppingBag className="size-5" strokeWidth={1.5} />
+              <span className="text-sm whitespace-nowrap">Bag ({count})</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* Mobile navigation */}
+      <Drawer open={menuOpen} title="VÉLUNE" onClose={() => setMenuOpen(false)}>
+        <nav aria-label="Mobile" className="flex flex-col">
+          {NAV.map((item) => (
+            <Link
+              key={item.href}
+              href={item.href}
+              onClick={() => setMenuOpen(false)}
+              aria-current={pathname === item.href ? "page" : undefined}
+              className="font-display border-b hairline py-4 text-[28px] transition hover:text-crimson"
+            >
+              {item.label}
+            </Link>
+          ))}
+          <Link
+            href="/account"
+            onClick={() => setMenuOpen(false)}
+            className="font-display border-b hairline py-4 text-[28px] transition hover:text-crimson"
+          >
+            Account
+          </Link>
+          <p className="eyebrow mt-6 flex items-center gap-2 text-ink-muted">
+            <Sparkles className="size-4" strokeWidth={1.5} /> AI styling studio
+          </p>
+        </nav>
+      </Drawer>
+
+      {/* Search overlay (preview; full visual/semantic search is Step 7) */}
+      <Modal open={searchOpen} title="Search" onClose={() => setSearchOpen(false)}>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            setSearchOpen(false);
+            router.push("/search");
+          }}
+        >
+          <label className="sr-only" htmlFor="velune-search">
+            Search products
+          </label>
+          <div className="glass-soft flex items-center gap-3 rounded-full px-5">
+            <Search className="size-5 shrink-0 text-ink-muted" strokeWidth={1.5} />
+            <input
+              id="velune-search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Blazer, tote, evening tailoring…"
+              className="h-12 w-full bg-transparent text-[15px] outline-none placeholder:text-ink-muted/70"
+            />
+            {query && (
+              <button
+                type="button"
+                aria-label="Clear search"
+                onClick={() => setQuery("")}
+                className="cursor-pointer rounded-full p-1 hover:bg-white/60"
+              >
+                <X className="size-4" strokeWidth={1.6} />
+              </button>
+            )}
+          </div>
+        </form>
+        <div className="mt-5 flex flex-col">
+          {results.length === 0 && (
+            <p className="py-3 text-sm text-ink-muted">
+              No matches yet. Try “blazer” or “tote”.
+            </p>
+          )}
+          {results.map((product) => (
+            <Link
+              key={product.id}
+              href="/collections"
+              onClick={() => setSearchOpen(false)}
+              className="flex items-baseline justify-between gap-4 border-b hairline py-3 transition hover:text-crimson"
+            >
+              <span>
+                <span className="font-display text-lg">{product.name}</span>
+                <span className="block text-[12px] tracking-wide text-ink-muted">
+                  {product.collection}
+                </span>
+              </span>
+              <span className="text-sm">{money(product.price)}</span>
+            </Link>
+          ))}
+        </div>
+        <p className="mt-4 text-[12px] text-ink-muted">
+          Preview search over the mock catalog. Visual &amp; semantic search
+          arrives in Step 7.
+        </p>
+      </Modal>
+
+      {/* Shopping bag drawer */}
+      <Drawer open={bagOpen} title="Your bag" onClose={() => setBagOpen(false)}>
+        {bag.length === 0 ? (
+          <div className="py-6">
+            <p className="font-display text-2xl">Your bag is empty.</p>
+            <p className="mt-2 text-sm leading-relaxed text-ink-soft">
+              Start with the runway look — sculpted blazer, wide-leg trousers
+              and the mini tote.
+            </p>
+            <Link
+              href="/#shop-look"
+              onClick={() => setBagOpen(false)}
+              className="mt-5 inline-flex h-11 items-center rounded-full bg-ink px-6 text-sm font-medium text-ivory transition hover:bg-ink-soft"
+            >
+              Shop the look
+            </Link>
+          </div>
+        ) : (
+          <>
+            <ul className="flex flex-col">
+              {bag.map((item) => {
+                const product = productById(item.productId);
+                if (!product) return null;
+                const variant = product.variants.find(
+                  (v) => v.id === item.variantId,
+                );
+                const image = product.images[0];
+                return (
+                  <li
+                    key={`${item.productId}-${item.variantId}`}
+                    className="flex gap-4 border-b hairline py-4"
+                  >
+                    <div
+                      role="img"
+                      aria-label={image.alt}
+                      className="glass-soft aspect-[156/148] w-20 shrink-0 rounded-xl bg-cover bg-center"
+                      style={{
+                        backgroundImage: `url("${image.src}")`,
+                        backgroundSize: image.crop?.size ?? "cover",
+                        backgroundPosition: image.crop?.position ?? "center",
+                        filter: image.filter,
+                      }}
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-baseline justify-between gap-3">
+                        <p className="font-display text-lg leading-tight">
+                          {product.name}
+                        </p>
+                        <p className="text-sm">
+                          {money(product.price * item.quantity)}
+                        </p>
+                      </div>
+                      <p className="mt-0.5 text-[12px] tracking-wide text-ink-muted">
+                        {variant ? `${variant.color} · ${variant.size}` : ""}
+                      </p>
+                      <div className="mt-2.5 flex items-center justify-between">
+                        <span className="glass-soft inline-flex items-center rounded-full">
+                          <button
+                            type="button"
+                            aria-label={`Decrease quantity of ${product.name}`}
+                            onClick={() =>
+                              setQuantity(
+                                item.productId,
+                                item.variantId,
+                                item.quantity - 1,
+                              )
+                            }
+                            className="grid size-8 cursor-pointer place-items-center rounded-full hover:bg-white/70"
+                          >
+                            <Minus className="size-3.5" strokeWidth={1.8} />
+                          </button>
+                          <span className="w-6 text-center text-sm">
+                            {item.quantity}
+                          </span>
+                          <button
+                            type="button"
+                            aria-label={`Increase quantity of ${product.name}`}
+                            onClick={() =>
+                              setQuantity(
+                                item.productId,
+                                item.variantId,
+                                item.quantity + 1,
+                              )
+                            }
+                            className="grid size-8 cursor-pointer place-items-center rounded-full hover:bg-white/70"
+                          >
+                            <Plus className="size-3.5" strokeWidth={1.8} />
+                          </button>
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            removeFromBag(item.productId, item.variantId)
+                          }
+                          className="cursor-pointer text-[13px] text-ink-muted underline-offset-4 transition hover:text-crimson hover:underline"
+                        >
+                          Remove
+                        </button>
+                      </div>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+            <div className="mt-5 flex items-baseline justify-between">
+              <span className="eyebrow text-ink-muted">Subtotal</span>
+              <span className="font-display text-2xl">{money(subtotal)}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() =>
+                notify(
+                  "Checkout arrives in Step 9",
+                  "Your bag is saved in this demo session.",
+                )
+              }
+              className="mt-4 flex h-[52px] w-full cursor-pointer items-center justify-center rounded-full bg-ink text-[15px] font-medium text-ivory transition hover:bg-ink-soft"
+            >
+              Checkout · {money(subtotal)}
+            </button>
+            <p className="mt-3 text-center text-[12px] text-ink-muted">
+              Demo bag — no real order or payment in the frontend phase.
+            </p>
+          </>
+        )}
+      </Drawer>
+    </>
+  );
+}

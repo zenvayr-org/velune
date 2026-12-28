@@ -1,9 +1,6 @@
-import DesignSystemPreview from "@/components/preview/DesignSystemPreview";
+import HomePage from "@/components/home/HomePage";
 
-/**
- * Step 1 opening page: proves the design system. The Step 2 homepage
- * replaces this composition in its own prompt.
- */
+/** Step 2 homepage: navigation lives in the root layout. */
 export default function Home() {
-  return <DesignSystemPreview />;
+  return <HomePage />;
 }

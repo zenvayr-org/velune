@@ -56,9 +56,17 @@ Design reference: design/velune (reference.png, runway.png, prototype).
     test 1920x1080, 1440x900, 1366x768, 1024x768, 768x1024, 390x844, 360x800;
     lint + typecheck + production build; final report.
 
-Status: Step 1 built + deployed live 2026-12-28 (https://velune-ochre.vercel.app).
-GitHub push blocked: GitHub App installation does not include velune yet (403).
-Step 2 is next — do not start it until the user asks.
+Status: Step 1 COMPLETE 2026-12-28 (live https://velune-ochre.vercel.app,
+commit 76d62ca). Step 2 COMPLETE 2026-12-28 — navigation (transparent to
+glass on scroll, mobile drawer, search overlay preview, account, live bag
+count + bag drawer) and homepage (cinematic parallax hero, featured
+collections, new arrivals, AI stylist intro demo, interactive Shop the Look
+$520 with Scarlet/Midnight/Plum, trending, men/women editorial,
+recommendations preview, local-only newsletter, footer) plus honest
+destination routes /collections /men /women /atelier /saved-looks /account
+/search. Pushed to github.com/zenvayr-org/velune and deployed to Vercel
+production for Step 2. Mobile visual check by parent after deploy.
+Step 3 is next — do not start it until the user asks.
 Delivery rule (user, 2026-12-28): when each step is complete, push the code to
 github.com/zenvayr-org/velune AND deploy to Vercel — for every step, not only
 the final one. Email zenvayr@gmail.com before any approval card.

@@ -1,15 +1,12 @@
 # VÉLUNE — Project Brief
 
-Status: Step 1 (project setup and design system) built 2026-12-28.
+Status: Step 2 (navigation and homepage) complete 2026-12-28.
 Repository: https://github.com/zenvayr-org/velune (main)
-Live URL: https://velune-ochre.vercel.app (Vercel project velune, production,
-deployment dpl_FUdQs1bYRDaETsjDRHr1xanPWFRY READY, verified 200 on 2026-12-28).
-GitHub push BLOCKED 2026-12-28: 403 Resource not accessible by integration —
-the Muse GitHub App installation does not include zenvayr-org/velune yet
-(it was limited to forma-architecture). Add velune to the app installation,
-then push the 35-file snapshot on main. Code is verified locally meanwhile.
-Plan: see PLAN-12-STEPS.md — 12 sequential frontend prompts, one at a time.
-Next: Step 2 (navigation and homepage), only when Muhammad Humayun asks.
+Live URL: https://velune-ochre.vercel.app (Vercel project velune, production).
+Step 2 added the site header/footer, cinematic homepage with all ten
+sections, interactive Shop the Look ($520), bag drawer, search preview
+overlay, and honest placeholder/preview routes for later steps.
+Next: Step 3 (product collections and catalog), only when Muhammad Humayun asks.
 Rule (2026-12-28): when each step completes, push to GitHub and deploy to
 Vercel for every step. Email zenvayr@gmail.com BEFORE any approval card.
 

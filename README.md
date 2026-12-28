@@ -4,10 +4,13 @@ Luxury fashion storefront with an AI styling atelier, built in 12 sequential
 frontend steps (see `PLAN-12-STEPS.md`). Visual identity comes from the
 supplied reference design in `design/velune/`.
 
-**Current status: Step 1 — project setup and design system.**
-The opening page proves the foundation: design tokens, typography, frosted
-glass, and reusable components on the supplied runway artwork. The homepage
-(Step 2), catalog (Step 3) and AI Atelier (Step 5) arrive in their own steps.
+**Current status: Step 2 — navigation and homepage.**
+Transparent-to-glass navigation with mobile menu, search preview, account
+and live bag; cinematic homepage with featured collections, new arrivals,
+AI stylist intro, interactive Shop the Look, trending, men/women editorial,
+recommendations, newsletter and footer. Catalog (Step 3) and the full AI
+Atelier (Step 5) arrive in their own steps; their routes are honest
+previews meanwhile.
 
 ## Stack
 
@@ -32,7 +35,9 @@ Checks: `npm run typecheck`, `npm run lint`, `npm test`, `npm run build`.
   and design tokens (`app/globals.css`)
 - `components/ui/` — reusable Button, TextField, GlassPanel, Chip,
   ProductCard, Drawer, Modal, Skeleton, ToastViewport
-- `components/preview/` — Step 1 design-system proof page composition
+- `components/layout/` — site header (nav, search, bag drawer) and footer
+- `components/home/` — Step 2 homepage sections
+- `components/preview/` — Step 1 design-system proof (kept, unlinked)
 - `lib/` — design tokens (TS mirror), domain types, mock data, formatting,
   typed API interfaces for the future FastAPI/Gemini backend (`lib/api/`)
 - `store/` — Zustand store (bag, wishlist, saved looks, notifications)

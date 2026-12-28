@@ -62,7 +62,7 @@ def variant_out(v: m.ProductVariant, product: m.Product) -> dict:
         "price_minor": v.price_minor if v.price_minor is not None else product.price_minor,
         "currency": product.currency, "is_active": v.is_active,
         "stock_on_hand": on_hand, "stock_reserved": reserved,
-        "stock_available": on_hand - reserved,
+        "stock_available": on_hand - reserved, "updated_at": v.updated_at,
     }
 
 
@@ -96,6 +96,7 @@ async def product_out(session: AsyncSession, p: m.Product,
         "variants": [variant_out(v, p) for v in p.variants
                      if include_inactive_variants or v.is_active],
         "created_at": p.source_created_at or p.created_at,
+        "updated_at": p.updated_at,
     }
 
 

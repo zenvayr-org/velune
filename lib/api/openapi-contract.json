@@ -7,9 +7,23 @@
  "paths": {
   "/api/v1/admin/analytics/summary": {
    "get": {
-    "parameters": [],
+    "parameters": [
+     {
+      "name": "date_from",
+      "in": "query"
+     },
+     {
+      "name": "date_to",
+      "in": "query"
+     },
+     {
+      "name": "currency",
+      "in": "query"
+     }
+    ],
     "responses": [
-     "200"
+     "200",
+     "422"
     ]
    }
   },
@@ -33,9 +47,19 @@
   },
   "/api/v1/admin/categories": {
    "get": {
-    "parameters": [],
+    "parameters": [
+     {
+      "name": "page",
+      "in": "query"
+     },
+     {
+      "name": "page_size",
+      "in": "query"
+     }
+    ],
     "responses": [
-     "200"
+     "200",
+     "422"
     ]
    },
    "post": {
@@ -74,9 +98,19 @@
   },
   "/api/v1/admin/collections": {
    "get": {
-    "parameters": [],
+    "parameters": [
+     {
+      "name": "page",
+      "in": "query"
+     },
+     {
+      "name": "page_size",
+      "in": "query"
+     }
+    ],
     "responses": [
-     "200"
+     "200",
+     "422"
     ]
    },
    "post": {
@@ -153,9 +187,19 @@
   },
   "/api/v1/admin/coupons": {
    "get": {
-    "parameters": [],
+    "parameters": [
+     {
+      "name": "page",
+      "in": "query"
+     },
+     {
+      "name": "page_size",
+      "in": "query"
+     }
+    ],
     "responses": [
-     "200"
+     "200",
+     "422"
     ]
    },
    "post": {
@@ -349,6 +393,34 @@
     ]
    },
    "delete": {
+    "parameters": [
+     {
+      "name": "slug",
+      "in": "path"
+     }
+    ],
+    "responses": [
+     "200",
+     "422"
+    ]
+   }
+  },
+  "/api/v1/admin/products/{slug}/embeddings": {
+   "get": {
+    "parameters": [
+     {
+      "name": "slug",
+      "in": "path"
+     }
+    ],
+    "responses": [
+     "200",
+     "422"
+    ]
+   }
+  },
+  "/api/v1/admin/products/{slug}/embeddings/reindex": {
+   "post": {
     "parameters": [
      {
       "name": "slug",
@@ -2166,6 +2238,19 @@
      }
     }
    },
+   "CategoryPatch": {
+    "properties": {
+     "expected_updated_at": {
+      "type": "any"
+     },
+     "name": {
+      "type": "string"
+     },
+     "sort_order": {
+      "type": "integer"
+     }
+    }
+   },
    "CategoryRef": {
     "properties": {
      "name": {
@@ -2302,6 +2387,28 @@
      }
     }
    },
+   "CollectionPatch": {
+    "properties": {
+     "expected_updated_at": {
+      "type": "any"
+     },
+     "image_alt": {
+      "type": "any"
+     },
+     "image_src": {
+      "type": "any"
+     },
+     "name": {
+      "type": "string"
+     },
+     "sort_order": {
+      "type": "integer"
+     },
+     "tagline": {
+      "type": "any"
+     }
+    }
+   },
    "ColorOverrideIn": {
     "properties": {
      "colors": {
@@ -2344,6 +2451,9 @@
    "CouponPatch": {
     "properties": {
      "ends_at": {
+      "type": "any"
+     },
+     "expected_updated_at": {
       "type": "any"
      },
      "is_active": {
@@ -2790,6 +2900,9 @@
       "type": "any"
      },
      "description": {
+      "type": "any"
+     },
+     "expected_updated_at": {
       "type": "any"
      },
      "fabric": {
@@ -3435,6 +3548,9 @@
       "type": "any"
      },
      "color_hex": {
+      "type": "any"
+     },
+     "expected_updated_at": {
       "type": "any"
      },
      "is_active": {

@@ -398,28 +398,127 @@ export const customerApi = {
       headers: guestToken ? { "x-guest-cart-token": guestToken } : {} }),
 };
 
+export interface AdminCategory {
+  id: string; slug: string; name: string; sort_order: number;
+  product_count?: number; updated_at?: string;
+}
+export interface AdminCollection {
+  id: string; slug: string; name: string; tagline: string | null;
+  image_src: string | null; image_alt: string | null; sort_order: number;
+  product_slugs: string[]; updated_at?: string;
+}
+export interface AdminCoupon {
+  id: string; code: string; percent_off: number; is_active: boolean;
+  min_subtotal_minor: number; max_redemptions: number | null;
+  starts_at: string | null; ends_at: string | null; updated_at?: string;
+}
+export interface AdminCustomer {
+  id: string; email_masked: string; display_name: string; status: string;
+  email_verified: boolean; roles: string[]; order_count: number;
+  spent_minor: number; created_at: string;
+}
+export interface AdminReview {
+  id: string; product_slug: string; author_name: string; rating: number;
+  title: string | null; body: string | null; status: string;
+  created_at: string;
+}
+export interface EmbeddingStatus {
+  slug: string;
+  counts: Record<string, Record<string, number>>;
+  items: { id: string; kind: string; status: string; is_active: boolean;
+    error: string | null; indexed_at: string | null }[];
+}
+const pageQs = (page: number, pageSize: number, extra = "") =>
+  `?page=${page}&page_size=${pageSize}${extra}`;
+
 export const adminApi = {
-  analytics: () => request<Record<string, unknown>>("admin/analytics/summary"),
-  products: () => request<ApiPage<ApiProduct>>("admin/products?page=1&page_size=100"),
+  analytics: (dateFrom?: string, dateTo?: string, currency = "USD") => {
+    const qs = new URLSearchParams({ currency });
+    if (dateFrom) qs.set("date_from", dateFrom);
+    if (dateTo) qs.set("date_to", dateTo);
+    return request<Record<string, unknown>>(`admin/analytics/summary?${qs}`);
+  },
+  products: (page = 1, pageSize = 24, q = "", status = "") =>
+    request<ApiPage<ApiProduct>>(
+      `admin/products${pageQs(page, pageSize)}` +
+      (q ? `&q=${encodeURIComponent(q)}` : "") +
+      (status ? `&status=${encodeURIComponent(status)}` : "")),
+  createProduct: (body: Record<string, unknown>) =>
+    request<ApiProduct>("admin/products",
+      { method: "POST", body: JSON.stringify(body) }),
   patchProduct: (slug: string, patch: Record<string, unknown>) =>
     request<ApiProduct>(`admin/products/${slug}`,
       { method: "PATCH", body: JSON.stringify(patch) }),
+  archiveProduct: (slug: string) =>
+    request<{ slug: string; status: string }>(`admin/products/${slug}`,
+      { method: "DELETE" }),
+  createVariant: (slug: string, body: Record<string, unknown>) =>
+    request<unknown>(`admin/products/${slug}/variants`,
+      { method: "POST", body: JSON.stringify(body) }),
   patchVariant: (sku: string, patch: Record<string, unknown>) =>
     request<unknown>(`admin/variants/${encodeURIComponent(sku)}`,
       { method: "PATCH", body: JSON.stringify(patch) }),
-  orders: () => request<ApiPage<ApiOrder>>("admin/orders?page=1&page_size=50"),
+  embeddings: (slug: string) =>
+    request<EmbeddingStatus>(`admin/products/${slug}/embeddings`),
+  reindexEmbeddings: (slug: string) =>
+    request<EmbeddingStatus>(`admin/products/${slug}/embeddings/reindex`,
+      { method: "POST", body: "{}" }),
+  categories: (page = 1, pageSize = 50) =>
+    request<ApiPage<AdminCategory>>(`admin/categories${pageQs(page, pageSize)}`),
+  createCategory: (body: Record<string, unknown>) =>
+    request<AdminCategory>("admin/categories",
+      { method: "POST", body: JSON.stringify(body) }),
+  patchCategory: (slug: string, body: Record<string, unknown>) =>
+    request<AdminCategory>(`admin/categories/${slug}`,
+      { method: "PATCH", body: JSON.stringify(body) }),
+  deleteCategory: (slug: string) =>
+    request<unknown>(`admin/categories/${slug}`, { method: "DELETE" }),
+  collections: (page = 1, pageSize = 50) =>
+    request<ApiPage<AdminCollection>>(`admin/collections${pageQs(page, pageSize)}`),
+  createCollection: (body: Record<string, unknown>) =>
+    request<AdminCollection>("admin/collections",
+      { method: "POST", body: JSON.stringify(body) }),
+  patchCollection: (slug: string, body: Record<string, unknown>) =>
+    request<AdminCollection>(`admin/collections/${slug}`,
+      { method: "PATCH", body: JSON.stringify(body) }),
+  deleteCollection: (slug: string) =>
+    request<unknown>(`admin/collections/${slug}`, { method: "DELETE" }),
+  addCollectionProduct: (slug: string, productSlug: string, position = 0) =>
+    request<unknown>(
+      `admin/collections/${slug}/products/${productSlug}?position=${position}`,
+      { method: "PUT", body: "{}" }),
+  removeCollectionProduct: (slug: string, productSlug: string) =>
+    request<unknown>(`admin/collections/${slug}/products/${productSlug}`,
+      { method: "DELETE" }),
+  orders: (page = 1, pageSize = 24, status = "") =>
+    request<ApiPage<ApiOrder>>(`admin/orders${pageQs(page, pageSize)}` +
+      (status ? `&status=${encodeURIComponent(status)}` : "")),
+  order: (id: string) => request<ApiOrder>(`admin/orders/${id}`),
   transitionOrder: (id: string, status: string) =>
     request<ApiOrder>(`admin/orders/${id}/transition`,
       { method: "POST", body: JSON.stringify({ status }) }),
-  customers: () => request<ApiPage<Record<string, unknown>>>(
-    "admin/customers?page=1&page_size=50"),
+  customers: (page = 1, pageSize = 24) =>
+    request<ApiPage<AdminCustomer>>(`admin/customers${pageQs(page, pageSize)}`),
   setCustomerStatus: (id: string, status: "active" | "disabled") =>
     request<Record<string, unknown>>(`admin/customers/${id}/status`,
       { method: "PATCH", body: JSON.stringify({ status }) }),
-  coupons: () => request<Record<string, unknown>[]>("admin/coupons"),
+  coupons: (page = 1, pageSize = 50) =>
+    request<ApiPage<AdminCoupon>>(`admin/coupons${pageQs(page, pageSize)}`),
   createCoupon: (code: string, percent_off: number) =>
-    request<Record<string, unknown>>("admin/coupons",
+    request<AdminCoupon>("admin/coupons",
       { method: "POST", body: JSON.stringify({ code, percent_off }) }),
+  patchCoupon: (code: string, patch: Record<string, unknown>) =>
+    request<AdminCoupon>(`admin/coupons/${encodeURIComponent(code)}`,
+      { method: "PATCH", body: JSON.stringify(patch) }),
+  deleteCoupon: (code: string) =>
+    request<Record<string, unknown>>(
+      `admin/coupons/${encodeURIComponent(code)}`, { method: "DELETE" }),
+  reviews: (page = 1, pageSize = 24, status = "") =>
+    request<ApiPage<AdminReview>>(`admin/reviews${pageQs(page, pageSize)}` +
+      (status ? `&status=${encodeURIComponent(status)}` : "")),
+  moderateReview: (id: string, status: string) =>
+    request<AdminReview>(`admin/reviews/${id}`,
+      { method: "PATCH", body: JSON.stringify({ status }) }),
   // Phase 5.6 admin product assistant: reviewable drafts only. Nothing
   // reaches the catalog until an admin approves individual suggestions.
   assistantDrafts: (slug: string) =>

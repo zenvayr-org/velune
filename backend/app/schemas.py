@@ -419,6 +419,7 @@ class VariantIn(BaseModel):
 
 
 class VariantPatch(BaseModel):
+    expected_updated_at: datetime | None = None
     size: str | None = Field(default=None, max_length=32)
     color: str | None = Field(default=None, max_length=80)
     color_hex: str | None = Field(default=None, max_length=9)
@@ -452,6 +453,7 @@ class ProductIn(BaseModel):
 
 
 class ProductPatch(BaseModel):
+    expected_updated_at: datetime | None = None
     name: str | None = Field(default=None, max_length=300)
     description: str | None = None
     category_slug: str | None = None
@@ -479,6 +481,21 @@ class CollectionIn(BaseModel):
     sort_order: int = 0
 
 
+class CategoryPatch(BaseModel):
+    expected_updated_at: datetime | None = None
+    name: str = Field(min_length=1, max_length=200)
+    sort_order: int = 0
+
+
+class CollectionPatch(BaseModel):
+    expected_updated_at: datetime | None = None
+    name: str = Field(min_length=1, max_length=200)
+    tagline: str | None = Field(default=None, max_length=300)
+    image_src: str | None = None
+    image_alt: str | None = Field(default=None, max_length=300)
+    sort_order: int = 0
+
+
 class CouponAdminIn(BaseModel):
     code: str = Field(min_length=1, max_length=64)
     percent_off: int = Field(ge=1, le=100)
@@ -495,6 +512,7 @@ class CouponAdminIn(BaseModel):
 
 
 class CouponPatch(BaseModel):
+    expected_updated_at: datetime | None = None
     percent_off: int | None = Field(default=None, ge=1, le=100)
     is_active: bool | None = None
     min_subtotal_minor: int | None = Field(default=None, ge=0)

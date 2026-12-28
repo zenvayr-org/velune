@@ -61,6 +61,8 @@ const ALLOWED: { pattern: RegExp; methods: string[] }[] = [
   { pattern: /^admin\/products$/, methods: ["GET", "POST"] },
   { pattern: /^admin\/products\/[a-z0-9-]+$/, methods: ["PATCH", "DELETE"] },
   { pattern: /^admin\/products\/[a-z0-9-]+\/variants$/, methods: ["POST"] },
+  { pattern: /^admin\/products\/[a-z0-9-]+\/embeddings$/, methods: ["GET"] },
+  { pattern: /^admin\/products\/[a-z0-9-]+\/embeddings\/reindex$/, methods: ["POST"] },
   { pattern: /^admin\/variants\/[^/]+$/, methods: ["PATCH"] },
   { pattern: /^admin\/products\/[a-z0-9-]+\/images$/, methods: ["POST"] },
   // Phase 6.2 product media: intent/finalize/order/patch via proxy; the

@@ -339,3 +339,49 @@ Phase 7.3 AI shopping + Atelier integration. Not started.
 ### Next dependency
 
 Phase 7.5 administrator dashboard integration. Not started.
+
+## Phase 7.5 — Administrator dashboard (2026-12-28)
+
+- RealAdmin tabs completed against FastAPI: overview (explicit
+  date range + currency, orders-per-day chart from stored records,
+  simulated vs real revenue separated), products (create draft/
+  publish/archive-with-confirm, price + per-variant stock edits,
+  search, pagination, embedding status + reindex), catalog
+  (categories/collections CRUD + membership), media, assistant,
+  orders (detail/transitions/cancel-confirm), customers (masked
+  emails), coupons (activate/deactivate/delete), reviews
+  (moderation). Empty states, confirm-before-destructive, archive
+  preferred over delete; historical orders preserved.
+- Backend: stale-edit protection (`expected_updated_at` →
+  409 `stale_edit`, force-bumped `updated_at`), analytics
+  `date_from`/`date_to`/`currency` with 422 validation and zeroed
+  empty ranges, customer `email_masked` only, pagination for
+  categories/collections/coupons, embedding status/reindex
+  endpoints. Guest 401 / customer 403 on every admin area; revoked
+  admin denied immediately (sessions revoked too).
+- Check verified: admin stock + order change → customer tracking
+  updates, exactly one shipping notification, other customer 404.
+
+## Phase 7.6 — End-to-end acceptance (2026-12-28)
+
+- `scripts/run-phase7-acceptance.sh` + `scripts/phase7_acceptance.py`:
+  isolated disposable DB (drop/recreate, never shared Neon),
+  migrate/seed/index real embeddings, FastAPI + Next API mode,
+  external providers stubbed by config (capture mail, Gemini off,
+  local media, simulated payments). **68/68 checks passed** through
+  the real `/api/store` proxy: guest search/merge-once, saved
+  outfit/coupon/COD checkout/reload/stock, last-unit race,
+  admin edit/advance → customer tracking, B-isolation, signed-out
+  and revoked-admin denial, Gemini-off local stylist, forged upload
+  rejected with originals preserved, lost-response replay,
+  duplicate transition/event dedupe, one confirmation email, key
+  pages 200.
+- Viewport rendering (1440×900/1024×768/390×844/360×800)
+  **unverified** — no browser tooling here; CSS audit only
+  (overflow-x clip, focus-visible, responsive layouts, mobile menu
+  aria). Must be checked on a real browser before production.
+- Final counts: backend **119/119** fresh DB, frontend **37/37**,
+  typecheck ✅ lint ✅ contract ✅ production build ✅.
+  Full report + Phase 8 decision: `docs/phase-7-report.md`
+  (verdict: ready for an infrastructure trial with conditions;
+  not production-ready). Nothing purchased/provisioned/published.

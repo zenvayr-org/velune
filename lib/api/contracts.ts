@@ -19,7 +19,8 @@ export class ContractError extends Error {
 export interface ApiVariant {
   id?: string; sku: string; product_slug?: string; size: string;
   color: string; color_hex: string | null; price_minor: number;
-  currency?: string; stock_available: number; is_active: boolean;
+  currency?: string; stock_available: number; stock_on_hand?: number;
+  stock_reserved?: number; is_active: boolean; updated_at?: string;
 }
 export interface ApiImage {
   id?: string; src: string; alt: string; position: number;
@@ -34,7 +35,7 @@ export interface ApiProduct {
   currency: string; status?: string;
   is_new: boolean; is_trending: boolean; rating_avg: number;
   review_count: number; images: ApiImage[]; variants: ApiVariant[];
-  created_at: string;
+  created_at: string; updated_at?: string;
 }
 export interface ApiPage<T> {
   items: T[]; total: number; page: number; page_size: number;
@@ -139,7 +140,13 @@ export function parseApiVariant(raw: unknown, path = "variant"): ApiVariant {
     currency: v.currency === undefined
       ? undefined : currency(v.currency, `${path}.currency`),
     stock_available: int(v.stock_available, `${path}.stock_available`, -100000),
+    stock_on_hand: v.stock_on_hand === undefined ? undefined
+      : int(v.stock_on_hand, `${path}.stock_on_hand`, -100000),
+    stock_reserved: v.stock_reserved === undefined ? undefined
+      : int(v.stock_reserved, `${path}.stock_reserved`, -100000),
     is_active: bool(v.is_active, `${path}.is_active`),
+    updated_at: v.updated_at == null ? undefined
+      : timestamp(v.updated_at, `${path}.updated_at`),
   };
 }
 
@@ -197,6 +204,8 @@ export function parseApiProduct(raw: unknown, path = "product"): ApiProduct {
     }).sort((a, b) => a.position - b.position),
     variants,
     created_at: timestamp(p.created_at, `${path}.created_at`),
+    updated_at: p.updated_at == null ? undefined
+      : timestamp(p.updated_at, `${path}.updated_at`),
   };
 }
 

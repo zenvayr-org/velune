@@ -3,6 +3,7 @@
 Sensitive auth fields (password_hash, tokens) are never serialized.
 """
 import uuid
+from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, Request, Response
 from sqlalchemy import func, select
@@ -35,6 +36,29 @@ async def _product(session, slug) -> m.Product:
     if p is None:
         raise not_found("Product")
     return p
+
+
+def _check_stale(entity, expected) -> None:
+    """Phase 7.5 optimistic concurrency: a stale admin edit must not
+    overwrite a newer change. Clients send the updated_at they loaded."""
+    if expected is not None and entity.updated_at is not None:
+        current = entity.updated_at
+        if current.tzinfo is None:
+            current = current.replace(tzinfo=timezone.utc)
+        want = expected if expected.tzinfo else expected.replace(tzinfo=timezone.utc)
+        if abs((current - want).total_seconds()) > 0.001:
+            raise conflict("stale_edit",
+                           "This record changed since you loaded it. "
+                           "Reload before saving.",
+                           current_updated_at=current.isoformat())
+
+
+def _mask_email(email: str) -> str:
+    """Staff summaries never need the full address (Phase 7.5)."""
+    local, _, domain = email.partition("@")
+    if not domain:
+        return "***"
+    return f"{local[:1]}***@{domain}"
 
 
 @router.get("/products")
@@ -98,7 +122,8 @@ async def admin_patch_product(slug: str, payload: s.ProductPatch,
                               session: AsyncSession = Depends(get_session),
                               admin: Principal = Depends(require_admin)):
     product = await _product(session, slug)
-    data = payload.model_dump(exclude_unset=True)
+    _check_stale(product, payload.expected_updated_at)
+    data = payload.model_dump(exclude_unset=True, exclude={"expected_updated_at"})
     if "category_slug" in data and data["category_slug"]:
         product.category_id = (await _category_by_slug(session, data.pop("category_slug"))).id
     for key, value in data.items():
@@ -106,6 +131,7 @@ async def admin_patch_product(slug: str, payload: s.ProductPatch,
     if product.compare_at_price_minor is not None and \
             product.compare_at_price_minor < product.price_minor:
         raise unprocessable("compare_at_below_price", "compare_at must be >= price.")
+    product.updated_at = svc.now()
     if product.status == "archived" and product.archived_at is None:
         product.archived_at = svc.now()
     # Phase 5.2: searchable-field edits mark embeddings pending for the
@@ -151,7 +177,7 @@ async def admin_create_variant(slug: str, payload: s.VariantIn,
     except IntegrityError:
         await session.rollback()
         raise conflict("variant_conflict", "SKU or size/color already exists for product.")
-    await session.refresh(variant, ["inventory"])
+    await session.refresh(variant, ["inventory", "updated_at"])
     return svc.variant_out(variant, product)
 
 
@@ -160,7 +186,8 @@ async def admin_patch_variant(sku: str, payload: s.VariantPatch,
                               session: AsyncSession = Depends(get_session),
                               admin: Principal = Depends(require_admin)):
     variant, product = await svc.get_variant_by_sku(session, sku)
-    data = payload.model_dump(exclude_unset=True)
+    _check_stale(variant, payload.expected_updated_at)
+    data = payload.model_dump(exclude_unset=True, exclude={"expected_updated_at"})
     stock = data.pop("stock_on_hand", None)
     for key, value in data.items():
         setattr(variant, key, value)
@@ -174,12 +201,13 @@ async def admin_patch_variant(sku: str, payload: s.VariantPatch,
                                 "stock_on_hand cannot be below stock_reserved.",
                                 stock_reserved=inv.stock_reserved)
         inv.stock_on_hand = stock
+    variant.updated_at = svc.now()
     if {"color", "size", "is_active"} & set(data):
         await mark_embeddings_pending(session, product.id, kinds=("text",))
     await svc.audit(session, admin.user_id, "variant.update", "variant", sku,
-                    {"fields": sorted(payload.model_dump(exclude_unset=True))})
+                    {"fields": sorted(data)})
     await session.flush()
-    await session.refresh(variant, ["inventory"])
+    await session.refresh(variant, ["inventory", "updated_at"])
     return svc.variant_out(variant, product)
 
 
@@ -213,13 +241,30 @@ async def admin_delete_image(slug: str, image_id: uuid.UUID,
     return Response(status_code=204)
 
 
+def _category_out(c, product_count=None):
+    out = {"id": c.id, "slug": c.slug, "name": c.name,
+           "sort_order": c.sort_order, "updated_at": c.updated_at}
+    if product_count is not None:
+        out["product_count"] = product_count
+    return out
+
+
 @router.get("/categories")
 async def admin_list_categories(session: AsyncSession = Depends(get_session),
-                                _: Principal = Depends(require_admin)):
+                                _: Principal = Depends(require_admin),
+                                page: int = 1, page_size: int = 50):
+    page, page_size = svc.paginate_params(page, page_size)
+    total = (await session.execute(
+        select(func.count()).select_from(m.Category))).scalar_one()
     rows = (await session.execute(
-        select(m.Category).order_by(m.Category.sort_order, m.Category.name))).scalars().all()
-    return [{"id": c.id, "slug": c.slug, "name": c.name, "sort_order": c.sort_order}
-            for c in rows]
+        select(m.Category).order_by(m.Category.sort_order, m.Category.name)
+        .offset((page - 1) * page_size).limit(page_size))).scalars().all()
+    items = []
+    for c in rows:
+        count = (await session.execute(select(func.count()).select_from(m.Product)
+                                       .where(m.Product.category_id == c.id))).scalar_one()
+        items.append(_category_out(c, count))
+    return svc.page_out(items, total, page, page_size)
 
 
 @router.post("/categories", status_code=201)
@@ -234,20 +279,22 @@ async def admin_create_category(payload: s.CategoryIn,
     except IntegrityError:
         await session.rollback()
         raise conflict("category_conflict", "Category slug already exists.")
-    return {"id": category.id, "slug": category.slug, "name": category.name,
-            "sort_order": category.sort_order}
+    await session.refresh(category)
+    return _category_out(category)
 
 
 @router.patch("/categories/{slug}")
-async def admin_patch_category(slug: str, payload: s.CategoryIn,
+async def admin_patch_category(slug: str, payload: s.CategoryPatch,
                                session: AsyncSession = Depends(get_session),
                                admin: Principal = Depends(require_admin)):
     category = await _category_by_slug(session, slug)
+    _check_stale(category, payload.expected_updated_at)
     category.name, category.sort_order = payload.name, payload.sort_order
+    category.updated_at = svc.now()
     await svc.audit(session, admin.user_id, "category.update", "category", slug)
     await session.flush()
-    return {"id": category.id, "slug": category.slug, "name": category.name,
-            "sort_order": category.sort_order}
+    await session.refresh(category)
+    return _category_out(category)
 
 
 @router.delete("/categories/{slug}")
@@ -264,14 +311,29 @@ async def admin_delete_category(slug: str,
     return {"slug": slug, "deleted": True}
 
 
+async def _collection_out(session, c):
+    slugs = (await session.execute(
+        select(m.Product.slug).join(m.CollectionProduct)
+        .where(m.CollectionProduct.collection_id == c.id)
+        .order_by(m.CollectionProduct.position))).scalars().all()
+    return {"id": c.id, "slug": c.slug, "name": c.name, "tagline": c.tagline,
+            "image_src": c.image_src, "image_alt": c.image_alt,
+            "sort_order": c.sort_order, "updated_at": c.updated_at,
+            "product_slugs": list(slugs)}
+
+
 @router.get("/collections")
 async def admin_list_collections(session: AsyncSession = Depends(get_session),
-                                 _: Principal = Depends(require_admin)):
+                                 _: Principal = Depends(require_admin),
+                                 page: int = 1, page_size: int = 50):
+    page, page_size = svc.paginate_params(page, page_size)
+    total = (await session.execute(
+        select(func.count()).select_from(m.Collection))).scalar_one()
     rows = (await session.execute(
-        select(m.Collection).order_by(m.Collection.sort_order, m.Collection.name))).scalars().all()
-    return [{"id": c.id, "slug": c.slug, "name": c.name, "tagline": c.tagline,
-             "image_src": c.image_src, "image_alt": c.image_alt,
-             "sort_order": c.sort_order} for c in rows]
+        select(m.Collection).order_by(m.Collection.sort_order, m.Collection.name)
+        .offset((page - 1) * page_size).limit(page_size))).scalars().all()
+    return svc.page_out([await _collection_out(session, c) for c in rows],
+                        total, page, page_size)
 
 
 async def _collection(session, slug) -> m.Collection:
@@ -294,19 +356,23 @@ async def admin_create_collection(payload: s.CollectionIn,
     except IntegrityError:
         await session.rollback()
         raise conflict("collection_conflict", "Collection slug already exists.")
-    return {"id": collection.id, "slug": collection.slug, "name": collection.name}
+    await session.refresh(collection)
+    return await _collection_out(session, collection)
 
 
 @router.patch("/collections/{slug}")
-async def admin_patch_collection(slug: str, payload: s.CollectionIn,
+async def admin_patch_collection(slug: str, payload: s.CollectionPatch,
                                  session: AsyncSession = Depends(get_session),
                                  admin: Principal = Depends(require_admin)):
     collection = await _collection(session, slug)
-    for key, value in payload.model_dump(exclude={"slug"}).items():
+    _check_stale(collection, payload.expected_updated_at)
+    for key, value in payload.model_dump(exclude={"expected_updated_at"}).items():
         setattr(collection, key, value)
+    collection.updated_at = svc.now()
     await svc.audit(session, admin.user_id, "collection.update", "collection", slug)
     await session.flush()
-    return {"id": collection.id, "slug": collection.slug, "name": collection.name}
+    await session.refresh(collection)
+    return await _collection_out(session, collection)
 
 
 @router.delete("/collections/{slug}")
@@ -354,7 +420,7 @@ def _coupon_out(c: m.Coupon) -> dict:
     return {"id": c.id, "code": c.code, "percent_off": c.percent_off,
             "is_active": c.is_active, "min_subtotal_minor": c.min_subtotal_minor,
             "max_redemptions": c.max_redemptions, "starts_at": c.starts_at,
-            "ends_at": c.ends_at}
+            "ends_at": c.ends_at, "updated_at": c.updated_at}
 
 
 async def _coupon(session, code) -> m.Coupon:
@@ -367,9 +433,15 @@ async def _coupon(session, code) -> m.Coupon:
 
 @router.get("/coupons")
 async def admin_list_coupons(session: AsyncSession = Depends(get_session),
-                             _: Principal = Depends(require_admin)):
-    rows = (await session.execute(select(m.Coupon).order_by(m.Coupon.code))).scalars().all()
-    return [_coupon_out(c) for c in rows]
+                             _: Principal = Depends(require_admin),
+                             page: int = 1, page_size: int = 50):
+    page, page_size = svc.paginate_params(page, page_size)
+    total = (await session.execute(
+        select(func.count()).select_from(m.Coupon))).scalar_one()
+    rows = (await session.execute(
+        select(m.Coupon).order_by(m.Coupon.code)
+        .offset((page - 1) * page_size).limit(page_size))).scalars().all()
+    return svc.page_out([_coupon_out(c) for c in rows], total, page, page_size)
 
 
 @router.post("/coupons", status_code=201)
@@ -384,6 +456,7 @@ async def admin_create_coupon(payload: s.CouponAdminIn,
     except IntegrityError:
         await session.rollback()
         raise conflict("coupon_conflict", "Coupon code already exists.")
+    await session.refresh(coupon)
     return _coupon_out(coupon)
 
 
@@ -392,10 +465,14 @@ async def admin_patch_coupon(code: str, payload: s.CouponPatch,
                              session: AsyncSession = Depends(get_session),
                              admin: Principal = Depends(require_admin)):
     coupon = await _coupon(session, code)
-    for key, value in payload.model_dump(exclude_unset=True).items():
+    _check_stale(coupon, payload.expected_updated_at)
+    for key, value in payload.model_dump(
+            exclude_unset=True, exclude={"expected_updated_at"}).items():
         setattr(coupon, key, value)
+    coupon.updated_at = svc.now()
     await svc.audit(session, admin.user_id, "coupon.update", "coupon", coupon.code)
     await session.flush()
+    await session.refresh(coupon)
     return _coupon_out(coupon)
 
 
@@ -483,7 +560,8 @@ async def admin_list_customers(session: AsyncSession = Depends(get_session),
         order_count, spent = (await session.execute(
             select(func.count(m.Order.id), func.coalesce(func.sum(m.Order.total_minor), 0))
             .where(m.Order.user_id == u.id, m.Order.status != "cancelled"))).one()
-        items.append({"id": u.id, "email": u.email, "display_name": u.display_name,
+        items.append({"id": u.id, "email_masked": _mask_email(u.email),
+                      "display_name": u.display_name,
                       "status": u.status, "email_verified": u.email_verified_at is not None,
                       "roles": sorted(roles), "order_count": order_count,
                       "spent_minor": int(spent), "created_at": u.created_at})
@@ -525,21 +603,53 @@ async def admin_moderate_review(review_id: uuid.UUID, payload: s.ReviewModeratio
 
 @router.get("/analytics/summary")
 async def admin_analytics(session: AsyncSession = Depends(get_session),
-                          _: Principal = Depends(require_admin)):
-    revenue, order_count = (await session.execute(
+                          _: Principal = Depends(require_admin),
+                          date_from: datetime | None = None,
+                          date_to: datetime | None = None,
+                          currency: str = "USD"):
+    """Phase 7.5: metrics computed from stored development records for an
+    explicit date range + currency. All payments are simulated, so order
+    totals are demo figures only — never real revenue; COD is unpaid."""
+    if len(currency) != 3 or not currency.isalpha() or currency != currency.upper():
+        raise unprocessable("invalid_currency", "currency must be an ISO code like USD.")
+    if date_from and date_to and date_from > date_to:
+        raise unprocessable("invalid_date_range", "date_from must be before date_to.")
+
+    def scoped(query):
+        query = query.where(m.Order.currency == currency)
+        if date_from:
+            query = query.where(m.Order.placed_at >= date_from)
+        if date_to:
+            query = query.where(m.Order.placed_at <= date_to)
+        return query
+
+    revenue, order_count = (await session.execute(scoped(
         select(func.coalesce(func.sum(m.Order.total_minor), 0), func.count(m.Order.id))
-        .where(m.Order.status != "cancelled"))).one()
-    by_status = (await session.execute(
-        select(m.Order.status, func.count(m.Order.id)).group_by(m.Order.status))).all()
+        .where(m.Order.status != "cancelled")))).one()
+    by_status = (await session.execute(scoped(
+        select(m.Order.status, func.count(m.Order.id)).group_by(m.Order.status)))).all()
+    day = func.date_trunc("day", m.Order.placed_at)
+    by_day = (await session.execute(scoped(
+        select(day, func.count(m.Order.id),
+               func.coalesce(func.sum(m.Order.total_minor), 0))
+        .where(m.Order.status != "cancelled")
+        .group_by(day).order_by(day)))).all()
     customers = (await session.execute(
         select(func.count()).select_from(m.User))).scalar_one()
-    top = (await session.execute(
-        select(m.OrderItem.product_slug_snapshot,
-               func.sum(m.OrderItem.quantity), func.sum(m.OrderItem.line_total_minor))
-        .join(m.Order, m.Order.id == m.OrderItem.order_id)
-        .where(m.Order.status != "cancelled")
-        .group_by(m.OrderItem.product_slug_snapshot)
-        .order_by(func.sum(m.OrderItem.quantity).desc()).limit(10))).all()
+    new_q = select(func.count()).select_from(m.User)
+    if date_from:
+        new_q = new_q.where(m.User.created_at >= date_from)
+    if date_to:
+        new_q = new_q.where(m.User.created_at <= date_to)
+    new_customers = (await session.execute(new_q)).scalar_one()
+    top_q = (select(m.OrderItem.product_slug_snapshot,
+                    func.sum(m.OrderItem.quantity),
+                    func.sum(m.OrderItem.line_total_minor))
+             .join(m.Order, m.Order.id == m.OrderItem.order_id)
+             .where(m.Order.status != "cancelled"))
+    top = (await session.execute(scoped(top_q)
+           .group_by(m.OrderItem.product_slug_snapshot)
+           .order_by(func.sum(m.OrderItem.quantity).desc()).limit(10))).all()
     low_stock = (await session.execute(
         select(m.ProductVariant.sku,
                m.Inventory.stock_on_hand - m.Inventory.stock_reserved)
@@ -547,23 +657,64 @@ async def admin_analytics(session: AsyncSession = Depends(get_session),
         .where(m.Inventory.stock_on_hand - m.Inventory.stock_reserved <= 3)
         .order_by(m.Inventory.stock_on_hand - m.Inventory.stock_reserved)
         .limit(20))).all()
-    # Phase 6.5: every payment is simulated, so order totals are demo
-    # figures only — never real revenue. COD is unpaid until delivery
-    # in a real store and is not counted as received either.
     return {
-        "currency": "USD", "revenue_minor": int(revenue),
+        "currency": currency,
+        "date_from": date_from.isoformat() if date_from else None,
+        "date_to": date_to.isoformat() if date_to else None,
+        "revenue_minor": int(revenue),
         "simulated_revenue_minor": int(revenue), "real_revenue_minor": 0,
         "payments_simulated": True, "order_count": order_count,
         "average_order_minor": int(revenue // order_count) if order_count else 0,
-        "customer_count": customers,
+        "customer_count": customers, "new_customer_count": new_customers,
         "orders_by_status": {status: count for status, count in by_status},
-        "top_products": [{"slug": slug, "units": int(units), "revenue_minor": int(rev)}
+        "orders_by_day": [{"date": d.date().isoformat(), "orders": int(n),
+                           "simulated_revenue_minor": int(rev)}
+                          for d, n, rev in by_day],
+        "top_products": [{"slug": slug, "units": int(units),
+                          "simulated_revenue_minor": int(rev)}
                          for slug, units, rev in top],
         "low_stock": [{"sku": sku, "stock_available": int(avail)}
                       for sku, avail in low_stock],
-        "note": "Demo figures from stored orders; all payments are "
-                "simulated and real revenue is zero.",
+        "note": "Demo figures from stored orders in the selected range; "
+                "all payments are simulated and real revenue is zero.",
     }
+
+
+@router.get("/products/{slug}/embeddings")
+async def admin_product_embeddings(slug: str,
+                                   session: AsyncSession = Depends(get_session),
+                                   _: Principal = Depends(require_admin)):
+    """Phase 7.5: visible reindex state (pending/failed/ready/stale)."""
+    product = await _product(session, slug)
+    rows = (await session.execute(
+        select(m.ProductEmbedding)
+        .where(m.ProductEmbedding.product_id == product.id)
+        .order_by(m.ProductEmbedding.kind, m.ProductEmbedding.created_at)
+    )).scalars().all()
+    counts: dict[str, dict[str, int]] = {}
+    for r in rows:
+        counts.setdefault(r.kind, {})[r.status] = \
+            counts.setdefault(r.kind, {}).get(r.status, 0) + 1
+    return {"slug": slug, "counts": counts,
+            "items": [{"id": r.id, "kind": r.kind, "status": r.status,
+                       "is_active": r.is_active, "error": r.error,
+                       "indexed_at": r.indexed_at,
+                       "product_image_id": r.product_image_id}
+                      for r in rows]}
+
+
+@router.post("/products/{slug}/embeddings/reindex")
+async def admin_reindex_product(slug: str,
+                                session: AsyncSession = Depends(get_session),
+                                admin: Principal = Depends(require_admin)):
+    """Mark embeddings pending for the indexer (existing mechanism);
+    the indexer itself runs via `python -m app.ai.index_catalog`."""
+    product = await _product(session, slug)
+    await mark_embeddings_pending(session, product.id)
+    await svc.audit(session, admin.user_id, "product.embeddings_reindex",
+                    "product", slug)
+    await session.flush()
+    return await admin_product_embeddings(slug, session, admin)
 
 
 @router.get("/audit-events")
@@ -605,4 +756,5 @@ async def admin_set_customer_status(user_id: uuid.UUID,
     await svc.audit(session, admin.user_id, f"customer.{payload.status}",
                     "user", user.id)
     await session.flush()
-    return {"id": user.id, "email": user.email, "status": user.status}
+    return {"id": user.id, "email_masked": _mask_email(user.email),
+            "status": user.status}

@@ -4,7 +4,7 @@ Luxury fashion storefront with an AI styling atelier, built in 12 sequential
 frontend steps (see `PLAN-12-STEPS.md`). Visual identity comes from the
 supplied reference design in `design/velune/`.
 
-**Current status: ALL 12 STEPS COMPLETE (2026-12-28).** Full storefront demo: homepage, 36-product catalog, product pages, AI Atelier, stylist, visual/semantic search, recommendations/wishlist, cart/checkout, demo auth + customer dashboard, simulated admin, final SEO/audit pass. Mock data only — see Final report below.
+**Current status: ALL 12 FRONTEND STEPS + PHASES 2–4 COMPLETE (2026-12-28).** Neon database (Phase 2), FastAPI commerce API (Phase 3) and Auth.js/FastAPI authentication (Phase 4, see `docs/auth.md`) are implemented for local development; the deployed site remains the labelled frontend demo. Phase 5 (AI) not started. Full storefront demo: homepage, 36-product catalog, product pages, AI Atelier, stylist, visual/semantic search, recommendations/wishlist, cart/checkout, demo auth + customer dashboard, simulated admin, final SEO/audit pass. Mock data only — see Final report below.
 
 ## Stack
 

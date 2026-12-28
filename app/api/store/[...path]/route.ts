@@ -1,14 +1,24 @@
 import { NextRequest, NextResponse } from "next/server";
+import { getToken } from "next-auth/jwt";
+import { isSameOriginRequest } from "@/lib/auth-redirect";
+import { FastApiError, mintAssertion } from "@/lib/server/fastapi";
 
 /**
  * Allowlisted server-side proxy: /api/store/* -> FastAPI /api/v1/*.
  * Only the routes/methods/query params/headers below are forwarded; the
  * upstream host comes from server env (FASTAPI_INTERNAL_URL) and is never
- * taken from the request. This is NOT a general URL proxy. /api/auth/* is
- * reserved for Auth.js (Phase 4) and is not handled here.
+ * taken from the request. This is NOT a general URL proxy, and internal
+ * auth routes are never proxied. /api/auth/* is reserved for Auth.js.
+ *
+ * Phase 4: when an Auth.js session cookie is present, the server mints a
+ * fresh 60s EdDSA assertion (canonical user id + revocable session id)
+ * and attaches it as Authorization. Browser-supplied Authorization /
+ * identity / role headers are stripped, never forwarded. Cookie-based
+ * mutations must pass the same-origin (CSRF) check.
  * Without FASTAPI_INTERNAL_URL (e.g. the deployed demo) it returns 503 —
  * the frontend only calls it when NEXT_PUBLIC_STORE_API_ENABLED=1.
  */
+const UUID = "[0-9a-f-]{36}";
 const ALLOWED: { pattern: RegExp; methods: string[] }[] = [
   { pattern: /^health$/, methods: ["GET"] },
   { pattern: /^ready$/, methods: ["GET"] },
@@ -21,24 +31,61 @@ const ALLOWED: { pattern: RegExp; methods: string[] }[] = [
   { pattern: /^variants\/[^/]+\/stock$/, methods: ["GET"] },
   { pattern: /^search$/, methods: ["GET"] },
   { pattern: /^carts$/, methods: ["POST"] },
-  { pattern: /^carts\/[0-9a-f-]{36}$/, methods: ["GET"] },
-  { pattern: /^carts\/[0-9a-f-]{36}\/items$/, methods: ["POST"] },
-  { pattern: /^carts\/[0-9a-f-]{36}\/items\/[^/]+$/, methods: ["PATCH", "DELETE"] },
-  { pattern: /^carts\/[0-9a-f-]{36}\/coupon$/, methods: ["POST", "DELETE"] },
+  { pattern: new RegExp(`^carts/${UUID}$`), methods: ["GET"] },
+  { pattern: new RegExp(`^carts/${UUID}/items$`), methods: ["POST"] },
+  { pattern: new RegExp(`^carts/${UUID}/items/[^/]+$`), methods: ["PATCH", "DELETE"] },
+  { pattern: new RegExp(`^carts/${UUID}/coupon$`), methods: ["POST", "DELETE"] },
+  { pattern: /^carts\/merge$/, methods: ["POST"] },
   { pattern: /^checkout$/, methods: ["POST"] },
-  { pattern: /^orders\/[0-9a-f-]{36}$/, methods: ["GET"] },
-  { pattern: /^orders\/[0-9a-f-]{36}\/payments\/simulate$/, methods: ["POST"] },
-  { pattern: /^orders\/[0-9a-f-]{36}\/cancel$/, methods: ["POST"] },
-  // Protected customer/admin routes are intentionally NOT proxied until
-  // Phase 4 adds Auth.js sessions + server-to-server assertions.
+  { pattern: new RegExp(`^orders/${UUID}$`), methods: ["GET"] },
+  { pattern: new RegExp(`^orders/${UUID}/payments/simulate$`), methods: ["POST"] },
+  { pattern: new RegExp(`^orders/${UUID}/cancel$`), methods: ["POST"] },
+  // Customer (assertion required by FastAPI; 401 anonymous)
+  { pattern: /^me$/, methods: ["GET", "PATCH"] },
+  { pattern: /^me\/logout$/, methods: ["POST"] },
+  { pattern: /^me\/password$/, methods: ["POST"] },
+  { pattern: /^me\/addresses$/, methods: ["GET", "POST"] },
+  { pattern: new RegExp(`^me/addresses/${UUID}$`), methods: ["PATCH", "DELETE"] },
+  { pattern: /^me\/preferences$/, methods: ["GET", "PUT"] },
+  { pattern: /^me\/wishlist$/, methods: ["GET", "POST"] },
+  { pattern: /^me\/wishlist\/[a-z0-9-]+$/, methods: ["DELETE"] },
+  { pattern: /^me\/saved-looks$/, methods: ["GET", "POST"] },
+  { pattern: new RegExp(`^me/saved-looks/${UUID}$`), methods: ["DELETE"] },
+  { pattern: /^me\/reviews$/, methods: ["GET", "POST"] },
+  { pattern: /^me\/orders$/, methods: ["GET"] },
+  { pattern: new RegExp(`^me/orders/${UUID}(/tracking)?$`), methods: ["GET"] },
+  // Admin (assertion + admin role enforced by FastAPI from the database)
+  { pattern: /^admin\/products$/, methods: ["GET", "POST"] },
+  { pattern: /^admin\/products\/[a-z0-9-]+$/, methods: ["PATCH", "DELETE"] },
+  { pattern: /^admin\/products\/[a-z0-9-]+\/variants$/, methods: ["POST"] },
+  { pattern: /^admin\/variants\/[^/]+$/, methods: ["PATCH"] },
+  { pattern: /^admin\/products\/[a-z0-9-]+\/images$/, methods: ["POST"] },
+  { pattern: new RegExp(`^admin/products/[a-z0-9-]+/images/${UUID}$`), methods: ["DELETE"] },
+  { pattern: /^admin\/categories$/, methods: ["GET", "POST"] },
+  { pattern: /^admin\/categories\/[a-z0-9-]+$/, methods: ["PATCH", "DELETE"] },
+  { pattern: /^admin\/collections$/, methods: ["GET", "POST"] },
+  { pattern: /^admin\/collections\/[a-z0-9-]+$/, methods: ["PATCH", "DELETE"] },
+  { pattern: /^admin\/collections\/[a-z0-9-]+\/products\/[a-z0-9-]+$/, methods: ["PUT", "DELETE"] },
+  { pattern: /^admin\/coupons$/, methods: ["GET", "POST"] },
+  { pattern: /^admin\/coupons\/[^/]+$/, methods: ["PATCH", "DELETE"] },
+  { pattern: /^admin\/orders$/, methods: ["GET"] },
+  { pattern: new RegExp(`^admin/orders/${UUID}$`), methods: ["GET"] },
+  { pattern: new RegExp(`^admin/orders/${UUID}/transition$`), methods: ["POST"] },
+  { pattern: /^admin\/customers$/, methods: ["GET"] },
+  { pattern: new RegExp(`^admin/customers/${UUID}/status$`), methods: ["PATCH"] },
+  { pattern: /^admin\/reviews$/, methods: ["GET"] },
+  { pattern: new RegExp(`^admin/reviews/${UUID}$`), methods: ["PATCH"] },
+  { pattern: /^admin\/analytics\/summary$/, methods: ["GET"] },
+  { pattern: /^admin\/audit-events$/, methods: ["GET"] },
 ];
 
 const ALLOWED_QUERY = new Set([
   "q", "category", "collection", "gender", "fabric", "occasion",
   "min_price_minor", "max_price_minor", "size", "color", "in_stock",
   "is_new", "is_trending", "sort", "page", "page_size", "product_slug",
-  "shipping_method",
+  "shipping_method", "status", "position",
 ]);
+// Browser Authorization / identity / role headers are deliberately absent.
 const FORWARDED_HEADERS = ["content-type", "idempotency-key", "x-guest-cart-token"];
 
 function error(status: number, code: string, message: string) {
@@ -57,6 +104,13 @@ async function proxy(req: NextRequest, ctx: { params: Promise<{ path: string[] }
   if (!rule || !rule.methods.includes(req.method)) {
     return error(404, "not_found", "Route not allowed.");
   }
+  if (req.method !== "GET" && !isSameOriginRequest({
+    origin: req.headers.get("origin"),
+    host: req.headers.get("host"),
+    secFetchSite: req.headers.get("sec-fetch-site"),
+  })) {
+    return error(403, "csrf_rejected", "Cross-site request rejected.");
+  }
   const query = new URLSearchParams();
   req.nextUrl.searchParams.forEach((value, key) => {
     if (ALLOWED_QUERY.has(key)) query.set(key, value);
@@ -65,6 +119,21 @@ async function proxy(req: NextRequest, ctx: { params: Promise<{ path: string[] }
   for (const name of FORWARDED_HEADERS) {
     const value = req.headers.get(name);
     if (value) headers.set(name, value);
+  }
+  // Attach a fresh server-to-server assertion when signed in. The backend
+  // session id comes from the encrypted Auth.js JWT, never from the client.
+  try {
+    const token = process.env.AUTH_SECRET
+      ? await getToken({ req, secret: process.env.AUTH_SECRET,
+                         secureCookie: req.nextUrl.protocol === "https:" })
+      : null;
+    if (token?.sub && token.sessionId) {
+      headers.set("authorization",
+        `Bearer ${await mintAssertion(String(token.sub), String(token.sessionId))}`);
+    }
+  } catch (err) {
+    if (err instanceof FastApiError) return error(err.status, err.code, err.message);
+    // Unreadable cookie: continue as guest; FastAPI returns 401 where needed.
   }
   const hasBody = !["GET", "DELETE"].includes(req.method);
   try {
@@ -76,7 +145,7 @@ async function proxy(req: NextRequest, ctx: { params: Promise<{ path: string[] }
         signal: AbortSignal.timeout(10_000), cache: "no-store",
       });
     const text = await res.text();
-    return new NextResponse(text, {
+    return new NextResponse(text || null, {
       status: res.status,
       headers: { "content-type": res.headers.get("content-type") ?? "application/json" },
     });
@@ -88,4 +157,5 @@ async function proxy(req: NextRequest, ctx: { params: Promise<{ path: string[] }
 export const GET = proxy;
 export const POST = proxy;
 export const PATCH = proxy;
+export const PUT = proxy;
 export const DELETE = proxy;

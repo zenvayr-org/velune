@@ -1,8 +1,8 @@
-# VÉLUNE backend — Phase 3 (FastAPI commerce API)
+# VÉLUNE backend — Phase 4 (FastAPI commerce + auth API)
 
 Python 3.12, SQLAlchemy 2 async + asyncpg, Alembic, Pydantic settings,
 PostgreSQL + pgvector, FastAPI `/api/v1` (see [`../docs/api.md`](../docs/api.md)).
-Payments simulated; live auth arrives in Phase 4; AI endpoints return 503 until Phase 5.
+Payments simulated; Auth.js/FastAPI auth in Phase 4 (see ../docs/auth.md); AI endpoints return 503 until Phase 5.
 Schema/field map: [`../docs/data-model.md`](../docs/data-model.md).
 
 ## Setup (Bash)
@@ -65,3 +65,11 @@ node --experimental-strip-types scripts/export-catalog.mjs   # from repo root
 uvicorn app.main:app --reload --port 8000   # OpenAPI at /docs
 python -m app.release_expired               # release expired stock reservations
 ```
+
+## Auth (Phase 4)
+
+Argon2id password verification, revocable server sessions, EdDSA assertion
+verification, scoped service auth for internal sign-in operations, mail
+capture/Resend adapter, admin promotion CLI
+(`python -m app.promote_admin <email> [--revoke]`). Full architecture,
+env vars, Google/email setup and rotation: [`../docs/auth.md`](../docs/auth.md).

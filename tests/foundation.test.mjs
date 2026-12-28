@@ -472,3 +472,43 @@ test("final polish: ?filter=trending parses, serializes and filters", () => {
   assert.ok(results.length > 0 && results.length < mockProducts.length);
   assert.ok(results.every((p) => p.isTrending));
 });
+
+import { isSameOriginRequest, safeCallbackUrl } from "../lib/auth-redirect.ts";
+import { validateAuth } from "../lib/account.ts";
+
+test("Phase 4: post-login redirects stay on trusted app paths", () => {
+  assert.equal(safeCallbackUrl("/account"), "/account");
+  assert.equal(safeCallbackUrl("/account?tab=orders"), "/account?tab=orders");
+  assert.equal(safeCallbackUrl("https://evil.example/phish"), "/account");
+  assert.equal(safeCallbackUrl("//evil.example/phish"), "/account");
+  assert.equal(safeCallbackUrl("/\\evil.example"), "/account");
+  assert.equal(safeCallbackUrl("javascript:alert(1)"), "/account");
+  assert.equal(safeCallbackUrl(null), "/account");
+  assert.equal(safeCallbackUrl(""), "/account");
+});
+
+test("Phase 4: CSRF same-origin check rejects cross-site mutations", () => {
+  const host = "localhost:3000";
+  assert.equal(isSameOriginRequest(
+    { origin: "http://localhost:3000", host, secFetchSite: "same-origin" }), true);
+  assert.equal(isSameOriginRequest(
+    { origin: "https://evil.example", host, secFetchSite: "cross-site" }), false);
+  assert.equal(isSameOriginRequest(
+    { origin: "https://evil.example", host, secFetchSite: null }), false);
+  assert.equal(isSameOriginRequest(
+    { origin: null, host, secFetchSite: "cross-site" }), false);
+  assert.equal(isSameOriginRequest(
+    { origin: null, host, secFetchSite: null }), true);
+});
+
+test("Phase 4: real registration password policy mirrors the server", () => {
+  const base = { name: "Test User", email: "test@example.com" };
+  assert.ok(validateAuth({ ...base, password: "short1" }, "register", true).password);
+  assert.ok(validateAuth({ ...base, password: "onlyletters" }, "register", true).password);
+  assert.ok(validateAuth({ ...base, password: "1234567890" }, "register", true).password);
+  assert.deepEqual(
+    validateAuth({ ...base, password: "VeluneTest123" }, "register", true), {});
+  // demo mode keeps its labelled 6-character rule
+  assert.deepEqual(
+    validateAuth({ ...base, password: "demo12" }, "register"), {});
+});

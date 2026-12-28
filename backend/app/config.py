@@ -21,6 +21,34 @@ class Settings(BaseSettings):
     # Disposable database for tests; tests refuse to run without it.
     test_database_url: str | None = Field(default=None, alias="TEST_DATABASE_URL")
 
+    # --- Phase 4 auth -------------------------------------------------------
+    # Allowlisted origin used to build verification/reset links.
+    app_origin: str = Field(default="http://localhost:3000", alias="APP_ORIGIN")
+    # Ed25519 public key (SPKI PEM, literal \n allowed) verifying the
+    # short-lived server-to-server assertions minted by the Next.js server.
+    # The private key lives ONLY on the Next.js server (ASSERTION_PRIVATE_KEY).
+    assertion_public_key: str | None = Field(
+        default=None, alias="ASSERTION_PUBLIC_KEY")
+    assertion_issuer: str = Field(default="velune-next", alias="ASSERTION_ISSUER")
+    assertion_audience: str = Field(
+        default="velune-api", alias="ASSERTION_AUDIENCE")
+    # Shared secret authenticating Next.js -> FastAPI internal sign-in calls
+    # (credential verification, Google exchange, registration, recovery).
+    service_auth_secret: str | None = Field(
+        default=None, alias="SERVICE_AUTH_SECRET")
+    # Mail: "capture" (dev: in-memory outbox + optional JSONL file, no real
+    # sending) or "resend" (server-only adapter, requires RESEND_API_KEY).
+    mail_backend: str = Field(default="capture", alias="MAIL_BACKEND")
+    mail_from: str = Field(
+        default="VÉLUNE <no-reply@localhost>", alias="MAIL_FROM")
+    mail_capture_file: str | None = Field(default=None, alias="MAIL_CAPTURE_FILE")
+    resend_api_key: str | None = Field(default=None, alias="RESEND_API_KEY")
+    # Server-side session lifecycle (seconds).
+    session_absolute_seconds: int = Field(
+        default=7 * 24 * 3600, alias="SESSION_ABSOLUTE_SECONDS")
+    session_idle_seconds: int = Field(
+        default=24 * 3600, alias="SESSION_IDLE_SECONDS")
+
     def require(self, name: str) -> str:
         value = getattr(self, name)
         if not value:

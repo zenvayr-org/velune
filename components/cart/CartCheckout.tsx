@@ -9,6 +9,7 @@ import { couponRate } from "@/lib/admin";
 import { useCatalog } from "@/lib/useCatalog";
 import { money } from "@/lib/format";
 import type { DemoOrder, PaymentMethod } from "@/lib/types";
+import { STORE_API_ENABLED, customerApi } from "@/lib/api/store-client";
 import { useVeluneStore } from "@/store/useVeluneStore";
 
 export function BagLines({ compact = false }: { compact?: boolean }) {
@@ -186,6 +187,7 @@ export function CheckoutContent() {
   const addDemoOrder = useVeluneStore((s) => s.addDemoOrder);
   const clearBag = useVeluneStore((s) => s.clearBag);
   const notify = useVeluneStore((s) => s.notify);
+  const discountCode = useVeluneStore((s) => s.discountCode);
   const [form, setForm] = useState<CheckoutForm>({
     name: "", email: "", phone: "", address: "", city: "", postalCode: "",
     country: "Pakistan", paymentMethod: "cod", simulateDecline: false,
@@ -229,12 +231,74 @@ export function CheckoutContent() {
     </div>
   );
 
-  const submit = (event: FormEvent) => {
+  const submit = async (event: FormEvent) => {
     event.preventDefault();
     const found = validateCheckout(form);
     setErrors(found);
     if (Object.keys(found).length) { setFailure("Please fix the highlighted fields."); return; }
     setFailure(null); setPlacing(true);
+    if (STORE_API_ENABLED) {
+      // Phase 4: real server cart/order, simulated payment. Signed-in
+      // customers check out on their account cart; guests on the synced
+      // guest cart. Totals are recomputed by FastAPI.
+      try {
+        const user = useVeluneStore.getState().user;
+        const signedIn = user && (user.provider === "credentials" || user.provider === "google");
+        let cartId: string;
+        let guestToken: string | undefined;
+        if (signedIn) {
+          const cart = await customerApi.createCart();
+          cartId = cart.id;
+          for (const item of bag) {
+            await customerApi.addItem(cartId, item.variantId, item.quantity);
+          }
+        } else {
+          const saved = JSON.parse(localStorage.getItem("velune-guest-cart") ?? "null") as
+            { id: string; token: string } | null;
+          if (!saved) throw new Error("Guest cart is still syncing — try again in a moment.");
+          cartId = saved.id;
+          guestToken = saved.token;
+        }
+        if (discountCode) {
+          await customerApi.applyCoupon(cartId, discountCode, guestToken);
+        }
+        const placed = await customerApi.checkout({
+          cart_id: cartId, email: form.email,
+          address: { recipient_name: form.name, line1: form.address,
+                     city: form.city, postal_code: form.postalCode,
+                     country: form.country, phone: form.phone },
+          shipping_method: shippingMethod, payment_method: form.paymentMethod,
+          currency: "USD",
+        }, crypto.randomUUID(), guestToken);
+        const paid = await customerApi.simulatePayment(
+          placed.id, form.simulateDecline ? "failure"
+            : form.paymentMethod === "cod" ? "cod" : "success", guestToken);
+        if (form.simulateDecline) {
+          setFailure("Simulated payment declined. Your bag is unchanged — untick the decline switch and try again.");
+          return;
+        }
+        const demoShape: DemoOrder = {
+          id: paid.order_number, status: paid.status as DemoOrder["status"],
+          items: paid.items.map((i) => ({ productId: i.product_slug,
+            variantId: i.sku, quantity: i.quantity })),
+          subtotal: paid.subtotal_minor / 100, discount: paid.discount_minor / 100,
+          shipping: paid.shipping_minor / 100, total: paid.total_minor / 100,
+          paymentMethod: form.paymentMethod, shippingMethod,
+          customerName: form.name, email: form.email, city: form.city,
+          placedAt: paid.placed_at,
+        };
+        clearBag();
+        localStorage.removeItem("velune-guest-cart");
+        setOrder(demoShape);
+        notify("Order placed (simulated payment)", paid.order_number);
+      } catch (err) {
+        setFailure(err instanceof Error ? err.message
+          : "Checkout failed. Your bag is unchanged.");
+      } finally {
+        setPlacing(false);
+      }
+      return;
+    }
     setTimeout(() => {
       setPlacing(false);
       if (form.simulateDecline) {

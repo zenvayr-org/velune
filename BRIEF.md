@@ -7,7 +7,7 @@ Step 2 added the site header/footer, cinematic homepage with all ten
 sections, interactive Shop the Look ($520), bag drawer, search preview
 overlay, and honest placeholder/preview routes for later steps.
 Step 3 added the 36-product catalog with filters, sorting and quick view.
-Next phase (not started): database → FastAPI backend → AI models (Gemini/SigLIP 2/MiniLM/pgvector) → API integration. Needs user go-ahead + credentials.
+Phases 2–4 done 2026-12-28 (Neon DB, FastAPI, Auth.js auth — local dev only, see docs/auth.md). Next: Phase 5 AI models (Gemini/SigLIP 2/MiniLM/pgvector), not started; needs user go-ahead + credentials.
 Rule (2026-12-28): when each step completes, push to GitHub and deploy to
 Vercel for every step. Email zenvayr@gmail.com BEFORE any approval card.
 

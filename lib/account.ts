@@ -6,7 +6,7 @@ import type { DemoOrder, OrderStatus, Product } from "./types.ts";
  * `AuthService` is the typed seam for Auth.js / FastAPI in the backend phase.
  */
 
-export interface DemoUser { id: string; name: string; email: string; provider: "demo" | "google-demo"; }
+export interface DemoUser { id: string; name: string; email: string; provider: "demo" | "google-demo" | "credentials" | "google"; }
 export interface Address { id: string; label: string; name: string; line: string; city: string; postalCode: string; country: string; phone: string; }
 export interface Preferences { sizes: string[]; colours: string[]; occasions: string[]; newsletter: boolean; orderUpdates: boolean; }
 
@@ -23,11 +23,20 @@ export interface AuthService {
 }
 
 const emailOk = (e: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e.trim());
-export function validateAuth(form: { name?: string; email: string; password?: string }, mode: "login" | "register" | "forgot"): Record<string, string> {
+export function validateAuth(form: { name?: string; email: string; password?: string }, mode: "login" | "register" | "forgot", real = false): Record<string, string> {
   const errors: Record<string, string> = {};
   if (mode === "register" && (form.name ?? "").trim().length < 3) errors.name = "Enter your full name.";
   if (!emailOk(form.email)) errors.email = "Enter a valid email address.";
-  if (mode !== "forgot" && (form.password ?? "").length < 6) errors.password = "Use at least 6 characters (demo only — never stored).";
+  if (mode !== "forgot") {
+    const password = form.password ?? "";
+    if (real && mode === "register") {
+      if (password.length < 10 || !/[A-Za-z]/.test(password) || !/[0-9]/.test(password)) {
+        errors.password = "Use at least 10 characters with letters and numbers.";
+      }
+    } else if (password.length < (real ? 1 : 6)) {
+      errors.password = real ? "Enter your password." : "Use at least 6 characters (demo only — never stored).";
+    }
+  }
   return errors;
 }
 export const nameFromEmail = (email: string) =>

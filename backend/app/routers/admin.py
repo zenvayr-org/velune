@@ -556,3 +556,28 @@ async def admin_audit_events(session: AsyncSession = Depends(get_session),
                           "entity_id": e.entity_id, "metadata": e.metadata_,
                           "created_at": e.created_at} for e in rows],
                         total, page, page_size)
+
+
+@router.patch("/customers/{user_id}/status")
+async def admin_set_customer_status(user_id: uuid.UUID,
+                                    payload: s.CustomerStatusIn,
+                                    session: AsyncSession = Depends(get_session),
+                                    admin: Principal = Depends(require_admin)):
+    """Disable/reactivate a customer. Disabling revokes every session, so
+    privileged/customer access stops immediately (checked per request)."""
+    from app import auth as auth_core
+
+    if user_id == admin.user_id and payload.status == "disabled":
+        raise conflict("cannot_disable_self", "You cannot disable your own account.")
+    user = await session.get(m.User, user_id)
+    if user is None:
+        raise not_found("Customer")
+    if payload.status == "disabled":
+        user.status = "disabled"
+        await auth_core.revoke_sessions(session, user.id, "account_disabled")
+    else:
+        user.status = "active" if user.email_verified_at else "pending_verification"
+    await svc.audit(session, admin.user_id, f"customer.{payload.status}",
+                    "user", user.id)
+    await session.flush()
+    return {"id": user.id, "email": user.email, "status": user.status}

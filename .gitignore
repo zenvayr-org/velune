@@ -17,3 +17,7 @@ backend/.venv/
 __pycache__/
 *.pyc
 .pytest_cache/
+
+# Phase 4 auth (dev mail capture contains live tokens - never commit)
+backend/.mail-capture.jsonl
+.mail-capture.jsonl

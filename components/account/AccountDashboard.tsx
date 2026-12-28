@@ -6,6 +6,8 @@ import ProductCard from "@/components/ui/ProductCard";
 import { DEMO_ACCOUNT, ORDER_FLOW, mockAuthService, orderStepIndex, sampleOrders, validateAddress, validateAuth, type Address } from "@/lib/account";
 import { money } from "@/lib/format";
 import { useCatalog } from "@/lib/useCatalog";
+import { STORE_API_ENABLED } from "@/lib/api/store-client";
+import RealAccount from "@/components/account/RealAccount";
 import { useVeluneStore } from "@/store/useVeluneStore";
 
 const input = "glass-soft mt-2 h-12 w-full rounded-2xl px-4 text-[15px] outline-none placeholder:text-ink-muted/60";
@@ -73,7 +75,7 @@ function AuthPanel() {
   );
 }
 
-export default function AccountDashboard() {
+function DemoAccountDashboard() {
   const user = useVeluneStore((s) => s.user);
   const setUser = useVeluneStore((s) => s.setUser);
   const notify = useVeluneStore((s) => s.notify);
@@ -203,4 +205,14 @@ export default function AccountDashboard() {
       </div>}
     </div>
   );
+}
+
+/**
+ * Phase 4: with the store API enabled (local development) this is the real
+ * Auth.js/FastAPI account; on the deployed demo it stays the clearly
+ * labelled simulated dashboard with no server account.
+ */
+export default function AccountDashboard({ googleEnabled = false }: { googleEnabled?: boolean }) {
+  if (STORE_API_ENABLED) return <RealAccount googleEnabled={googleEnabled} />;
+  return <DemoAccountDashboard />;
 }

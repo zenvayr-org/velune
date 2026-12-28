@@ -1,9 +1,11 @@
-# VÉLUNE Store API (Phase 3 — FastAPI)
+# VÉLUNE Store API (Phase 4 — FastAPI + Auth)
 
-Development only. No public deployment, no live auth (Phase 4), no real
-payments, no AI calls (Phase 5). FastAPI is the only service that reads or
-writes Neon; Next.js proxies `/api/store/*` → FastAPI `/api/v1/*` through an
-explicit allowlist (`app/api/store/[...path]/route.ts`).
+Development only. No public deployment, no real payments, no AI calls
+(Phase 5). FastAPI is the only service that reads or writes Neon; Next.js
+proxies `/api/store/*` → FastAPI `/api/v1/*` through an explicit allowlist
+(`app/api/store/[...path]/route.ts`) and attaches a 60s EdDSA assertion
+when an Auth.js session exists. Auth architecture, env vars, Google/email
+setup and rotation: [`docs/auth.md`](auth.md).
 
 ## Run locally
 
@@ -50,10 +52,14 @@ Release expired stock reservations (repeatable, exactly-once):
 - Totals/shipping/coupons are always recomputed server-side
   (standard $18, express $42, free ≥ $400 after discount — mirrors
   `lib/cart.ts`). A client-echoed `expected_total_minor` that disagrees → 422.
-- Authorization boundary: protected routes return **401** anonymous and
-  **403** for insufficient role. There is no demo login or bypass; Phase 4
-  (Auth.js + server-to-server assertion) supplies real principals. Tests
-  inject principals via dependency overrides only.
+- Authorization: protected routes require the Next.js server-to-server
+  EdDSA assertion (verified alg/signature/issuer/audience/expiry/subject/
+  session) plus a live, unrevoked server session; roles come from the
+  database per request. **401** anonymous/invalid/revoked, **403**
+  insufficient role, other customers' records **404**. Browser identity
+  headers are rejected; there is no demo login or bypass. Internal
+  sign-in operations (`/internal/auth/*`) require scoped service auth and
+  are never proxied to the browser.
 
 ## Routes and permissions
 
@@ -79,7 +85,10 @@ Release expired stock reservations (repeatable, exactly-once):
 | CRUD `/admin/categories[/{slug}]`, `/admin/collections[/{slug}]` + product membership | admin |
 | CRUD `/admin/coupons[/{code}]` | admin |
 | GET `/admin/orders[/{id}]`, POST `/admin/orders/{id}/transition` | admin |
-| GET `/admin/customers`, `/admin/analytics/summary`, `/admin/audit-events` | admin |
+| GET `/admin/customers`, PATCH `/admin/customers/{id}/status` (disable revokes sessions) | admin |
+| GET `/admin/analytics/summary`, `/admin/audit-events` | admin |
+| POST `/me/logout`, POST `/me/password` (revokes all sessions) | customer (own) |
+| POST `/internal/auth/register|verify-email|resend-verification|verify-credentials|google|google/link|forgot-password|reset-password|logout|session` | Next.js server only (scoped service auth) |
 | GET/PATCH `/admin/reviews[/{id}]` (moderation) | admin |
 | POST `/ai/visual-search`, `/ai/semantic-search`, `/ai/stylist`, GET `/ai/similar/{slug}` | public, **503 ai_unavailable** until Phase 5 |
 
@@ -107,14 +116,19 @@ curl -X POST http://127.0.0.1:8000/api/v1/orders/<order-id>/payments/simulate \
 
 ## Frontend integration status
 
-- `lib/api/store-client.ts`: typed client; maps API products to the
-  frontend `Product` shape. `lib/useCatalog.ts` uses the real catalog only
-  when `NEXT_PUBLIC_STORE_API_ENABLED=1`, with loading/error states and no
+- `lib/api/store-client.ts`: typed client (catalog, guest cart, customer,
+  admin, checkout). `lib/useCatalog.ts` uses the real catalog only when
+  `NEXT_PUBLIC_STORE_API_ENABLED=1`, with loading/error states and no
   silent fake fallback. `components/layout/StoreApiSync.tsx` mirrors the
-  bag into a real guest cart in that mode.
+  bag into a real guest cart; `components/layout/AuthSync.tsx` merges it
+  into the customer cart once per sign-in.
+- Phase 4: Auth.js (`auth.ts`) with Credentials + Google (when configured),
+  real account dashboard (`components/account/RealAccount.tsx`), real
+  admin (`components/admin/RealAdmin.tsx`, server-gated page + API role
+  enforcement), real checkout orders with simulated payment — all only in
+  API mode.
 - The deployed Vercel demo is unchanged (env not set there): mock catalog,
   local bag/checkout, labelled simulated AI/auth/payments.
-- Remaining mocks until Phase 4/5: account + admin pages (preview-labelled
-  demo data; protected API routes exist but have no live login yet),
-  checkout UI still places local demo orders, AI Atelier/stylist/search
-  remain local simulations, reviews shown are demo aggregates.
+- Remaining mocks until Phase 5: AI Atelier/stylist/search/recommendations
+  remain local simulations; payments simulated; live Google sign-in and
+  Resend delivery pending credentials (see `docs/auth.md`).

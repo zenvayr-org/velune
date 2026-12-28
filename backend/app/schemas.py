@@ -346,3 +346,66 @@ class AiResultOut(BaseModel):
     status: Literal["unavailable"] = "unavailable"
     detail: str
     products: list[ProductOut] = []
+
+
+# ----------------------------------------------------------------------- auth
+class _AuthIn(BaseModel):
+    # extra="forbid": role/status injection attempts are rejected outright.
+    model_config = ConfigDict(extra="forbid")
+
+
+class RegisterIn(_AuthIn):
+    display_name: str = Field(min_length=2, max_length=100)
+    email: str = Field(min_length=3, max_length=320)
+    password: str = Field(min_length=1, max_length=128)
+
+
+class VerifyEmailIn(_AuthIn):
+    token: str = Field(min_length=10, max_length=512)
+
+
+class ResendVerificationIn(_AuthIn):
+    email: str = Field(min_length=3, max_length=320)
+
+
+class VerifyCredentialsIn(_AuthIn):
+    email: str = Field(min_length=3, max_length=320)
+    password: str = Field(min_length=1, max_length=128)
+
+
+class GoogleExchangeIn(_AuthIn):
+    # Provider-validated claims forwarded by the Auth.js server callback.
+    # Client-posted profile JSON is never accepted: this endpoint requires
+    # scoped service authentication from the Next.js server.
+    subject: str = Field(min_length=1, max_length=255)
+    email: str = Field(min_length=3, max_length=320)
+    email_verified: bool
+    display_name: str = Field(default="", max_length=100)
+
+
+class GoogleLinkIn(GoogleExchangeIn):
+    user_id: uuid.UUID
+    session_id: uuid.UUID
+    current_password: str | None = Field(default=None, max_length=128)
+
+
+class ForgotPasswordIn(_AuthIn):
+    email: str = Field(min_length=3, max_length=320)
+
+
+class ResetPasswordIn(_AuthIn):
+    token: str = Field(min_length=10, max_length=512)
+    new_password: str = Field(min_length=1, max_length=128)
+
+
+class ChangePasswordIn(_AuthIn):
+    current_password: str = Field(min_length=1, max_length=128)
+    new_password: str = Field(min_length=1, max_length=128)
+
+
+class InternalLogoutIn(_AuthIn):
+    session_id: uuid.UUID
+
+
+class CustomerStatusIn(_AuthIn):
+    status: Literal["active", "disabled"]

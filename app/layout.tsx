@@ -5,6 +5,7 @@ import QuickView from "@/components/catalog/QuickView";
 import SiteFooter from "@/components/layout/SiteFooter";
 import SiteHeader from "@/components/layout/SiteHeader";
 import FloatingStylist from "@/components/stylist/FloatingStylist";
+import AuthSync from "@/components/layout/AuthSync";
 import StoreApiSync from "@/components/layout/StoreApiSync";
 import StoreHydration from "@/components/layout/StoreHydration";
 import ToastViewport from "@/components/ui/ToastViewport";
@@ -56,9 +57,11 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <body>
         <StoreHydration />
         <StoreApiSync />
-        <SiteHeader />
-        {children}
-        <SiteFooter />
+        <AuthSync>
+          <SiteHeader />
+          {children}
+          <SiteFooter />
+        </AuthSync>
         <QuickView />
         <FloatingStylist />
         <ToastViewport />

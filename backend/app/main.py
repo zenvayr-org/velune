@@ -1,4 +1,4 @@
-"""VÉLUNE FastAPI app (Phase 3). Development only; not publicly deployed.
+"""VÉLUNE FastAPI app (Phase 4: commerce + auth). Development only; not deployed.
 
 Run: uvicorn app.main:app --reload --port 8000  (from backend/)
 OpenAPI: /docs and /openapi.json (disabled when APP_ENV=production).
@@ -17,13 +17,14 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from app.config import get_settings
 from app.db import make_engine, make_session_factory
 from app.errors import ApiError
-from app.routers import admin, ai, cart_checkout, customer, public
+from app import auth as auth_core
+from app.routers import admin, ai, auth, cart_checkout, customer, public
 
 logger = logging.getLogger("velune.api")
 
 
-def create_app(session_factory=None) -> FastAPI:
-    settings = get_settings()
+def create_app(session_factory=None, settings=None) -> FastAPI:
+    settings = settings or get_settings()
     is_prod = settings.app_env == "production"
 
     @asynccontextmanager
@@ -37,14 +38,17 @@ def create_app(session_factory=None) -> FastAPI:
             await engine.dispose()
 
     app = FastAPI(
-        title="VÉLUNE Store API", version="0.3.0",
-        description="Phase 3 commerce API. Payments simulated; live auth in "
-                    "Phase 4; AI endpoints unavailable until Phase 5.",
+        title="VÉLUNE Store API", version="0.4.0",
+        description="Phase 4 commerce + auth API. Payments simulated; "
+                    "AI endpoints unavailable until Phase 5.",
         docs_url=None if is_prod else "/docs",
         redoc_url=None if is_prod else "/redoc",
         openapi_url=None if is_prod else "/openapi.json",
         lifespan=lifespan)
     app.state.session_factory = session_factory
+    app.state.settings = settings
+    app.state.mail_outbox = []
+    app.state.rate_limiter = auth_core.RateLimiter()
 
     @app.middleware("http")
     async def request_context(request: Request, call_next):
@@ -88,7 +92,7 @@ def create_app(session_factory=None) -> FastAPI:
 
     @app.get("/health", tags=["health"])
     async def health():
-        return {"status": "ok", "service": "velune-api", "phase": 3}
+        return {"status": "ok", "service": "velune-api", "phase": 4}
 
     @app.get("/ready", tags=["health"])
     async def ready(request: Request):
@@ -103,7 +107,7 @@ def create_app(session_factory=None) -> FastAPI:
         return {"status": "ready"}
 
     for router in (public.router, customer.router, cart_checkout.router,
-                   admin.router, ai.router):
+                   admin.router, ai.router, auth.router):
         app.include_router(router, prefix="/api/v1")
     # Health/readiness also under /api/v1 for the Next.js proxy allowlist.
     app.add_api_route("/api/v1/health", health, methods=["GET"], tags=["health"])

@@ -114,3 +114,146 @@ export const storeApi = {
       method: "DELETE", headers: { "x-guest-cart-token": guestToken } });
   },
 };
+
+/** Phase 4: authenticated customer/admin calls (assertion attached by the
+ *  Next.js proxy from the Auth.js cookie; browser sends no identity). */
+export interface ApiProfile {
+  id: string; email: string; display_name: string; status: string;
+  email_verified: boolean; roles: string[];
+}
+export interface ApiAddress {
+  id: string; label: string; recipient_name: string; line1: string;
+  line2: string | null; city: string; postal_code: string; country: string;
+  phone: string | null; is_default: boolean;
+}
+export interface ApiOrder {
+  id: string; order_number: string; status: string; email: string;
+  currency: string; subtotal_minor: number; discount_minor: number;
+  shipping_minor: number; total_minor: number; shipping_method: string;
+  placed_at: string;
+  items: { product_slug: string; product_name: string; sku: string;
+           size: string; color: string; unit_price_minor: number;
+           quantity: number; line_total_minor: number }[];
+  payment: { method: string; status: string; is_simulated: boolean } | null;
+  address: { recipient_name: string; city: string; country: string } | null;
+  idempotent_replay?: boolean;
+}
+export interface ApiSavedLook {
+  id: string; title: string; source: string; total_minor_snapshot: number | null;
+  items: { sku: string; product_slug: string; quantity: number }[];
+}
+
+async function accountAction<T>(action: string,
+                                payload: Record<string, unknown>): Promise<T> {
+  const res = await fetch(`/api/account/${action}`, {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  const body = await res.json().catch(() => null);
+  if (!res.ok) {
+    const err = body?.error;
+    throw new StoreApiError(res.status, err?.code ?? "account_error",
+      err?.message ?? `Account request failed (${res.status}).`);
+  }
+  return body as T;
+}
+
+export const accountApi = {
+  register: (display_name: string, email: string, password: string) =>
+    accountAction<{ status: string; message: string }>(
+      "register", { display_name, email, password }),
+  verifyEmail: (token: string) =>
+    accountAction<{ status: string; email: string }>("verify-email", { token }),
+  resendVerification: (email: string) =>
+    accountAction<{ status: string; message: string }>(
+      "resend-verification", { email }),
+  forgotPassword: (email: string) =>
+    accountAction<{ status: string; message: string }>(
+      "forgot-password", { email }),
+  resetPassword: (token: string, new_password: string) =>
+    accountAction<{ status: string }>("reset-password", { token, new_password }),
+};
+
+export const customerApi = {
+  profile: () => request<ApiProfile>("me"),
+  updateProfile: (display_name: string) =>
+    request<ApiProfile>("me", { method: "PATCH", body: JSON.stringify({ display_name }) }),
+  logout: () => request<{ status: string }>("me/logout", { method: "POST", body: "{}" }),
+  changePassword: (current_password: string, new_password: string) =>
+    request<{ status: string; sign_in_again: boolean }>("me/password", {
+      method: "POST", body: JSON.stringify({ current_password, new_password }) }),
+  addresses: () => request<ApiAddress[]>("me/addresses"),
+  createAddress: (a: Omit<ApiAddress, "id">) =>
+    request<ApiAddress>("me/addresses", { method: "POST", body: JSON.stringify(a) }),
+  updateAddress: (id: string, a: Omit<ApiAddress, "id">) =>
+    request<ApiAddress>(`me/addresses/${id}`,
+      { method: "PATCH", body: JSON.stringify(a) }),
+  deleteAddress: (id: string) =>
+    request<null>(`me/addresses/${id}`, { method: "DELETE" }),
+  preferences: () => request<{ sizes: string[]; colours: string[];
+    occasions: string[]; newsletter: boolean; order_updates: boolean }>("me/preferences"),
+  putPreferences: (p: { sizes: string[]; colours: string[]; occasions: string[];
+                        newsletter: boolean; order_updates: boolean }) =>
+    request<typeof p>("me/preferences", { method: "PUT", body: JSON.stringify(p) }),
+  wishlist: () => request<ApiProduct[]>("me/wishlist"),
+  addWishlist: (product_slug: string) =>
+    request<unknown>("me/wishlist",
+      { method: "POST", body: JSON.stringify({ product_slug }) }),
+  removeWishlist: (product_slug: string) =>
+    request<null>(`me/wishlist/${product_slug}`, { method: "DELETE" }),
+  savedLooks: () => request<ApiSavedLook[]>("me/saved-looks"),
+  createSavedLook: (title: string, source: string,
+                    items: { sku: string; quantity: number }[]) =>
+    request<ApiSavedLook>("me/saved-looks",
+      { method: "POST", body: JSON.stringify({ title, source, items }) }),
+  deleteSavedLook: (id: string) =>
+    request<null>(`me/saved-looks/${id}`, { method: "DELETE" }),
+  orders: () => request<ApiPage<ApiOrder>>("me/orders?page=1&page_size=50"),
+  mergeGuestCart: (guest_cart_id: string, guest_token: string) =>
+    request<ApiCart & { adjustments: { sku: string; wanted: number; kept: number }[] }>(
+      "carts/merge", { method: "POST",
+        body: JSON.stringify({ guest_cart_id, guest_token }) }),
+  createCart: () => request<ApiCart>("carts", { method: "POST", body: "{}" }),
+  addItem: (cartId: string, sku: string, quantity: number, guestToken?: string) =>
+    request<ApiCart>(`carts/${cartId}/items`, { method: "POST",
+      body: JSON.stringify({ sku, quantity }),
+      headers: guestToken ? { "x-guest-cart-token": guestToken } : {} }),
+  applyCoupon: (cartId: string, code: string, guestToken?: string) =>
+    request<ApiCart>(`carts/${cartId}/coupon`, { method: "POST",
+      body: JSON.stringify({ code }),
+      headers: guestToken ? { "x-guest-cart-token": guestToken } : {} }),
+  checkout: (payload: Record<string, unknown>, idempotencyKey: string,
+             guestToken?: string) =>
+    request<ApiOrder>("checkout", { method: "POST",
+      body: JSON.stringify(payload),
+      headers: { "idempotency-key": idempotencyKey,
+                 ...(guestToken ? { "x-guest-cart-token": guestToken } : {}) } }),
+  simulatePayment: (orderId: string, outcome: string, guestToken?: string) =>
+    request<ApiOrder>(`orders/${orderId}/payments/simulate`, { method: "POST",
+      body: JSON.stringify({ outcome }),
+      headers: guestToken ? { "x-guest-cart-token": guestToken } : {} }),
+};
+
+export const adminApi = {
+  analytics: () => request<Record<string, unknown>>("admin/analytics/summary"),
+  products: () => request<ApiPage<ApiProduct>>("admin/products?page=1&page_size=100"),
+  patchProduct: (slug: string, patch: Record<string, unknown>) =>
+    request<ApiProduct>(`admin/products/${slug}`,
+      { method: "PATCH", body: JSON.stringify(patch) }),
+  patchVariant: (sku: string, patch: Record<string, unknown>) =>
+    request<unknown>(`admin/variants/${encodeURIComponent(sku)}`,
+      { method: "PATCH", body: JSON.stringify(patch) }),
+  orders: () => request<ApiPage<ApiOrder>>("admin/orders?page=1&page_size=50"),
+  transitionOrder: (id: string, status: string) =>
+    request<ApiOrder>(`admin/orders/${id}/transition`,
+      { method: "POST", body: JSON.stringify({ status }) }),
+  customers: () => request<ApiPage<Record<string, unknown>>>(
+    "admin/customers?page=1&page_size=50"),
+  setCustomerStatus: (id: string, status: "active" | "disabled") =>
+    request<Record<string, unknown>>(`admin/customers/${id}/status`,
+      { method: "PATCH", body: JSON.stringify({ status }) }),
+  coupons: () => request<Record<string, unknown>[]>("admin/coupons"),
+  createCoupon: (code: string, percent_off: number) =>
+    request<Record<string, unknown>>("admin/coupons",
+      { method: "POST", body: JSON.stringify({ code, percent_off }) }),
+};

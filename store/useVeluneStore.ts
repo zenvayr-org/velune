@@ -32,6 +32,7 @@ interface VeluneState {
   extraCategories: string[];
   setExtraCategories: (c: string[]) => void;
   setUser: (user: DemoUser | null) => void;
+  clearPrivateData: () => void;
   updateProfile: (name: string, email: string) => void;
   saveAddress: (address: Address) => void;
   removeAddress: (id: string) => void;
@@ -201,6 +202,13 @@ export const useVeluneStore = create<VeluneState>()(
   orderStatuses: {}, reviewStates: {}, storeSettings: DEFAULT_SETTINGS, extraCategories: [],
   setExtraCategories: (extraCategories) => set({ extraCategories }),
   setUser: (user) => set({ user }),
+  // Logout (real auth): drop every private slice so the next customer on
+  // this browser never sees the previous customer's data.
+  clearPrivateData: () => set({
+    user: null, addresses: [], demoOrders: [], orderStatuses: {},
+    wishlist: [], savedOutfits: [], savedLooks: [],
+    preferences: DEFAULT_PREFERENCES, bag: [], discountCode: "",
+  }),
   updateProfile: (name, email) => set((st) => ({ user: st.user ? { ...st.user, name, email } : st.user })),
   saveAddress: (address) => set((st) => ({ addresses: st.addresses.some((a) => a.id === address.id) ? st.addresses.map((a) => a.id === address.id ? address : a) : [...st.addresses, address] })),
   removeAddress: (id) => set((st) => ({ addresses: st.addresses.filter((a) => a.id !== id) })),

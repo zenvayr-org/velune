@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { Drawer, Modal } from "@/components/ui/Dialog";
+import { colourwayFilter } from "@/lib/assets";
 import { money } from "@/lib/format";
 import { mockProducts, productById } from "@/lib/mock-data";
 import { bagCount, useVeluneStore } from "@/store/useVeluneStore";
@@ -63,10 +64,16 @@ export default function SiteHeader() {
       <header
         className={`fixed inset-x-0 top-0 z-40 transition-all duration-500 ${
           scrolled
-            ? "glass-panel border-x-0 border-t-0 shadow-[0_10px_40px_rgb(57_21_44/0.08)]"
-            : "border-b border-transparent bg-transparent"
+            ? "border-b border-white/70 bg-[rgb(250_246_242/0.94)] shadow-[0_12px_40px_rgb(57_21_44/0.14)] backdrop-blur-xl backdrop-saturate-150"
+            : "border-b border-transparent bg-transparent [text-shadow:0_1px_12px_rgb(250_246_242/0.9)]"
         }`}
       >
+        {!scrolled && (
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-24 bg-gradient-to-b from-blush-100/80 to-transparent"
+          />
+        )}
         <div className="mx-auto flex h-[72px] w-full max-w-[1600px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-10">
           <div className="flex items-center gap-2">
             <button
@@ -264,7 +271,8 @@ export default function SiteHeader() {
                         backgroundImage: `url("${image.src}")`,
                         backgroundSize: image.crop?.size ?? "cover",
                         backgroundPosition: image.crop?.position ?? "center",
-                        filter: image.filter,
+                        filter:
+                          colourwayFilter(variant?.color) ?? image.filter,
                       }}
                     />
                     <div className="min-w-0 flex-1">

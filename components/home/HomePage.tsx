@@ -14,10 +14,11 @@ import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import ProductCard from "@/components/ui/ProductCard";
 import { Chip } from "@/components/ui/GlassPanel";
 import {
-  REFERENCE_PORTRAIT,
+  COLOURWAY_FILTERS,
   RUNWAY_HERO,
   RUNWAY_PORTRAIT,
-  RUNWAY_PORTRAIT_EAST,
+  RUNWAY_PORTRAIT_CLOSE,
+  RUNWAY_PORTRAIT_RIGHT,
 } from "@/lib/assets";
 import { money } from "@/lib/format";
 import {
@@ -95,7 +96,7 @@ function SectionHead({
 }
 
 const container = "mx-auto w-full max-w-[1600px] px-4 sm:px-6 lg:px-10";
-const sectionPad = "py-16 sm:py-24";
+const sectionPad = "py-12 sm:py-16";
 
 /* ------------------------------------------------------------------ Hero */
 function Hero() {
@@ -112,18 +113,27 @@ function Hero() {
     <section
       ref={ref}
       aria-label="VÉLUNE runway hero"
-      className="relative min-h-svh overflow-hidden"
+      className="relative min-h-svh overflow-hidden bg-[linear-gradient(160deg,#f1e2ec_0%,#eadce8_45%,#d8c9e8_100%)]"
     >
       <motion.div
         aria-hidden
         style={{ y: bgY }}
-        className="absolute inset-0 -top-[8%] bg-cover bg-[center_18%]"
+        className="absolute inset-0 -top-[8%]"
       >
-        <div
-          className="h-full w-full bg-cover bg-[center_18%]"
-          style={{ backgroundImage: `url("${RUNWAY_HERO}")` }}
+        {/* eslint-disable-next-line @next/next/no-img-element -- hero artwork is a Cloudinary delivery URL; a plain img with fetchPriority paints before hydration */}
+        <img
+          src={RUNWAY_HERO}
+          alt=""
+          fetchPriority="high"
+          loading="eager"
+          decoding="async"
+          className="h-full w-full object-cover object-[center_18%]"
         />
       </motion.div>
+      <div
+        aria-hidden
+        className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-blush-100/70 to-transparent"
+      />
       <div
         aria-hidden
         className="absolute inset-0 bg-gradient-to-r from-blush-200/70 via-blush-200/10 to-transparent"
@@ -138,9 +148,9 @@ function Hero() {
         className={`${container} relative flex min-h-svh flex-col justify-end pb-24 pt-32 sm:justify-center sm:pb-16`}
       >
         <motion.div
-          initial={reduce ? false : { opacity: 0, y: 34 }}
+          initial={reduce ? false : { opacity: 0, y: 18 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 1, ease: EASE }}
+          transition={{ duration: 0.7, ease: EASE }}
           className="max-w-[640px]"
         >
           <p className="eyebrow flex items-center gap-2 text-ink-soft">
@@ -225,16 +235,16 @@ function StylistIntro() {
   );
 
   return (
-    <section id="stylist" className={`${container} ${sectionPad} scroll-mt-20`}>
+    <section id="stylist" className={`${container} ${sectionPad} scroll-mt-20 pt-0`}>
       <div className="glass-panel grid overflow-hidden rounded-[1.8rem] lg:grid-cols-2">
         <div className="relative min-h-[320px] lg:min-h-[560px]">
           <div
             role="img"
-            aria-label="Editorial portrait in soft ivory light"
-            className="absolute inset-0 bg-cover bg-center"
+            aria-label="Model in scarlet tailoring on the mirrored runway"
+            className="absolute inset-0 bg-cover bg-[center_20%]"
             style={{
-              backgroundImage: `url("${REFERENCE_PORTRAIT}")`,
-              filter: "saturate(0.6) brightness(1.05)",
+              backgroundImage: `url("${RUNWAY_PORTRAIT_RIGHT}")`,
+              filter: "saturate(0.72) brightness(1.04)",
             }}
           />
           <span className="glass-soft eyebrow absolute top-5 left-5 rounded-full px-4 py-2">
@@ -321,11 +331,7 @@ function StylistIntro() {
 }
 
 /* ------------------------------------------------------------ Shop the look */
-const LOOK_FILTERS: Record<string, string> = {
-  scarlet: "none",
-  midnight: "hue-rotate(215deg) saturate(0.55) brightness(0.72)",
-  plum: "hue-rotate(-38deg) saturate(0.8) brightness(0.82)",
-};
+const LOOK_FILTERS = COLOURWAY_FILTERS;
 
 function ShopTheLook() {
   const [lookId, setLookId] = useState("scarlet");
@@ -349,7 +355,7 @@ function ShopTheLook() {
   };
 
   return (
-    <section id="shop-look" className={`${container} ${sectionPad} scroll-mt-20`}>
+    <section id="shop-look" className={`${container} ${sectionPad} scroll-mt-20 pt-0`}>
       <SectionHead
         eyebrow="Interactive"
         title="Shop"
@@ -523,7 +529,7 @@ function Newsletter() {
   };
 
   return (
-    <section id="newsletter" className={`${container} ${sectionPad} scroll-mt-20`}>
+    <section id="newsletter" className={`${container} ${sectionPad} scroll-mt-20 pt-0`}>
       <Reveal className="glass-panel mx-auto max-w-3xl rounded-[1.8rem] px-6 py-12 text-center sm:px-12">
         <p className="eyebrow text-ink-muted">The VÉLUNE letter</p>
         <h2 className="display-title mt-3 text-[38px] sm:text-[50px]">
@@ -586,13 +592,26 @@ export default function HomePage() {
         .map((id) => productById(id)?.category)
         .filter(Boolean) as string[],
     );
-    const pool =
-      wishedCategories.size > 0
-        ? mockProducts.filter(
-            (p) => wishedCategories.has(p.category) && !wishlist.includes(p.id),
-          )
-        : trendingProducts;
-    return (pool.length >= 4 ? pool : [...pool, ...trendingProducts])
+    // Default picks deliberately differ from Trending's first four so the
+    // two rows never repeat; wishlist activity reorders toward its
+    // categories while keeping the rows distinct.
+    const trendingIds = new Set(trendingProducts.slice(0, 4).map((p) => p.id));
+    const editorialPicks = [
+      "lavender-evening-blazer",
+      "plum-trousers",
+      "mini-tote",
+      "ivory-editorial-look",
+    ]
+      .map((id) => productById(id))
+      .filter((p): p is NonNullable<typeof p> => Boolean(p));
+    const wished = mockProducts.filter(
+      (p) =>
+        wishedCategories.has(p.category) &&
+        !wishlist.includes(p.id) &&
+        !trendingIds.has(p.id),
+    );
+    return [...wished, ...editorialPicks, ...mockProducts]
+      .filter((p) => !trendingIds.has(p.id))
       .filter((p, i, arr) => arr.findIndex((x) => x.id === p.id) === i)
       .slice(0, 4);
   })();
@@ -705,7 +724,7 @@ export default function HomePage() {
               eyebrow: "Men",
               title: "Midnight",
               italic: "tailoring.",
-              image: RUNWAY_PORTRAIT_EAST,
+              image: RUNWAY_PORTRAIT_CLOSE,
               filter: "hue-rotate(215deg) saturate(0.5) brightness(0.7)",
               alt: "Men's midnight tailoring on the runway",
             },

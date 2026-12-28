@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import SiteFooter from "@/components/layout/SiteFooter";
 import SiteHeader from "@/components/layout/SiteHeader";
 import ToastViewport from "@/components/ui/ToastViewport";
+import { RUNWAY_HERO } from "@/lib/assets";
 import "./globals.css";
 
 const playfair = Playfair_Display({
@@ -37,6 +38,9 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" className={`${playfair.variable} ${inter.variable}`}>
+      <head>
+        <link rel="preload" as="image" href={RUNWAY_HERO} fetchPriority="high" />
+      </head>
       <body>
         <SiteHeader />
         {children}

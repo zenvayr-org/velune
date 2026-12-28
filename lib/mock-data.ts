@@ -1,10 +1,10 @@
 import {
   REFERENCE_IMAGE,
-  REFERENCE_PORTRAIT,
-  RUNWAY_IMAGE,
   RUNWAY_PORTRAIT,
-  RUNWAY_PORTRAIT_EAST,
-  RUNWAY_PORTRAIT_WEST,
+  RUNWAY_PORTRAIT_CLOSE,
+  RUNWAY_PORTRAIT_LEFT,
+  RUNWAY_PORTRAIT_RIGHT,
+  RUNWAY_PORTRAIT_TIGHT,
 } from "./assets.ts";
 import type { Collection, Look, Product } from "./types";
 
@@ -169,8 +169,8 @@ export const mockProducts: Product[] = [
     occasion: ["gallery", "day"],
     images: [
       {
-        src: REFERENCE_PORTRAIT,
-        alt: "Ivory editorial portrait",
+        src: RUNWAY_PORTRAIT_LEFT,
+        alt: "Soft-light editorial look on the runway",
         filter: "saturate(0.55) brightness(1.06)",
       },
     ],
@@ -244,7 +244,7 @@ export const mockProducts: Product[] = [
     occasion: ["business", "evening"],
     images: [
       {
-        src: RUNWAY_PORTRAIT_EAST,
+        src: RUNWAY_PORTRAIT_CLOSE,
         alt: "Midnight suit on the runway",
         filter: "hue-rotate(215deg) saturate(0.5) brightness(0.7)",
       },
@@ -269,7 +269,7 @@ export const mockProducts: Product[] = [
     occasion: ["fashion week", "evening"],
     images: [
       {
-        src: RUNWAY_PORTRAIT_WEST,
+        src: RUNWAY_PORTRAIT_TIGHT,
         alt: "Plum editorial look on the runway",
         filter: "hue-rotate(-38deg) saturate(0.8) brightness(0.85)",
       },
@@ -298,8 +298,8 @@ export const mockCollections: Collection[] = [
     name: "Evening Tailoring",
     tagline: "Midnight lines for after dark",
     image: {
-      src: RUNWAY_PORTRAIT_EAST,
-      alt: "Midnight evening tailoring",
+      src: RUNWAY_PORTRAIT_CLOSE,
+      alt: "Midnight evening tailoring, model in frame",
       filter: "hue-rotate(215deg) saturate(0.5) brightness(0.7)",
     },
   },
@@ -309,8 +309,8 @@ export const mockCollections: Collection[] = [
     name: "Soft Light",
     tagline: "Ivory and lavender, worn softly",
     image: {
-      src: REFERENCE_PORTRAIT,
-      alt: "Soft ivory editorial portrait",
+      src: RUNWAY_PORTRAIT_LEFT,
+      alt: "Soft-light tailoring on the runway",
       filter: "saturate(0.55) brightness(1.06)",
     },
   },
@@ -319,7 +319,11 @@ export const mockCollections: Collection[] = [
     slug: "runway-icons",
     name: "Runway Icons",
     tagline: "The looks that opened the show",
-    image: { src: RUNWAY_IMAGE, alt: "Runway icon look in scarlet" },
+    image: {
+      src: RUNWAY_PORTRAIT_RIGHT,
+      alt: "Runway icon look, model against the metallic ribbon",
+      filter: "saturate(1.08) contrast(1.04)",
+    },
   },
 ];
 

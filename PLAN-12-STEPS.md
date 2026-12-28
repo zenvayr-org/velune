@@ -65,7 +65,11 @@ $520 with Scarlet/Midnight/Plum, trending, men/women editorial,
 recommendations preview, local-only newsletter, footer) plus honest
 destination routes /collections /men /women /atelier /saved-looks /account
 /search. Pushed to github.com/zenvayr-org/velune and deployed to Vercel
-production for Step 2. Mobile visual check by parent after deploy.
+production for Step 2. Desktop visual check done; visual defects fixed
+(opaque scrolled header, clean runway crops instead of reference-UI
+screenshot, de-duplicated cards/recommendations, aligned product cards,
+colourway bag thumbnails, tighter section spacing, hero preload).
+Mobile visual still unverified (browser cannot resize).
 Step 3 is next — do not start it until the user asks.
 Delivery rule (user, 2026-12-28): when each step is complete, push the code to
 github.com/zenvayr-org/velune AND deploy to Vercel — for every step, not only

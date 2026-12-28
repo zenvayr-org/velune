@@ -20,19 +20,25 @@ export default function ProductCard({ product }: { product: Product }) {
   return (
     <article className="group">
       <div className="glass-soft relative overflow-hidden rounded-[1.2rem]">
-        <div
-          role="img"
-          aria-label={image.alt}
-          className={`w-full bg-cover bg-center transition duration-700 group-hover:scale-[1.03] ${
-            image.crop ? "aspect-[156/148]" : "aspect-[3/4]"
-          }`}
-          style={{
-            backgroundImage: `url("${image.src}")`,
-            backgroundSize: image.crop?.size ?? "cover",
-            backgroundPosition: image.crop?.position ?? "center",
-            filter: image.filter,
-          }}
-        />
+        {/* Fixed 3/4 image area so grid rows align; garment-thumbnail
+            crops keep their native 156/148 window centred inside it. */}
+        <div className="relative aspect-[3/4] w-full">
+          <div
+            role="img"
+            aria-label={image.alt}
+            className={`absolute bg-cover bg-center transition duration-700 group-hover:scale-[1.03] ${
+              image.crop
+                ? "inset-x-0 top-1/2 aspect-[156/148] -translate-y-1/2"
+                : "inset-0"
+            }`}
+            style={{
+              backgroundImage: `url("${image.src}")`,
+              backgroundSize: image.crop?.size ?? "cover",
+              backgroundPosition: image.crop?.position ?? "center",
+              filter: image.filter,
+            }}
+          />
+        </div>
         {product.isNew && (
           <span className="eyebrow absolute top-3 left-3 rounded-full bg-white/80 px-3 py-1 text-[10px] backdrop-blur">
             New

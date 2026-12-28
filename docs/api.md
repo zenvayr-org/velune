@@ -95,6 +95,10 @@ Release expired stock reservations (repeatable, exactly-once):
 | GET `/ai/recommendations`, POST `/ai/events` | principal-only personal feed / deduplicated events; guest via hashed `x-guest-session`; `user_id` param rejected (5.4) |
 | PUT/DELETE `/ai/admin/products/{slug}/colors`, POST `.../colors/extract` | admin colour override / K-Means extraction, audited (5.4) |
 | POST `/ai/stylist` | public catalog-grounded stylist (5.5): local planner default; optional Gemini selection behind server-only `GEMINI_STYLIST_ENABLED` (default off, key FastAPI-only); budget/currency/stock enforced in backend |
+| POST/GET `/ai/admin/products/{slug}/assistant/drafts` | admin (5.6): create/list reviewable assistant drafts; duplicate request returns open draft |
+| GET `/ai/admin/assistant/drafts/{id}` | admin: resumable draft + progress/reindex state |
+| PATCH `/ai/admin/assistant/drafts/{id}/suggestions/{key}` | admin: edit/approve/reject one suggestion (source shown per field) |
+| POST `/ai/admin/assistant/drafts/{id}/retry\|approve\|reject\|reindex` | admin: regenerate preserving manual review; commit approved fields + audit + embeddings pending + background reindex; reject leaves catalog untouched; stale approval 409 |
 
 Every admin mutation writes an `admin_audit_events` row with the actor.
 Other customers' records return 404 (privacy-preserving).

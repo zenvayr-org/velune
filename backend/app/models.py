@@ -831,6 +831,53 @@ class ProductColor(Base):
     updated_at: Mapped[datetime] = _updated()
 
 
+class AdminProductDraft(Base):
+    """Reviewable admin-assistant draft (Phase 5.6).
+
+    Persisted so unfinished review is resumable after restart. Suggestions
+    carry per-field source (model/catalog/rules/manual) and review status;
+    nothing reaches the catalog until explicit approval. The source
+    fingerprint blocks stale approval after the product changes.
+    """
+
+    __tablename__ = "admin_product_drafts"
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('generating','ready','partial_failed','approved',"
+            "'rejected','stale','failed')",
+            name="ck_admin_drafts_status"),
+        CheckConstraint(
+            "reindex_status IN ('not_required','pending','running',"
+            "'ready','failed')",
+            name="ck_admin_drafts_reindex_status"),
+        Index("ix_admin_drafts_product_status", "product_id", "status"),
+        Index("ix_admin_drafts_created_by", "created_by", "created_at"),
+    )
+
+    id: Mapped[uuid.UUID] = _pk()
+    product_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("products.id", ondelete="CASCADE"), nullable=False)
+    created_by: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"))
+    status: Mapped[str] = mapped_column(
+        String(24), default="generating", server_default=text("'generating'"),
+        nullable=False)
+    source_fingerprint: Mapped[str] = mapped_column(String(128), nullable=False)
+    source_snapshot: Mapped[dict | None] = mapped_column(JSONB)
+    suggestions: Mapped[list | None] = mapped_column(JSONB)
+    progress: Mapped[dict | None] = mapped_column(JSONB)
+    applied: Mapped[dict | None] = mapped_column(JSONB)
+    assistant_version: Mapped[str] = mapped_column(
+        String(64), default="", server_default=text("''"), nullable=False)
+    reindex_status: Mapped[str] = mapped_column(
+        String(24), default="not_required",
+        server_default=text("'not_required'"), nullable=False)
+    reindex_error: Mapped[str | None] = mapped_column(Text)
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = _created()
+    updated_at: Mapped[datetime] = _updated()
+
+
 # Chat history is intentionally NOT modelled yet: the frontend stylist keeps
 # history locally and Phase 2 does not require persistent chat storage.
 # Revisit in the AI phase if product decides history must persist.

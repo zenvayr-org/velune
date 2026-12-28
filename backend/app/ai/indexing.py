@@ -144,11 +144,14 @@ class IndexReport:
             f"elapsed_s={self.elapsed_s:.1f} dry_run={self.dry_run}")
 
 
-async def _catalog(session: AsyncSession, limit: int | None):
+async def _catalog(session: AsyncSession, limit: int | None,
+                   product_ids: list[uuid.UUID] | None = None):
     stmt = (select(m.Product).where(m.Product.status == "published")
             .options(selectinload(m.Product.variants),
                      selectinload(m.Product.images))
             .order_by(m.Product.slug))
+    if product_ids:
+        stmt = stmt.where(m.Product.id.in_(product_ids))
     if limit:
         stmt = stmt.limit(limit)
     products = list((await session.execute(stmt)).scalars().all())
@@ -203,6 +206,7 @@ async def stale_embeddings(session: AsyncSession, product_id: uuid.UUID,
 
 
 async def index_catalog(session: AsyncSession, *, limit: int | None = None,
+                        product_ids: list[uuid.UUID] | None = None,
                         dry_run: bool = False, resume: bool = False,
                         retry_failed: bool = False, batch_size: int = 8,
                         kinds: tuple[str, ...] = ("text", "image"),
@@ -216,14 +220,14 @@ async def index_catalog(session: AsyncSession, *, limit: int | None = None,
     preproc = manifest.get("preprocessing_version", "")
     specs = {k: manifest["models"][k] for k in kinds}
     engine = engine or get_engine()
-    products, cats, colls, tags = await _catalog(session, limit)
+    products, cats, colls, tags = await _catalog(session, limit, product_ids)
     report.products = len(products)
-    product_ids = {p.id for p in products}
+    catalog_ids = {p.id for p in products}
 
     existing = {}
-    if product_ids:
+    if catalog_ids:
         rows = (await session.execute(select(m.ProductEmbedding).where(
-            m.ProductEmbedding.product_id.in_(product_ids)))).scalars().all()
+            m.ProductEmbedding.product_id.in_(catalog_ids)))).scalars().all()
         for r in rows:
             existing[(r.kind, r.product_id, r.product_image_id,
                       r.model_id, r.model_version)] = r
@@ -372,13 +376,13 @@ async def index_catalog(session: AsyncSession, *, limit: int | None = None,
         from sqlalchemy import or_
         result = await session.execute(stale_stmt.where(or_(*conditions)))
         report.staled += result.rowcount or 0
-        if limit is None:  # full run: stale rows whose source vanished
+        if limit is None and not product_ids:  # full run only
             live_images = {img.id for p in products for img in p.images}
             rows = (await session.execute(select(m.ProductEmbedding).where(
                 m.ProductEmbedding.status != "stale",
                 m.ProductEmbedding.kind.in_(kinds)))).scalars().all()
             for r in rows:
-                if r.product_id not in product_ids or (
+                if r.product_id not in catalog_ids or (
                         r.kind == "image" and r.product_image_id not in live_images):
                     r.status, r.is_active = "stale", False
                     report.staled += 1

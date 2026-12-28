@@ -424,3 +424,91 @@ rule-based mock.
 Admin product assistant draft (colours/tags/title/description) under
 the same Gemini restrictions; SigLIP text encoder decision for
 zero-shot labels.
+
+## 5.6 — Admin product assistant ✅ (real local; Gemini mocked)
+
+### Draft workflow
+- Migration `0006_admin_product_drafts`: persisted drafts (suggestions
+  JSONB with per-field source + review status, source fingerprint +
+  snapshot, progress/retry state, applied fields, reindex state), so
+  unfinished review is resumable after restart. Duplicate create for the
+  same source returns the open draft (`duplicate: true`); `force`
+  regenerates.
+- Routes (admin role enforced by FastAPI on every route; customer 403,
+  anonymous 401; allowlisted Next.js `/api/store` proxy):
+  `POST/GET /ai/admin/products/{slug}/assistant/drafts`,
+  `GET /ai/admin/assistant/drafts/{id}`,
+  `PATCH .../suggestions/{key}` (edit/approve/reject each),
+  `POST .../retry|approve|reject|reindex`.
+- Suggestions: title, description, tags, colours, category — each with
+  `source` (`model`/`catalog`/`rules`/`manual`), `source_detail`,
+  current value and review status. Colours are deterministic K-Means
+  extraction (5.4) from the first product image, falling back to
+  approved variant swatches (`catalog`) when image processing fails —
+  draft becomes `partial_failed` with progress + retry, editor never
+  blocked. Tags/category come only from the curated taxonomy matched
+  against approved catalog text. Title/description are composed from
+  approved fields only. Nothing invents fabric composition, sizes,
+  stock, brand claims or prices; edited/Gemini wording containing such
+  claims (not already approved text) is rejected/discarded.
+- Manual corrections are marked `source: manual` and preserved across
+  retry/regeneration, as are approvals/rejections. Approving commits
+  only approved/edited fields (title/description/category/tags added,
+  colours as admin override), writes an audit event with actor +
+  per-field sources, marks text+image embeddings pending and triggers
+  safe background reindexing for that product only
+  (`index_catalog(product_ids=...)`, repeatable; failure leaves
+  `reindex_status: failed` + retry endpoint, catalog reads unaffected).
+  Duplicate approval is idempotent (one audit event). A rejected draft
+  leaves the public catalog untouched. If the source product changed
+  since generation, approval is blocked with `409 stale_draft` until
+  retry regenerates against the new source.
+
+### Zero-shot labels decision: manual/curated
+The pinned SigLIP 2 artifact is vision-only. No verified compatible
+SigLIP text encoder (paired checkpoint + tokenizer + logit
+calibration) is in the model manifest, so image-based zero-shot labels
+are **not** implemented; category/tag suggestions are curated rules and
+the draft progress payload says so (`zero_shot_labels:
+manual_curated`). MiniLM vectors are never compared against SigLIP
+image embeddings. Adding zero-shot later requires pinning the paired
+text encoder in the manifest with checksums, tokenizer/preprocessing
+verification and a labelled smoke test before any label is shown.
+
+### Gemini wording (optional, DEFAULT OFF)
+- Separate server-only flag `GEMINI_ADMIN_ENABLED=false`; same key,
+  model, timeout and size limits as 5.5. Only allowlisted nonpersonal
+  catalog fields are sent (name/category/gender/approved fabric/
+  colours/tags/description — never prices, stock, sizes, customer data,
+  chat or images). Structured `{title, description}` output is
+  validated; invented claims discard the wording and rules text is
+  used, labelled in the draft progress. Mocked in tests; no live call.
+
+### Frontend (API mode; demo unchanged and labelled)
+RealAdmin gains an **Assistant** tab (`components/admin/AssistantPanel.tsx`):
+choose product, generate/resume draft, progress + image-error + reindex
+state, per-suggestion source/status badges, approve/reject/manual edit
+(title/description), retry generation, approve draft, reject draft,
+retry reindex. Demo admin keeps its labelled simulated assistant.
+
+### Tests
+- Backend **71/71** on a fresh disposable PG+pgvector (63 regression +
+  8 new `test_phase5_assistant.py`: customer/anonymous denial, valid
+  draft sources + no invented claims + duplicate + resumable list,
+  rejection untouched + manual correction preserved across retry +
+  invented-claim/non-curated edits 422, approval commits approved-only
+  with audit + embeddings pending + background reindex + duplicate
+  approval idempotent + approved title found via storefront search,
+  stale approval 409 then retry unblocks, failed image partial +
+  swatch fallback + retry after fix, mocked Gemini wording +
+  invented-claim discard + payload privacy, wording validator).
+- Frontend tests **28/28**, typecheck ✅ lint ✅ production build ✅
+  (demo mode).
+- Skipped/unverified: live Gemini wording (mocked; flag off, no key in
+  backend env), extraction quality on real per-product photos (catalog
+  is shared-artwork crops; swatches preferred), live browser check of
+  the Assistant tab (needs local FastAPI+Next API mode; endpoints and
+  panel covered by API tests + typecheck/build).
+
+### Next dependency (5.7)
+Evaluation + 4 GiB server budget review. Not started.

@@ -419,6 +419,48 @@ class ProductColorsOut(BaseModel):
     colors: list[ProductColorOut] = []
 
 
+class AssistantDraftCreateIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    force: bool = False  # duplicate request returns the open draft
+
+
+class AssistantSuggestionUpdateIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    action: Literal["approve", "reject", "edit"]
+    value: Any = None  # required for edit; validated per suggestion key
+
+
+class AssistantSuggestionOut(BaseModel):
+    id: str
+    key: str
+    value: Any = None
+    current_value: Any = None
+    source: Literal["model", "catalog", "rules", "manual"]
+    source_detail: str = ""
+    status: Literal["pending", "approved", "rejected", "edited"] = "pending"
+    edited_value: Any = None
+
+
+class AssistantDraftOut(BaseModel):
+    """Reviewable admin draft (5.6). Nothing is committed until approval;
+    every suggestion shows its source."""
+    id: uuid.UUID
+    product_slug: str
+    status: str
+    suggestions: list[AssistantSuggestionOut] = []
+    progress: dict[str, Any] = {}
+    source_fingerprint: str
+    reindex_status: str = "not_required"
+    reindex_error: str | None = None
+    applied: dict[str, Any] = {}
+    duplicate: bool = False
+    created_at: datetime | None = None
+    updated_at: datetime | None = None
+    reviewed_at: datetime | None = None
+
+
 class StylistPreferencesIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 

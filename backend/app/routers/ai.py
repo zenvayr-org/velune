@@ -267,3 +267,161 @@ async def stylist(request: Request, payload: s.StylistIn,
         preferences=(payload.preferences.model_dump()
                      if payload.preferences else None),
         history_texts=history_texts)
+
+
+# ------------------------------------------------- 5.6 admin assistant
+from fastapi import BackgroundTasks  # noqa: E402
+
+from app.ai import assistant as ai_assistant  # noqa: E402
+
+
+async def _draft_or_404(session, draft_id: str):
+    import uuid as _uuid
+    try:
+        parsed = _uuid.UUID(draft_id)
+    except ValueError:
+        raise ApiError(404, "not_found", "Draft not found.")
+    draft = await session.get(m.AdminProductDraft, parsed)
+    if draft is None:
+        raise ApiError(404, "not_found", "Draft not found.")
+    product = (await session.execute(
+        select(m.Product).options(*svc.PRODUCT_LOAD)
+        .where(m.Product.id == draft.product_id))).scalar_one()
+    return draft, product
+
+
+@router.post("/admin/products/{slug}/assistant/drafts",
+             response_model=s.AssistantDraftOut)
+async def create_assistant_draft(
+    request: Request, slug: str,
+    payload: s.AssistantDraftCreateIn | None = None,
+    principal: Principal = Depends(require_admin),
+    session: AsyncSession = Depends(get_session),
+):
+    """Generate a reviewable draft. Duplicate requests for the same
+    source return the open draft; catalog is untouched until approval."""
+    product = await ai_assistant.get_product(session, slug)
+    draft, duplicate = await ai_assistant.create_draft(
+        session, product, principal.user_id, settings_for(request),
+        force=bool(payload and payload.force))
+    return {**ai_assistant.draft_out(draft, slug), "duplicate": duplicate}
+
+
+@router.get("/admin/products/{slug}/assistant/drafts",
+            response_model=list[s.AssistantDraftOut])
+async def list_assistant_drafts(
+    slug: str, principal: Principal = Depends(require_admin),
+    session: AsyncSession = Depends(get_session),
+):
+    """Resumable drafts for this product, newest first."""
+    product = await ai_assistant.get_product(session, slug)
+    drafts = (await session.execute(
+        select(m.AdminProductDraft)
+        .where(m.AdminProductDraft.product_id == product.id)
+        .order_by(m.AdminProductDraft.created_at.desc()).limit(20)
+    )).scalars().all()
+    return [ai_assistant.draft_out(d, slug) for d in drafts]
+
+
+@router.get("/admin/assistant/drafts/{draft_id}",
+            response_model=s.AssistantDraftOut)
+async def get_assistant_draft(
+    draft_id: str, principal: Principal = Depends(require_admin),
+    session: AsyncSession = Depends(get_session),
+):
+    draft, product = await _draft_or_404(session, draft_id)
+    return ai_assistant.draft_out(draft, product.slug)
+
+
+@router.patch("/admin/assistant/drafts/{draft_id}/suggestions/{key}",
+              response_model=s.AssistantDraftOut)
+async def update_assistant_suggestion(
+    draft_id: str, key: str, payload: s.AssistantSuggestionUpdateIn,
+    principal: Principal = Depends(require_admin),
+    session: AsyncSession = Depends(get_session),
+):
+    """Edit, approve or reject one suggestion. Manual edits are marked
+    source=manual and preserved across retry/regeneration."""
+    draft, product = await _draft_or_404(session, draft_id)
+    ai_assistant.update_suggestion(
+        draft, key, action=payload.action, value=payload.value)
+    await svc.audit(session, principal.user_id,
+                    f"product.assistant.suggestion.{payload.action}",
+                    "product", product.slug,
+                    {"draft_id": str(draft.id), "key": key})
+    await session.flush()
+    await session.refresh(draft)
+    return ai_assistant.draft_out(draft, product.slug)
+
+
+@router.post("/admin/assistant/drafts/{draft_id}/retry",
+             response_model=s.AssistantDraftOut)
+async def retry_assistant_draft(
+    request: Request, draft_id: str,
+    principal: Principal = Depends(require_admin),
+    session: AsyncSession = Depends(get_session),
+):
+    """Regenerate (e.g. after image failure or stale source) while
+    preserving manual edits/approvals/rejections. Non-blocking for the
+    editor: progress is persisted on the draft."""
+    draft, product = await _draft_or_404(session, draft_id)
+    await ai_assistant.retry_draft(
+        session, draft, product, settings_for(request))
+    return ai_assistant.draft_out(draft, product.slug)
+
+
+@router.post("/admin/assistant/drafts/{draft_id}/approve",
+             response_model=s.AssistantDraftOut)
+async def approve_assistant_draft(
+    request: Request, draft_id: str, background: BackgroundTasks,
+    principal: Principal = Depends(require_admin),
+    session: AsyncSession = Depends(get_session),
+):
+    """Commit approved/edited suggestions, audit, mark embeddings
+    pending and trigger safe background reindexing. Stale drafts are
+    blocked; duplicate approval is idempotent."""
+    draft, product = await _draft_or_404(session, draft_id)
+    await ai_assistant.approve_draft(session, draft, product,
+                                     principal.user_id)
+    # Commit before background reindex: it uses its own session and must
+    # not wait on this transaction's row locks.
+    await session.commit()
+    factory = getattr(request.app.state, "session_factory", None)
+    if factory is not None and draft.reindex_status == "pending":
+        background.add_task(ai_assistant.run_reindex, factory, draft.id)
+    return ai_assistant.draft_out(draft, product.slug)
+
+
+@router.post("/admin/assistant/drafts/{draft_id}/reject",
+             response_model=s.AssistantDraftOut)
+async def reject_assistant_draft(
+    draft_id: str, principal: Principal = Depends(require_admin),
+    session: AsyncSession = Depends(get_session),
+):
+    draft, product = await _draft_or_404(session, draft_id)
+    await ai_assistant.reject_draft(session, draft, product,
+                                    principal.user_id)
+    return ai_assistant.draft_out(draft, product.slug)
+
+
+@router.post("/admin/assistant/drafts/{draft_id}/reindex",
+             response_model=s.AssistantDraftOut)
+async def reindex_assistant_draft(
+    request: Request, draft_id: str, background: BackgroundTasks,
+    principal: Principal = Depends(require_admin),
+    session: AsyncSession = Depends(get_session),
+):
+    """Retry safe reindexing after a failed/unavailable run."""
+    draft, product = await _draft_or_404(session, draft_id)
+    if draft.status != "approved":
+        raise ApiError(409, "draft_not_approved",
+                       "Only an approved draft can be reindexed.")
+    draft.reindex_status = "pending"
+    draft.reindex_error = None
+    await session.flush()
+    await session.refresh(draft)
+    await session.commit()  # background reindex uses its own session
+    factory = getattr(request.app.state, "session_factory", None)
+    if factory is not None:
+        background.add_task(ai_assistant.run_reindex, factory, draft.id)
+    return ai_assistant.draft_out(draft, product.slug)

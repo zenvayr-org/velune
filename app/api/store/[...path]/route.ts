@@ -92,6 +92,11 @@ const ALLOWED: { pattern: RegExp; methods: string[] }[] = [
   { pattern: /^ai\/admin\/products\/[a-z0-9-]+\/colors\/extract$/, methods: ["POST"] },
   // AI stylist (Phase 5.5): catalog planner; Gemini flag/key stay server-side.
   { pattern: /^ai\/stylist$/, methods: ["POST"] },
+  // AI admin product assistant (Phase 5.6): admin role enforced by FastAPI.
+  { pattern: /^ai\/admin\/products\/[a-z0-9-]+\/assistant\/drafts$/, methods: ["GET", "POST"] },
+  { pattern: new RegExp(`^ai/admin/assistant/drafts/${UUID}$`), methods: ["GET"] },
+  { pattern: new RegExp(`^ai/admin/assistant/drafts/${UUID}/suggestions/[a-z]+$`), methods: ["PATCH"] },
+  { pattern: new RegExp(`^ai/admin/assistant/drafts/${UUID}/(retry|approve|reject|reindex)$`), methods: ["POST"] },
 ];
 
 const MAX_VISUAL_BYTES = 6 * 1024 * 1024; // browser resizes first; FastAPI caps at 5 MiB decoded file

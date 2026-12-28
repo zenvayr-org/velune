@@ -256,7 +256,39 @@ export const adminApi = {
   createCoupon: (code: string, percent_off: number) =>
     request<Record<string, unknown>>("admin/coupons",
       { method: "POST", body: JSON.stringify({ code, percent_off }) }),
+  // Phase 5.6 admin product assistant: reviewable drafts only. Nothing
+  // reaches the catalog until an admin approves individual suggestions.
+  assistantDrafts: (slug: string) =>
+    request<AssistantDraft[]>(`ai/admin/products/${slug}/assistant/drafts`),
+  createAssistantDraft: (slug: string, force = false) =>
+    request<AssistantDraft>(`ai/admin/products/${slug}/assistant/drafts`,
+      { method: "POST", body: JSON.stringify({ force }) }),
+  updateAssistantSuggestion: (draftId: string, key: string,
+    action: "approve" | "reject" | "edit", value?: unknown) =>
+    request<AssistantDraft>(
+      `ai/admin/assistant/drafts/${draftId}/suggestions/${key}`,
+      { method: "PATCH", body: JSON.stringify({ action, value }) }),
+  assistantDraftAction: (draftId: string,
+    action: "retry" | "approve" | "reject" | "reindex") =>
+    request<AssistantDraft>(`ai/admin/assistant/drafts/${draftId}/${action}`,
+      { method: "POST" }),
 };
+
+export interface AssistantSuggestion {
+  id: string; key: string; value: unknown; current_value: unknown;
+  source: "model" | "catalog" | "rules" | "manual";
+  source_detail: string;
+  status: "pending" | "approved" | "rejected" | "edited";
+  edited_value: unknown;
+}
+export interface AssistantDraft {
+  id: string; product_slug: string; status: string;
+  suggestions: AssistantSuggestion[];
+  progress: { stage?: string; percent?: number; message?: string;
+    retryable?: boolean; image_error?: string | null };
+  reindex_status: string; reindex_error: string | null;
+  applied: Record<string, unknown>; duplicate?: boolean;
+}
 
 /** Phase 5.3 real AI search (API mode only). Results are real catalog
  *  products ranked by exact pgvector cosine; no similarity score is shown. */

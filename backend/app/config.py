@@ -65,6 +65,10 @@ class Settings(BaseSettings):
     # lives only in FastAPI env; the browser/Next.js never sees it.
     gemini_stylist_enabled: bool = Field(
         default=False, alias="GEMINI_STYLIST_ENABLED")
+    # Phase 5.6 admin assistant Gemini wording: separate server-only flag,
+    # DEFAULT OFF, same key/model/timeout restrictions as the stylist.
+    gemini_admin_enabled: bool = Field(
+        default=False, alias="GEMINI_ADMIN_ENABLED")
     gemini_api_key: str | None = Field(default=None, alias="GEMINI_API_KEY")
     gemini_model: str = Field(
         default="gemini-3.1-flash-lite", alias="GEMINI_MODEL")

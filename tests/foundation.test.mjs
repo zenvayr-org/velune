@@ -439,3 +439,36 @@ test("step 11/12: coupon + settings drive cart totals; routes metadata sanity", 
   assert.ok(fs.existsSync(new URL("../app/not-found.tsx", import.meta.url)));
   assert.ok(fs.existsSync(new URL("../app/sitemap.ts", import.meta.url)));
 });
+
+test("final polish: price-only admin edit preserves per-variant stock", async () => {
+  const { buildAdminVariants, applyCatalogOverrides } = await import("../lib/admin.ts");
+  const target = mockProducts.find((p) => p.variants.length >= 4) ?? mockProducts[0];
+  const colours = [...new Set(target.variants.map((v) => v.color))];
+  const sizes = [...new Set(target.variants.map((v) => v.size))];
+  const maxStock = Math.max(...target.variants.map((v) => v.stock));
+  // Stock field untouched (still shows max) -> exact preservation.
+  const preserved = buildAdminVariants(target.id, target.variants, colours, sizes, maxStock, false, {});
+  const total = (vs) => vs.reduce((s, v) => s + v.stock, 0);
+  assert.equal(total(preserved), total(target.variants));
+  for (const v of preserved) {
+    const orig = target.variants.find((o) => o.color === v.color && o.size === v.size);
+    assert.equal(v.stock, orig.stock);
+    assert.equal(v.id, orig.id);
+  }
+  // Explicitly changed stock field resets every variant.
+  const reset = buildAdminVariants(target.id, target.variants, colours, sizes, 9, true, {});
+  assert.ok(reset.every((v) => v.stock === 9));
+  // Price override flows through merged catalog (homepage reads this).
+  const merged = applyCatalogOverrides(mockProducts, { [target.id]: { price: target.price + 1, variants: preserved } }, []);
+  assert.equal(merged.find((p) => p.id === target.id).price, target.price + 1);
+  assert.equal(total(merged.find((p) => p.id === target.id).variants), total(target.variants));
+});
+
+test("final polish: ?filter=trending parses, serializes and filters", () => {
+  const filters = parseFilters(new URLSearchParams("filter=trending"));
+  assert.equal(filters.trendingOnly, true);
+  assert.ok(serializeFilters(filters).includes("filter=trending"));
+  const results = applyFilters(mockProducts, filters);
+  assert.ok(results.length > 0 && results.length < mockProducts.length);
+  assert.ok(results.every((p) => p.isTrending));
+});

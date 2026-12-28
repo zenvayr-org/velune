@@ -21,6 +21,7 @@ export interface CatalogFilters {
   minPrice: number | null;
   maxPrice: number | null;
   inStockOnly: boolean;
+  trendingOnly: boolean;
   sort: SortKey;
 }
 
@@ -35,6 +36,7 @@ export const EMPTY_FILTERS: CatalogFilters = {
   minPrice: null,
   maxPrice: null,
   inStockOnly: false,
+  trendingOnly: false,
   sort: "featured",
 };
 
@@ -61,6 +63,7 @@ export function parseFilters(params: URLSearchParams): CatalogFilters {
   filters.minPrice = params.has("min") && Number.isFinite(min) ? min : null;
   filters.maxPrice = params.has("max") && Number.isFinite(max) ? max : null;
   filters.inStockOnly = params.get("stock") === "in";
+  filters.trendingOnly = params.get("filter") === "trending" || params.get("trending") === "1";
   const sort = params.get("sort") as SortKey | null;
   filters.sort = sort && SORT_KEYS.includes(sort) ? sort : "featured";
   return filters;
@@ -74,6 +77,7 @@ export function serializeFilters(filters: CatalogFilters): string {
   if (filters.minPrice !== null) params.set("min", String(filters.minPrice));
   if (filters.maxPrice !== null) params.set("max", String(filters.maxPrice));
   if (filters.inStockOnly) params.set("stock", "in");
+  if (filters.trendingOnly) params.set("filter", "trending");
   if (filters.sort !== "featured") params.set("sort", filters.sort);
   return params.toString();
 }
@@ -111,6 +115,7 @@ export function applyFilters(products: Product[], filters: CatalogFilters): Prod
     if (filters.minPrice !== null && product.price < filters.minPrice) return false;
     if (filters.maxPrice !== null && product.price > filters.maxPrice) return false;
     if (filters.inStockOnly && productStock(product) === 0) return false;
+    if (filters.trendingOnly && !product.isTrending) return false;
     return true;
   });
 
@@ -177,7 +182,8 @@ export function catalogFacets(products: Product[]): CatalogFacets {
 export const activeFilterCount = (filters: CatalogFilters): number =>
   MULTI_KEYS.reduce((sum, key) => sum + filters[key].length, 0) +
   (filters.minPrice !== null || filters.maxPrice !== null ? 1 : 0) +
-  (filters.inStockOnly ? 1 : 0);
+  (filters.inStockOnly ? 1 : 0) +
+  (filters.trendingOnly ? 1 : 0);
 
 /**
  * Display name for a selected colourway (Step 3 polish): replaces a

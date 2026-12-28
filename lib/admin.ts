@@ -80,3 +80,35 @@ export const AI_USAGE = [
   { label: "Avg. response", value: "0.4s", note: "local simulation" },
 ];
 export type { OrderStatus };
+
+/**
+ * Build variants for an admin save. When editing and the stock field was
+ * NOT touched, each existing colour+size variant keeps its exact stock
+ * (and id/hex) — a price-only edit must never inflate inventory
+ * (final-polish regression: stock jumped 36 -> 180). New colour/size
+ * combinations, and an explicitly changed stock field, use stockValue.
+ */
+export function buildAdminVariants(
+  productId: string,
+  existing: Product["variants"],
+  colours: string[],
+  sizes: string[],
+  stockValue: number,
+  stockChanged: boolean,
+  colourHex: Record<string, string> = {},
+): Product["variants"] {
+  const byKey = new Map(existing.map((v) => [`${v.color.toLowerCase()}|${v.size.toLowerCase()}`, v]));
+  return colours.flatMap((color) =>
+    sizes.map((size) => {
+      const prev = byKey.get(`${color.toLowerCase()}|${size.toLowerCase()}`);
+      if (prev && !stockChanged) return { ...prev };
+      return {
+        id: prev?.id ?? `${productId}-${color.toLowerCase()}-${size.toLowerCase().replace(/\s+/g, "-")}`,
+        size,
+        color,
+        colorHex: prev?.colorHex ?? colourHex[color] ?? "#74204c",
+        stock: Math.max(0, stockValue || 0),
+      };
+    }),
+  );
+}

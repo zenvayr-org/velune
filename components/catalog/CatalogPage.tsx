@@ -133,7 +133,7 @@ export default function CatalogPage({
   };
 
   const clearAll = () =>
-    update({ ...filters, category: [], gender: [], color: [], size: [], fabric: [], occasion: [], collection: [], minPrice: null, maxPrice: null, inStockOnly: false });
+    update({ ...filters, category: [], gender: [], color: [], size: [], fabric: [], occasion: [], collection: [], minPrice: null, maxPrice: null, inStockOnly: false, trendingOnly: false });
 
   const filterChips: { label: string; clear: () => void }[] = [
     ...(["category", "gender", "color", "size", "fabric", "occasion", "collection"] as const).flatMap(
@@ -155,6 +155,9 @@ export default function CatalogPage({
       : []),
     ...(filters.inStockOnly
       ? [{ label: "In stock", clear: () => update({ ...filters, inStockOnly: false }) }]
+      : []),
+    ...(filters.trendingOnly
+      ? [{ label: "Trending", clear: () => update({ ...filters, trendingOnly: false }) }]
       : []),
   ];
 

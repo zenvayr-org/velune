@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useMemo, useState, type FormEvent } from "react";
 import { BarChart3, Boxes, FolderTree, MessageSquare, Package, RotateCcw, Settings, Sparkles, TicketPercent, Trash2, Users } from "lucide-react";
-import { AI_USAGE, SAMPLE_CUSTOMERS, SAMPLE_REVIEWS, aiProductAssist, computeAnalytics, validateCoupon, type Coupon } from "@/lib/admin";
+import { AI_USAGE, SAMPLE_CUSTOMERS, SAMPLE_REVIEWS, aiProductAssist, buildAdminVariants, computeAnalytics, validateCoupon, type Coupon } from "@/lib/admin";
 import { sampleOrders } from "@/lib/account";
 import { money } from "@/lib/format";
 import type { OrderStatus, Product } from "@/lib/types";
@@ -53,13 +53,16 @@ export default function AdminDashboard() {
   const blank = { name: "", price: "240", category: "Tailoring", collection: "Runway Icons", gender: "women" as Product["gender"], fabric: "Wool crepe", description: "", image: "", colours: "Scarlet, Midnight", sizes: "S, M, L", stock: "6" };
   const [form, setForm] = useState(blank);
   const [assist, setAssist] = useState<ReturnType<typeof aiProductAssist> | null>(null);
+  const [originalStock, setOriginalStock] = useState<string | null>(null);
   const [coupon, setCoupon] = useState<Coupon>({ code: "", percent: 10, active: true });
   const [couponError, setCouponError] = useState("");
   const [newCategory, setNewCategory] = useState("");
 
   const startEdit = (p: Product) => {
     setEditing(p.id);
-    setForm({ name: p.name, price: String(p.price), category: p.category, collection: p.collection, gender: p.gender, fabric: p.fabric, description: p.description, image: p.images[0]?.src ?? "", colours: [...new Set(p.variants.map((v) => v.color))].join(", "), sizes: [...new Set(p.variants.map((v) => v.size))].join(", "), stock: String(Math.max(...p.variants.map((v) => v.stock), 0)) });
+    const stockField = String(Math.max(...p.variants.map((v) => v.stock), 0));
+    setOriginalStock(stockField);
+    setForm({ name: p.name, price: String(p.price), category: p.category, collection: p.collection, gender: p.gender, fabric: p.fabric, description: p.description, image: p.images[0]?.src ?? "", colours: [...new Set(p.variants.map((v) => v.color))].join(", "), sizes: [...new Set(p.variants.map((v) => v.size))].join(", "), stock: stockField });
     setTab("products"); window.scrollTo({ top: 0, behavior: "smooth" });
   };
   const saveProduct = (e: FormEvent) => {
@@ -69,13 +72,17 @@ export default function AdminDashboard() {
     if (form.name.trim().length < 3 || !(Number(form.price) > 0) || !colours.length || !sizes.length) { notify("Check product", "Name, positive price, colours and sizes are required."); return; }
     const slugBase = form.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
     const id = editing ?? `custom-${slugBase}-${Date.now().toString(36)}`;
-    const variants = colours.flatMap((color) => sizes.map((size) => ({ id: `${id}-${color.toLowerCase()}-${size.toLowerCase().replace(/\s+/g, "-")}`, size, color, colorHex: COLOURS[color] ?? "#74204c", stock: Math.max(0, Number(form.stock) || 0) })));
+    // Price-only edits must preserve per-variant stock exactly; only an
+    // explicitly changed stock field resets stock for every variant.
+    const existing = editing ? (catalog.find((p) => p.id === editing)?.variants ?? []) : [];
+    const stockChanged = !editing || form.stock !== originalStock;
+    const variants = buildAdminVariants(id, existing, colours, sizes, Number(form.stock) || 0, stockChanged, COLOURS);
     const imageSrc = form.image.trim() || catalog[0]?.images[0]?.src || "";
     const data = { name: form.name.trim(), price: Number(form.price), category: form.category, collection: form.collection, gender: form.gender, fabric: form.fabric, description: form.description || `${form.name.trim()} — VÉLUNE demo piece.`, occasion: ["Evening"], variants, images: [{ src: imageSrc, alt: form.name.trim() }] };
     if (editing) setProductOverride(editing, data);
     else addCustomProduct({ id, slug: slugBase, rating: 4.8, reviewCount: 0, isNew: true, createdAt: new Date().toISOString(), ...data });
     notify(editing ? "Product updated" : "Product created", "Storefront catalog updated on this device (demo).");
-    setEditing(null); setForm(blank);
+    setEditing(null); setForm(blank); setOriginalStock(null);
   };
   const runAssist = () => {
     const a = aiProductAssist(form.name, form.category, form.colours.split(",")[0]?.trim() || "Scarlet");
@@ -124,7 +131,7 @@ export default function AdminDashboard() {
             : <p className="mt-4 text-sm text-ink-muted">Nothing low right now.</p>}</div>
       </div></div>}
 
-    {(tab === "products" || tab === "ai") && <div className="mt-8 grid gap-8 xl:grid-cols-[1fr_1.2fr]">
+    {tab === "products" && <div className="mt-8 grid gap-8 xl:grid-cols-[1fr_1.2fr]">
       <form onSubmit={saveProduct} className="glass-panel h-fit rounded-[1.5rem] p-6 sm:p-7">
         <h3 className="font-display text-[26px]">{editing ? "Edit product" : "Create product"}</h3>
         <div className="mt-5 grid gap-4 sm:grid-cols-2">
@@ -136,7 +143,7 @@ export default function AdminDashboard() {
           <div><label htmlFor="adm-gender" className="eyebrow text-ink-muted">Gender</label>
             <select id="adm-gender" value={form.gender} onChange={(e) => setForm({ ...form, gender: e.target.value as Product["gender"] })} className={`${input} cursor-pointer`}>
               <option value="women">Women</option><option value="men">Men</option><option value="unisex">Unisex</option></select></div>
-          {field("Fabric", "fabric")}{field("Colours (comma list)", "colours")}{field("Sizes (comma list)", "sizes")}{field("Stock per variant", "stock", { type: "number", min: "0" })}
+          {field("Fabric", "fabric")}{field("Colours (comma list)", "colours")}{field("Sizes (comma list)", "sizes")}{field(editing ? "Stock per variant (edit to reset all)" : "Stock per variant", "stock", { type: "number", min: "0" })}
           <div className="sm:col-span-2">{field("Image URL (blank = runway artwork)", "image", { placeholder: "https://…" })}</div>
           <div className="sm:col-span-2"><label htmlFor="adm-desc" className="eyebrow text-ink-muted">Description</label>
             <textarea id="adm-desc" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} rows={3} className="glass-soft mt-2 w-full rounded-2xl px-4 py-3 text-sm outline-none" /></div>
@@ -144,7 +151,7 @@ export default function AdminDashboard() {
         <div className="mt-6 flex flex-wrap gap-3">
           <button type="submit" className={btn}>{editing ? "Save changes" : "Create product"}</button>
           <button type="button" className={ghost} onClick={runAssist}><Sparkles className="size-4" /> AI assist (simulated)</button>
-          {editing && <button type="button" className={ghost} onClick={() => { setEditing(null); setForm(blank); }}>Cancel edit</button>}
+          {editing && <button type="button" className={ghost} onClick={() => { setEditing(null); setForm(blank); setOriginalStock(null); }}>Cancel edit</button>}
         </div>
         {assist && <div className="mt-6 rounded-2xl bg-white/60 p-5 text-sm leading-relaxed" role="status">
           <p className="eyebrow text-crimson">AI product assistant · simulated</p>
@@ -173,6 +180,34 @@ export default function AdminDashboard() {
         </ul>
         {filtered.length === 0 && <p className="py-6 text-sm text-ink-muted">No products match.</p>}
       </div></div>}
+
+
+    {tab === "ai" && <div className="mt-8 grid gap-8 lg:grid-cols-2">
+      <div className="glass-panel h-fit rounded-[1.5rem] p-6 sm:p-7">
+        <p className="eyebrow text-crimson">AI product assistant · simulated</p>
+        <h3 className="mt-2 font-display text-[26px]">Describe the piece, get a draft listing.</h3>
+        <p className="mt-2 text-sm leading-relaxed text-ink-soft">Deterministic local suggestions for the demo — no AI service is called. Review everything before applying it to the product form.</p>
+        <div className="mt-5 grid gap-4">
+          {field("Product name", "name", { placeholder: "Scarlet evening heels" })}
+          <div><label htmlFor="ai-category" className="eyebrow text-ink-muted">Current category</label>
+            <select id="ai-category" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} className={`${input} cursor-pointer`}>
+              {categories.map((c) => <option key={c}>{c}</option>)}</select></div>
+          {field("Main colour", "colours", { placeholder: "Scarlet" })}
+        </div>
+        <button type="button" className={`${btn} mt-6`} onClick={runAssist}><Sparkles className="size-4" /> Generate suggestions (simulated)</button>
+      </div>
+      <div className="glass-panel h-fit rounded-[1.5rem] p-6 sm:p-7" aria-live="polite">
+        <h3 className="font-display text-[24px]">Suggestions</h3>
+        {assist ? <div className="mt-4 space-y-3 text-sm leading-relaxed">
+          <p><strong>Suggested category:</strong> {assist.category}</p>
+          <p><strong>Tags:</strong> {assist.tags.join(", ")}</p>
+          <p><strong>Colour extraction:</strong> {assist.colours.join(", ")}</p>
+          <p><strong>Description draft:</strong> <span className="text-ink-soft">{assist.description}</span></p>
+          <p><strong>Embedding status:</strong> {assist.embedding}</p>
+          <button type="button" className={btn} onClick={() => { setForm((f) => ({ ...f, description: assist.description, category: assist.category, colours: assist.colours.join(", ") })); setTab("products"); notify("Applied to product form", "Review the draft, then save the product."); }}>Apply to product form</button>
+        </div> : <p className="mt-4 text-sm text-ink-muted">Enter a product name and colour, then generate suggestions. Tags, category, colours, a description draft and embedding status will appear here.</p>}
+      </div>
+    </div>}
 
     {tab === "orders" && <div className="glass-panel mt-8 rounded-[1.5rem] p-6 sm:p-7"><h3 className="font-display text-[26px]">Orders</h3>
       <p className="mt-1 text-sm text-ink-muted">Status changes reflect in the customer dashboard tracking.</p>

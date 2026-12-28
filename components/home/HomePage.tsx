@@ -21,15 +21,8 @@ import {
   RUNWAY_TORSO_DETAIL,
 } from "@/lib/assets";
 import { money } from "@/lib/format";
-import {
-  lookTotal,
-  mockCollections,
-  mockLooks,
-  mockProducts,
-  newArrivals,
-  productById,
-  trendingProducts,
-} from "@/lib/mock-data";
+import { mockCollections, mockLooks } from "@/lib/mock-data";
+import { useCatalog } from "@/lib/useCatalog";
 import { recommendPersonalized } from "@/lib/personalization";
 import { useVeluneStore } from "@/store/useVeluneStore";
 
@@ -119,7 +112,7 @@ function Hero() {
       <motion.div
         aria-hidden
         style={{ y: bgY }}
-        className="absolute inset-0 -top-[8%]"
+        className="absolute inset-0"
       >
         {/* eslint-disable-next-line @next/next/no-img-element -- hero artwork is a Cloudinary delivery URL; a plain img with fetchPriority paints before hydration */}
         <img
@@ -128,7 +121,7 @@ function Hero() {
           fetchPriority="high"
           loading="eager"
           decoding="async"
-          className="h-full w-full object-cover object-[center_18%]"
+          className="h-full w-full object-cover object-[68%_4%] sm:object-[center_6%]"
         />
       </motion.div>
       <div
@@ -137,7 +130,7 @@ function Hero() {
       />
       <div
         aria-hidden
-        className="absolute inset-0 bg-gradient-to-r from-blush-200/70 via-blush-200/10 to-transparent"
+        className="absolute inset-0 bg-gradient-to-r from-blush-200/90 via-blush-200/45 to-transparent"
       />
       <div
         aria-hidden
@@ -154,18 +147,18 @@ function Hero() {
           transition={{ duration: 0.7, ease: EASE }}
           className="max-w-[640px]"
         >
-          <p className="eyebrow flex items-center gap-2 text-ink-soft">
+          <p className="eyebrow flex items-center gap-2 text-ink-soft [text-shadow:0_1px_12px_rgb(250_246_242/0.95)]">
             <Sparkles className="size-4" strokeWidth={1.5} />
             AI styling studio · New season
           </p>
-          <h1 className="display-title mt-5 text-[64px] leading-[0.92] sm:text-[96px] lg:text-[118px]">
+          <h1 className="display-title mt-5 text-[64px] leading-[0.92] [text-shadow:0_2px_28px_rgb(250_246_242/0.95),0_1px_6px_rgb(250_246_242/0.9)] sm:text-[96px] lg:text-[118px]">
             Luxury,
             <br />
             <span className="display-italic">tailored</span> by
             <br />
             intelligence.
           </h1>
-          <p className="mt-6 max-w-md text-[15px] leading-relaxed text-ink-soft sm:text-base">
+          <p className="mt-6 max-w-md text-[15px] leading-relaxed text-ink-soft [text-shadow:0_1px_14px_rgb(250_246_242/0.95)] sm:text-base">
             Sculpted tailoring from the runway, styled around you by the
             VÉLUNE atelier. Try the look, save your edit, make it yours.
           </p>
@@ -225,6 +218,8 @@ const STYLIST_PROMPTS = [
 ];
 
 function StylistIntro() {
+  const catalog = useCatalog();
+  const productById = (id: string) => catalog.find((p) => p.id === id);
   const [active, setActive] = useState(0);
   const prompt = STYLIST_PROMPTS[active];
   const addToBag = useVeluneStore((s) => s.addToBag);
@@ -341,6 +336,8 @@ function StylistIntro() {
 const LOOK_FILTERS = COLOURWAY_FILTERS;
 
 function ShopTheLook() {
+  const catalog = useCatalog();
+  const productById = (id: string) => catalog.find((p) => p.id === id);
   const [lookId, setLookId] = useState("scarlet");
   const look = mockLooks.find((l) => l.id === lookId) ?? mockLooks[0];
   const addToBag = useVeluneStore((s) => s.addToBag);
@@ -349,7 +346,7 @@ function ShopTheLook() {
   const savedLooks = useVeluneStore((s) => s.savedLooks);
   const toggleSavedLook = useVeluneStore((s) => s.toggleSavedLook);
   const saved = savedLooks.includes(look.id);
-  const total = lookTotal(look);
+  const total = look.productIds.reduce((sum, id) => sum + (productById(id)?.price ?? 0), 0);
 
   const variantFor = (productId: string) => {
     const product = productById(productId);
@@ -592,11 +589,15 @@ function Newsletter() {
 
 /* ---------------------------------------------------------------- Homepage */
 export default function HomePage() {
+  const catalog = useCatalog();
+  const productById = (id: string) => catalog.find((p) => p.id === id);
+  const newArrivals = catalog.filter((p) => p.isNew);
+  const trendingProducts = catalog.filter((p) => p.isTrending);
   const wishlist = useVeluneStore((s) => s.wishlist);
   const recentlyViewed = useVeluneStore((s) => s.recentlyViewed);
   const bag = useVeluneStore((s) => s.bag);
   const trendingIds = new Set(trendingProducts.slice(0, 4).map((p) => p.id));
-  const recommended = recommendPersonalized(mockProducts, {
+  const recommended = recommendPersonalized(catalog, {
     viewedIds: recentlyViewed, wishlistIds: wishlist,
     bagIds: [...new Set(bag.map((i) => i.productId))],
   }, 12).filter((r) => !trendingIds.has(r.product.id)).slice(0, 4);

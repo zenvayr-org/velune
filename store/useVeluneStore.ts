@@ -146,7 +146,7 @@ export function mergePersisted(
   return {
     ...current,
     bag,
-    wishlist: strings(data.wishlist),
+    wishlist: [...new Set(strings(data.wishlist))],
     savedLooks: strings(data.savedLooks),
     savedOutfits,
     recentlyViewed: strings(data.recentlyViewed).slice(0, 12),

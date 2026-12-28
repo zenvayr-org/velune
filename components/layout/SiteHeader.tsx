@@ -9,6 +9,7 @@ import { colourwayFilter } from "@/lib/assets";
 import { money } from "@/lib/format";
 import { parseSearchQuery, searchProducts, SUGGESTED_SEARCHES } from "@/lib/ai/search-service";
 import { mockProducts, productById } from "@/lib/mock-data";
+import { useCatalog } from "@/lib/useCatalog";
 import { bagCount, useVeluneStore } from "@/store/useVeluneStore";
 
 const NAV = [
@@ -47,6 +48,10 @@ export default function SiteHeader() {
   }, []);
 
   const wishlist = useVeluneStore((s) => s.wishlist);
+  const catalog = useCatalog();
+  // Single source of truth: count only wishlist ids that resolve in the
+  // merged catalog — same derivation as account overview + wishlist page.
+  const wishlistCount = wishlist.filter((id) => catalog.some((p) => p.id === id)).length;
   const user = useVeluneStore((s) => s.user);
   const searchHistory = useVeluneStore((s) => s.searchHistory);
   const results = useMemo(() => {
@@ -125,10 +130,10 @@ export default function SiteHeader() {
             >
               <Search className="size-5" strokeWidth={1.5} />
             </button>
-            <Link href="/wishlist" aria-label={`Wishlist, ${wishlist.length} saved`} className={iconButton}>
-              <Heart className={`size-5 ${wishlist.length ? "fill-crimson text-crimson" : ""}`} strokeWidth={1.5} />
-              {wishlist.length > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 grid size-4.5 place-items-center rounded-full bg-crimson text-[10px] font-medium text-ivory">{wishlist.length}</span>
+            <Link href="/wishlist" aria-label={`Wishlist, ${wishlistCount} saved`} className={iconButton}>
+              <Heart className={`size-5 ${wishlistCount ? "fill-crimson text-crimson" : ""}`} strokeWidth={1.5} />
+              {wishlistCount > 0 && (
+                <span className="absolute -top-0.5 -right-0.5 grid size-4.5 place-items-center rounded-full bg-crimson text-[10px] font-medium text-ivory">{wishlistCount}</span>
               )}
             </Link>
             <Link href="/account" aria-label={user ? `Account, signed in as ${user.name}` : "Account"} className={iconButton}>

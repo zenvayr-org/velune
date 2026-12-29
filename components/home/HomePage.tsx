@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  ArrowLeft,
   ArrowRight,
   ArrowUpRight,
   Check,
@@ -9,12 +10,14 @@ import {
 } from "lucide-react";
 import { motion, useReducedMotion } from "framer-motion";
 import Link from "next/link";
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useRef, useState, type FormEvent, type ReactNode, type TouchEvent } from "react";
 import ProductCard from "@/components/ui/ProductCard";
 import { Chip } from "@/components/ui/GlassPanel";
 import {
+  CAMPAIGN_STYLIST,
+  CAMPAIGN_SUMMER,
+  CAMPAIGN_WINTER,
   COLOURWAY_FILTERS,
-  RUNWAY_HERO,
   RUNWAY_PORTRAIT,
   RUNWAY_PORTRAIT_RIGHT,
   RUNWAY_TORSO_DETAIL,
@@ -53,92 +56,126 @@ function Reveal({
 }
 
 function SectionHead({
-  eyebrow,
   title,
-  italic,
   href,
   linkLabel,
 }: {
-  eyebrow: string;
+  eyebrow?: string;
   title: string;
   italic?: string;
   href?: string;
   linkLabel?: string;
 }) {
   return (
-    <Reveal className="mb-8 flex flex-wrap items-end justify-between gap-4 sm:mb-10">
-      <div>
-        <p className="eyebrow text-ink-muted">{eyebrow}</p>
-        <h2 className="display-title mt-3 text-[40px] sm:text-[54px]">
-          {title}{" "}
-          {italic && <span className="display-italic">{italic}</span>}
-        </h2>
-      </div>
+    <Reveal className="mb-6 flex flex-wrap items-baseline justify-between gap-3">
+      <h2 className="text-[24px] font-normal tracking-[-0.01em] sm:text-[28px]">{title}</h2>
       {href && (
-        <Link
-          href={href}
-          className="group inline-flex items-center gap-1.5 text-sm font-medium transition hover:text-crimson"
-        >
+        <Link href={href} className="group inline-flex items-center gap-1.5 text-sm underline-offset-4 transition hover:underline">
           {linkLabel ?? "View all"}
-          <ArrowUpRight
-            className="size-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-            strokeWidth={1.6}
-          />
+          <ArrowUpRight className="size-4" strokeWidth={1.5} />
         </Link>
       )}
     </Reveal>
   );
 }
 
-const container = "mx-auto w-full max-w-[1600px] px-4 sm:px-6 lg:px-10";
-const sectionPad = "py-12 sm:py-16";
+const container = "w-full px-4 sm:px-6 lg:px-10";
+const sectionPad = "py-10 sm:py-14";
 
 /* ------------------------------------------------------------------ Hero */
+const CAMPAIGNS = [
+  {
+    title: "Winter 26",
+    linkLabel: "Shop the collection",
+    href: "/collections",
+    src: CAMPAIGN_WINTER,
+    alt: "Model in a burgundy wool coat in coastal mist, Winter 26 campaign",
+    position: "68% 30%",
+  },
+  {
+    title: "Summer tailoring",
+    linkLabel: "Shop the collection",
+    href: "/women",
+    src: CAMPAIGN_SUMMER,
+    alt: "Model in ivory summer tailoring carrying a red bag",
+    position: "50% 25%",
+  },
+  {
+    title: "Personal stylist",
+    linkLabel: "Meet your stylist",
+    href: "/stylist",
+    src: CAMPAIGN_STYLIST,
+    alt: "Model in a scarlet tailored suit with a black mini tote",
+    position: "50% 20%",
+  },
+];
+
 function Hero() {
   const reduce = useReducedMotion();
+  const [index, setIndex] = useState(0);
+  const touchX = useRef<number | null>(null);
+  const slide = CAMPAIGNS[index];
+  const go = (next: number) =>
+    setIndex(((next % CAMPAIGNS.length) + CAMPAIGNS.length) % CAMPAIGNS.length);
+  const onTouchStart = (e: TouchEvent) => { touchX.current = e.touches[0].clientX; };
+  const onTouchEnd = (e: TouchEvent) => {
+    if (touchX.current === null) return;
+    const dx = e.changedTouches[0].clientX - touchX.current;
+    if (Math.abs(dx) > 48) go(index + (dx < 0 ? 1 : -1));
+    touchX.current = null;
+  };
   return (
-    <section aria-label="VÉLUNE runway hero" className="relative overflow-hidden bg-ivory">
-      {/* Original runway artwork, natural colour/contrast: no overlays,
-          gradients, blur, brightness or parallax. Model sits right of
-          centre; copy occupies the quiet left architecture. */}
-      {/* eslint-disable-next-line @next/next/no-img-element -- Cloudinary delivery URL; plain img paints before hydration */}
-      <img
-        src={RUNWAY_HERO}
-        alt="Model in crimson sculpted tailoring on the VÉLUNE mirrored runway"
-        fetchPriority="high"
-        loading="eager"
-        decoding="async"
-        className="absolute inset-0 h-full w-full object-cover object-[72%_center] lg:object-[center_18%]"
-      />
-      <div className={`${container} relative flex min-h-[92svh] flex-col justify-end pb-14 pt-28 lg:justify-center lg:pb-20`}>
-        <motion.div
-          initial={reduce ? false : { opacity: 0, y: 14 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.55, ease: EASE }}
-          className="max-w-[560px] bg-ivory/92 p-6 sm:p-8 lg:bg-transparent lg:p-0"
-        >
-          <p className="eyebrow text-ink-soft">AI styling studio · New season</p>
-          <h1 className="display-title mt-4 text-[52px] sm:text-[76px] lg:text-[88px]">
-            Luxury,
-            <br />
-            <span className="display-italic">tailored</span> by
-            <br />
-            intelligence.
-          </h1>
-          <p className="mt-5 max-w-md text-[15px] leading-relaxed text-ink-soft">
-            Sculpted tailoring from the runway, styled around you by the
-            VÉLUNE atelier. Try the look, save your edit, make it yours.
-          </p>
-          <div className="mt-7 flex flex-wrap gap-3">
-            <Link href="/atelier" className="inline-flex h-[52px] items-center gap-2 rounded-[3px] bg-ink px-7 text-[15px] font-medium text-ivory transition duration-200 hover:bg-crimson">
-              Enter the AI Atelier
-              <ArrowRight className="size-4" strokeWidth={1.8} />
-            </Link>
-            <Link href="/collections" className="inline-flex h-[52px] items-center rounded-[3px] border border-ink/40 bg-ivory px-7 text-[15px] font-medium transition duration-200 hover:border-ink">
-              Explore collections
-            </Link>
-          </div>
-        </motion.div>
+    <section
+      aria-label="VÉLUNE campaign"
+      aria-roledescription="carousel"
+      tabIndex={0}
+      onKeyDown={(e) => {
+        if (e.key === "ArrowRight") go(index + 1);
+        if (e.key === "ArrowLeft") go(index - 1);
+      }}
+      onTouchStart={onTouchStart}
+      onTouchEnd={onTouchEnd}
+      className="relative h-[100svh] min-h-[560px] w-full overflow-hidden bg-espresso"
+    >
+      {CAMPAIGNS.map((item, i) => (
+        /* eslint-disable-next-line @next/next/no-img-element -- local campaign crop, plain img paints before hydration */
+        <img
+          key={item.src}
+          src={item.src}
+          alt={i === index ? item.alt : ""}
+          aria-hidden={i !== index}
+          fetchPriority={i === 0 ? "high" : "low"}
+          loading={i === 0 ? "eager" : "lazy"}
+          decoding="async"
+          className="absolute inset-0 h-full w-full object-cover"
+          style={{
+            objectPosition: item.position,
+            opacity: i === index ? 1 : 0,
+            transition: reduce ? "none" : "opacity 550ms ease",
+          }}
+        />
+      ))}
+      <div className="absolute bottom-[max(2.75rem,env(safe-area-inset-bottom))] left-4 text-white sm:left-9 lg:left-10">
+        <h1 className="text-[clamp(32px,4vw,44px)] leading-none font-normal tracking-[-0.01em]">
+          {slide.title}
+        </h1>
+        <Link href={slide.href}
+          className="mt-3 inline-block text-[15px] underline underline-offset-[6px] transition hover:text-white/70">
+          {slide.linkLabel}
+        </Link>
+      </div>
+      <div className="absolute right-4 bottom-[max(2.75rem,env(safe-area-inset-bottom))] flex items-center gap-5 text-white sm:right-9 lg:right-10">
+        <button type="button" aria-label="Previous campaign" onClick={() => go(index - 1)}
+          className="cursor-pointer p-1 transition hover:text-white/70">
+          <ArrowLeft className="size-5" strokeWidth={1.5} />
+        </button>
+        <span aria-live="polite" className="text-[14px] tabular-nums">
+          {String(index + 1).padStart(2, "0")} / {String(CAMPAIGNS.length).padStart(2, "0")}
+        </span>
+        <button type="button" aria-label="Next campaign" onClick={() => go(index + 1)}
+          className="cursor-pointer p-1 transition hover:text-white/70">
+          <ArrowRight className="size-5" strokeWidth={1.5} />
+        </button>
       </div>
     </section>
   );
@@ -181,8 +218,8 @@ function StylistIntro() {
 
   return (
     <section id="stylist" className={`${container} ${sectionPad} scroll-mt-20 pt-0`}>
-      <div className="glass-panel grid overflow-hidden rounded-[4px] lg:grid-cols-2">
-        <div className="relative min-h-[320px] lg:min-h-[560px]">
+      <div className="grid overflow-hidden border border-line bg-white lg:grid-cols-2">
+        <div className="relative min-h-[300px] lg:min-h-[480px]">
           <div
             role="img"
             aria-label="Model in scarlet tailoring on the mirrored runway"
@@ -191,15 +228,15 @@ function StylistIntro() {
               backgroundImage: `url("${RUNWAY_PORTRAIT_RIGHT}")`,
             }}
           />
-          <span className="glass-soft eyebrow absolute top-5 left-5 rounded-[3px] px-4 py-2">
+          <span className="absolute top-5 left-5 bg-white px-3 py-1.5 text-[13px]">
             Personal stylist
           </span>
         </div>
         <div className="p-6 sm:p-10 lg:p-12">
-          <p className="eyebrow text-ink-muted">AI-powered personal stylist</p>
-          <h2 className="display-title mt-3 text-[38px] sm:text-[50px]">
+          <p className="text-[13px] text-ink-muted">AI-powered personal stylist</p>
+          <h2 className="mt-2 text-[26px] font-normal sm:text-[30px]">
             Tell it the occasion.{" "}
-            <span className="display-italic">It composes the look.</span>
+            It composes the look.
           </h2>
           <p className="mt-4 max-w-lg text-[15px] leading-relaxed text-ink-soft">
             Choose a prompt to preview a composed outfit, then open the
@@ -224,7 +261,7 @@ function StylistIntro() {
             transition={{ duration: 0.5, ease: EASE }}
             className="mt-7"
           >
-            <p className="display-italic text-[21px] leading-snug text-ink-soft">
+            <p className="text-[16px] leading-relaxed text-ink-soft">
               “{prompt.reply}”
             </p>
             <ul className="mt-5 space-y-2.5">
@@ -236,7 +273,7 @@ function StylistIntro() {
                     key={id}
                     className="flex items-baseline justify-between gap-4 border-b hairline pb-2.5 text-sm"
                   >
-                    <span className="font-display text-[17px]">
+                    <span className="text-[15px]">
                       {product.name}
                     </span>
                     <span>{money(product.price)}</span>
@@ -255,20 +292,20 @@ function StylistIntro() {
                   notify("Look added to bag", `${prompt.label} · ${money(total)}`);
                   setBagOpen(true);
                 }}
-                className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-[3px] bg-ink px-6 text-sm font-medium text-ivory transition hover:bg-crimson"
+                className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-[2px] bg-ink px-6 text-sm font-medium text-ivory transition hover:bg-crimson"
               >
                 <Plus className="size-4" strokeWidth={1.8} />
                 Add this look · {money(total)}
               </button>
               <Link
                 href="/stylist"
-                className="inline-flex h-11 items-center rounded-[3px] border border-ink/25 px-6 text-sm font-medium transition hover:border-ink hover:bg-ivory"
+                className="inline-flex h-11 items-center rounded-[2px] border border-ink/25 px-6 text-sm font-medium transition hover:border-ink hover:bg-ivory"
               >
                 Open the AI stylist
               </Link>
               <Link
                 href="/atelier"
-                className="inline-flex h-11 items-center rounded-[3px] px-4 text-sm font-medium underline-offset-4 transition hover:text-crimson hover:underline"
+                className="inline-flex h-11 items-center rounded-[2px] px-4 text-sm font-medium underline-offset-4 transition hover:text-crimson hover:underline"
               >
                 Try it in the Atelier
               </Link>
@@ -316,7 +353,7 @@ function ShopTheLook() {
         linkLabel="Open in AI Atelier"
       />
       <div className="grid items-stretch gap-6 lg:grid-cols-[1.15fr_1fr]">
-        <Reveal className="relative min-h-[440px] overflow-hidden rounded-[4px] sm:min-h-[560px]">
+        <Reveal className="relative min-h-[400px] overflow-hidden rounded-[2px] sm:min-h-[500px]">
           <motion.div
             aria-hidden
             className="absolute inset-0 bg-cover bg-[center_15%]"
@@ -328,17 +365,17 @@ function ShopTheLook() {
             transition={{ duration: 1.2, ease: EASE }}
             key={look.id}
           />
-          <span className="glass-soft eyebrow absolute top-5 left-5 rounded-[3px] px-4 py-2">
+          <span className="absolute top-5 left-5 bg-white px-3 py-1.5 text-[13px]">
             {look.name} look
           </span>
-          <span className="glass-panel absolute right-5 bottom-5 rounded-[4px] px-5 py-3">
-            <span className="eyebrow block text-ink-muted">Complete outfit</span>
-            <span className="font-display text-[28px]">{money(total)}</span>
+          <span className="absolute right-5 bottom-5 bg-white px-5 py-3">
+            <span className="block text-[13px] text-ink-muted">Complete outfit</span>
+            <span className="text-[22px]">{money(total)}</span>
           </span>
         </Reveal>
 
-        <Reveal delay={0.1} className="glass-panel flex flex-col rounded-[4px] p-6 sm:p-8">
-          <p className="eyebrow text-ink-muted">Choose a colourway</p>
+        <Reveal delay={0.1} className="flex flex-col border border-line bg-white p-6 sm:p-8">
+          <p className="text-[13px] text-ink-muted">Choose a colourway</p>
           <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label="Look colourway">
             {mockLooks.map((item) => (
               <button
@@ -346,7 +383,7 @@ function ShopTheLook() {
                 type="button"
                 aria-pressed={item.id === lookId}
                 onClick={() => setLookId(item.id)}
-                className={`inline-flex h-10 cursor-pointer items-center gap-2 rounded-[3px] px-4 text-sm transition ${
+                className={`inline-flex h-10 cursor-pointer items-center gap-2 rounded-[2px] px-4 text-sm transition ${
                   item.id === lookId
                     ? "bg-ink text-ivory"
                     : "glass-soft hover:bg-ivory"
@@ -361,7 +398,7 @@ function ShopTheLook() {
               </button>
             ))}
           </div>
-          <p className="display-italic mt-5 text-[20px] text-ink-soft">
+          <p className="mt-5 text-[15px] text-ink-soft">
             “{look.prompt}”
           </p>
 
@@ -379,7 +416,7 @@ function ShopTheLook() {
                   <div
                     role="img"
                     aria-label={`${variant?.color ?? look.name} ${product.name}`}
-                    className="glass-soft aspect-[156/148] w-[72px] shrink-0 rounded-[3px] bg-cover bg-center"
+                    className="glass-soft aspect-[156/148] w-[72px] shrink-0 rounded-[2px] bg-cover bg-center"
                     style={{
                       backgroundImage: `url("${image.src}")`,
                       backgroundSize: image.crop?.size ?? "cover",
@@ -391,7 +428,7 @@ function ShopTheLook() {
                     }}
                   />
                   <div className="min-w-0 flex-1">
-                    <p className="font-display text-[19px] leading-tight">
+                    <p className="text-[15px] leading-tight">
                       {product.name}
                     </p>
                     <p className="text-[12px] tracking-wide text-ink-muted">
@@ -406,7 +443,7 @@ function ShopTheLook() {
                       if (variant) addToBag(id, variant.id);
                       notify("Added to bag", product.name);
                     }}
-                    className="grid size-9 shrink-0 cursor-pointer place-items-center rounded-[3px] bg-ink text-ivory transition hover:bg-crimson"
+                    className="grid size-9 shrink-0 cursor-pointer place-items-center rounded-[2px] bg-ink text-ivory transition hover:bg-crimson"
                   >
                     <Plus className="size-4" strokeWidth={1.8} />
                   </button>
@@ -426,7 +463,7 @@ function ShopTheLook() {
                 notify("Look added to bag", `${look.name} · ${money(total)}`);
                 setBagOpen(true);
               }}
-              className="inline-flex h-[52px] flex-1 cursor-pointer items-center justify-center gap-2 rounded-[3px] bg-ink px-6 text-[15px] font-medium whitespace-nowrap text-ivory transition hover:bg-crimson"
+              className="inline-flex h-[52px] flex-1 cursor-pointer items-center justify-center gap-2 rounded-[2px] bg-ink px-6 text-[15px] font-medium whitespace-nowrap text-ivory transition hover:bg-crimson"
             >
               Add look to bag · {money(total)}
             </button>
@@ -440,7 +477,7 @@ function ShopTheLook() {
                   `${look.name} · ${money(total)}`,
                 );
               }}
-              className={`inline-flex h-[52px] cursor-pointer items-center gap-2 rounded-[3px] px-6 text-[15px] font-medium transition ${
+              className={`inline-flex h-[52px] cursor-pointer items-center gap-2 rounded-[2px] px-6 text-[15px] font-medium transition ${
                 saved ? "bg-crimson text-ivory" : "glass-soft hover:bg-ivory"
               }`}
             >
@@ -482,23 +519,23 @@ function Newsletter() {
 
   return (
     <section id="newsletter" className={`${container} ${sectionPad} scroll-mt-20 pt-0`}>
-      <Reveal className="glass-panel mx-auto max-w-3xl rounded-[4px] px-6 py-12 text-center sm:px-12">
-        <p className="eyebrow text-ink-muted">The VÉLUNE letter</p>
-        <h2 className="display-title mt-3 text-[38px] sm:text-[50px]">
-          First looks, <span className="display-italic">quietly delivered.</span>
+      <Reveal className="mx-auto max-w-3xl border border-line bg-ivory px-6 py-10 text-center sm:px-12">
+        <p className="text-[13px] text-ink-muted">The VÉLUNE letter</p>
+        <h2 className="mt-2 text-[26px] font-normal sm:text-[30px]">
+          First looks, quietly delivered.
         </h2>
         <p className="mx-auto mt-4 max-w-md text-[15px] leading-relaxed text-ink-soft">
           New collections, atelier previews and private styling notes. One
           letter, when there is something worth wearing.
         </p>
         {done ? (
-          <p className="mx-auto mt-8 flex max-w-md items-center justify-center gap-2 rounded-[3px] bg-ink px-6 py-3.5 text-sm text-ivory">
+          <p className="mx-auto mt-8 flex max-w-md items-center justify-center gap-2 rounded-[2px] bg-ink px-6 py-3.5 text-sm text-ivory">
             <Check className="size-4" strokeWidth={2} />
             You are on the list — preview signup saved locally.
           </p>
         ) : (
           <form onSubmit={submit} noValidate className="mx-auto mt-8 max-w-md">
-            <div className="glass-soft flex items-center gap-2 rounded-[3px] p-1.5">
+            <div className="glass-soft flex items-center gap-2 rounded-[2px] p-1.5">
               <label className="sr-only" htmlFor="newsletter-email">
                 Email address
               </label>
@@ -514,7 +551,7 @@ function Newsletter() {
               />
               <button
                 type="submit"
-                className="h-11 shrink-0 cursor-pointer rounded-[3px] bg-ink px-6 text-sm font-medium text-ivory transition hover:bg-crimson"
+                className="h-11 shrink-0 cursor-pointer rounded-[2px] bg-ink px-6 text-sm font-medium text-ivory transition hover:bg-crimson"
               >
                 Subscribe
               </button>
@@ -564,40 +601,97 @@ export default function HomePage() {
     <main className="overflow-x-clip">
       <Hero />
 
+      {/* New arrivals */}
+      <section id="new-arrivals" className={`${container} ${sectionPad} scroll-mt-20`}>
+        <SectionHead
+          title="New arrivals"
+          href="/new-arrivals"
+        />
+        <div className="grid grid-cols-2 gap-x-2 gap-y-8 lg:grid-cols-4">
+          {newArrivals.slice(0, 4).map((product, index) => (
+            <Reveal key={product.id} delay={index * 0.06}>
+              <ProductCard product={product} />
+            </Reveal>
+          ))}
+        </div>
+      </section>
+
+      {/* Men / women editorial */}
+      <section className={`${container} ${sectionPad} pt-0`}>
+        <div className="grid gap-x-2 gap-y-8 md:grid-cols-2">
+          {[
+            {
+              href: "/women",
+              eyebrow: "Women",
+              title: "Women",
+              image: CAMPAIGN_SUMMER,
+              filter: undefined as string | undefined,
+              alt: "Women's summer tailoring with a red bag",
+            },
+            {
+              href: "/men",
+              eyebrow: "Men",
+              title: "Men",
+              image: RUNWAY_TORSO_DETAIL,
+              filter: "hue-rotate(215deg) saturate(0.5) brightness(0.7)",
+              alt: "Men's midnight tailoring, garment detail",
+            },
+          ].map((panel, index) => (
+            <Reveal key={panel.href} delay={index * 0.08}>
+              <Link
+                href={panel.href}
+                className="group block"
+              >
+                <div
+                  role="img"
+                  aria-label={panel.alt}
+                  className="aspect-[4/5] w-full bg-cover bg-[center_top] transition duration-300 group-hover:opacity-90 sm:aspect-[5/4] lg:aspect-[4/3]"
+                  style={{
+                    backgroundImage: `url("${panel.image}")`,
+                    filter: panel.filter,
+                  }}
+                />
+                <div className="flex items-baseline justify-between pt-3">
+                  <p className="text-[18px]">{panel.title}</p>
+                  <span className="inline-flex items-center gap-1.5 text-sm underline-offset-4 group-hover:underline">
+                    Shop {panel.eyebrow.toLowerCase()}
+                    <ArrowRight className="size-4" strokeWidth={1.5} />
+                  </span>
+                </div>
+              </Link>
+            </Reveal>
+          ))}
+        </div>
+      </section>
+
       {/* Featured collections */}
       <section id="collections" className={`${container} ${sectionPad} scroll-mt-20`}>
         <SectionHead
-          eyebrow="Featured collections"
-          title="The season,"
-          italic="composed"
+          title="Collections"
           href="/collections"
         />
-        <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid grid-cols-2 gap-x-2 gap-y-8 xl:grid-cols-4">
           {collectionCards.map((collection, index) => (
             <Reveal key={collection.id} delay={index * 0.08}>
               <Link
                 href={`/collections?collection=${encodeURIComponent(collection.name)}`}
-                className="group relative block overflow-hidden rounded-[4px]"
+                className="group block"
               >
                 <div
                   role="img"
                   aria-label={collection.image.alt}
-                  className="aspect-[3/4] w-full bg-[#d9c3d4] bg-cover transition duration-700 group-hover:scale-[1.05]"
+                  className="aspect-[3/4] w-full overflow-hidden bg-product bg-cover transition duration-300 group-hover:opacity-90"
                   style={collection.image.src ? {
                     backgroundImage: `url("${collection.image.src}")`,
                     backgroundPosition: collection.image.position ?? "center",
                     filter: collection.image.filter,
                   } : undefined}
                 />
-                <div
-                  aria-hidden
-                  className="absolute inset-0 bg-gradient-to-t from-ink/55 via-transparent to-transparent"
-                />
-                <div className="absolute inset-x-0 bottom-0 p-6 text-ivory">
-                  <p className="font-display text-[28px] leading-tight">
+                <div className="pt-3">
+                  <p className="text-[16px]">
                     {collection.name}
                   </p>
-                  <p className="mt-1 text-sm text-ivory/85">
+                  <p className="mt-0.5 text-sm text-ink-muted">
                     {collection.tagline}
                   </p>
                   <span className="mt-3 inline-flex items-center gap-1.5 text-[13px] font-medium">
@@ -614,16 +708,14 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* New arrivals */}
-      <section id="new-arrivals" className={`${container} ${sectionPad} scroll-mt-20 pt-0`}>
+      {/* Trending */}
+      <section id="trending" className={`${container} ${sectionPad} scroll-mt-20 pt-0`}>
         <SectionHead
-          eyebrow="Just landed"
-          title="New"
-          italic="arrivals"
-          href="/new-arrivals"
+          title="Trending"
+          href="/trending"
         />
-        <div className="grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 lg:grid-cols-4">
-          {newArrivals.slice(0, 4).map((product, index) => (
+        <div className="grid grid-cols-2 gap-x-2 gap-y-8 lg:grid-cols-4">
+          {trendingProducts.slice(0, 4).map((product, index) => (
             <Reveal key={product.id} delay={index * 0.06}>
               <ProductCard product={product} />
             </Reveal>
@@ -634,87 +726,10 @@ export default function HomePage() {
       <StylistIntro />
       <ShopTheLook />
 
-      {/* Trending */}
-      <section id="trending" className={`${container} ${sectionPad} scroll-mt-20 pt-0`}>
-        <SectionHead
-          eyebrow="Most wanted"
-          title="Trending"
-          italic="now"
-          href="/trending"
-        />
-        <div className="grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 lg:grid-cols-4">
-          {trendingProducts.slice(0, 4).map((product, index) => (
-            <Reveal key={product.id} delay={index * 0.06}>
-              <ProductCard product={product} />
-            </Reveal>
-          ))}
-        </div>
-      </section>
-
-      {/* Men / women editorial */}
-      <section className={`${container} ${sectionPad} pt-0`}>
-        <div className="grid gap-5 md:grid-cols-2">
-          {[
-            {
-              href: "/women",
-              eyebrow: "Women",
-              title: "Sculpted,",
-              italic: "scarlet, certain.",
-              image: RUNWAY_PORTRAIT,
-              filter: undefined as string | undefined,
-              alt: "Women's scarlet tailoring on the runway",
-            },
-            {
-              href: "/men",
-              eyebrow: "Men",
-              title: "Midnight",
-              italic: "tailoring.",
-              image: RUNWAY_TORSO_DETAIL,
-              filter: "hue-rotate(215deg) saturate(0.5) brightness(0.7)",
-              alt: "Men's midnight tailoring, garment detail",
-            },
-          ].map((panel, index) => (
-            <Reveal key={panel.href} delay={index * 0.08}>
-              <Link
-                href={panel.href}
-                className="group relative block overflow-hidden rounded-[4px]"
-              >
-                <div
-                  role="img"
-                  aria-label={panel.alt}
-                  className="aspect-[4/5] w-full bg-cover bg-[center_top] transition duration-700 group-hover:scale-[1.04] sm:aspect-[5/4] lg:aspect-[4/3]"
-                  style={{
-                    backgroundImage: `url("${panel.image}")`,
-                    filter: panel.filter,
-                  }}
-                />
-                <div
-                  aria-hidden
-                  className="absolute inset-0 bg-gradient-to-t from-ink/60 via-ink/5 to-transparent"
-                />
-                <div className="absolute inset-x-0 bottom-0 p-7 text-ivory sm:p-9">
-                  <p className="eyebrow text-ivory/80">{panel.eyebrow}</p>
-                  <p className="display-title mt-2 text-[40px] sm:text-[52px]">
-                    {panel.title}{" "}
-                    <span className="display-italic">{panel.italic}</span>
-                  </p>
-                  <span className="glass-soft mt-5 inline-flex h-11 items-center gap-2 rounded-[3px] px-6 text-sm font-medium text-ink transition group-hover:bg-ivory">
-                    Shop {panel.eyebrow.toLowerCase()}
-                    <ArrowRight className="size-4" strokeWidth={1.8} />
-                  </span>
-                </div>
-              </Link>
-            </Reveal>
-          ))}
-        </div>
-      </section>
-
       {/* Recommendations */}
       <section id="recommendations" className={`${container} ${sectionPad} scroll-mt-20 pt-0`}>
         <SectionHead
-          eyebrow="Personalized preview"
-          title="Recommended"
-          italic="for you"
+          title="Recommended for you"
           href="/for-you"
           linkLabel="Your For You page"
         />
@@ -722,7 +737,7 @@ export default function HomePage() {
           <PersonalizedSection limit={4} />
         ) : (
           <>
-            <div className="grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 lg:grid-cols-4">
+            <div className="grid grid-cols-2 gap-x-2 gap-y-8 lg:grid-cols-4">
               {recommended.map(({ product, reason }, index) => (
                 <Reveal key={product.id} delay={index * 0.06}>
                   <ProductCard product={product} />
@@ -739,8 +754,8 @@ export default function HomePage() {
 
       {viewedProducts.length > 0 && (
         <section className={`${container} ${sectionPad} pt-0`}>
-          <SectionHead eyebrow="Recently viewed" title="Pick up" italic="where you left off" href="/for-you" linkLabel="All for you" />
-          <div className="grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 lg:grid-cols-4">
+          <SectionHead title="Recently viewed" href="/for-you" linkLabel="All for you" />
+          <div className="grid grid-cols-2 gap-x-2 gap-y-8 lg:grid-cols-4">
             {viewedProducts.map((product) => product && <ProductCard key={product.id} product={product} />)}
           </div>
         </section>

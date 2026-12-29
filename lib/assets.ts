@@ -109,3 +109,13 @@ export const COLOURWAY_FILTERS: Record<string, string> = {
 
 export const colourwayFilter = (color: string | undefined) =>
   color ? COLOURWAY_FILTERS[color.toLowerCase()] : undefined;
+
+/**
+ * Approved campaign photography (Prompt 02, 2026-12-29): clean regions
+ * cropped from the four approved design references — baked-in navigation
+ * and text excluded. AI-generated campaign imagery (see README).
+ */
+export const CAMPAIGN_WINTER = "/campaign/winter-26.webp";
+export const CAMPAIGN_SUMMER = "/campaign/summer-tailoring.webp";
+export const CAMPAIGN_SUMMER_BAG = "/campaign/summer-bag.webp";
+export const CAMPAIGN_STYLIST = "/campaign/stylist-scarlet.webp";

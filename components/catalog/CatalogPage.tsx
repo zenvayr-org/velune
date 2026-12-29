@@ -1,11 +1,11 @@
 "use client";
 
-import { SlidersHorizontal, X } from "lucide-react";
-import Link from "next/link";
+import { ArrowDown, Plus, X } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Drawer } from "@/components/ui/Dialog";
 import ProductCard from "@/components/ui/ProductCard";
+import CollectionsLookbook from "@/components/catalog/CollectionsLookbook";
 import {
   activeFilterCount,
   applyFilters,
@@ -22,7 +22,7 @@ import { useCatalog, useRemoteCollections } from "@/lib/useCatalog";
 import { ProductCardSkeleton } from "@/components/ui/Skeleton";
 import type { Product } from "@/lib/types";
 
-const container = "mx-auto w-full max-w-[1600px] px-4 sm:px-6 lg:px-10";
+const container = "w-full px-2.5 sm:px-4";
 const PAGE_SIZE = 12;
 
 export interface CatalogBase {
@@ -65,9 +65,6 @@ const PRICE_BUCKETS: { label: string; min: number | null; max: number | null }[]
  */
 export default function CatalogPage({
   eyebrow,
-  title,
-  italic,
-  intro,
   base = {},
   showCollections = false,
   initialQuery = "",
@@ -332,8 +329,8 @@ export default function CatalogPage({
               type="button"
               aria-pressed={active}
               onClick={() => update({ ...filters, minPrice: bucket.min, maxPrice: bucket.max })}
-              className={`block w-full cursor-pointer rounded-[3px] px-4 py-2 text-left text-sm transition ${
-                active ? "bg-ink text-ivory" : "bg-[#fffdfa] text-ink-soft hover:bg-white"
+              className={`block w-full cursor-pointer border px-3.5 py-2 text-left text-sm transition duration-150 ${
+                active ? "border-ink bg-ink text-white" : "border-line bg-white text-ink hover:border-ink"
               }`}
             >
               {bucket.label}
@@ -353,7 +350,7 @@ export default function CatalogPage({
                 aria-label={`Filter by colour ${color}`}
                 title={color}
                 onClick={() => toggle("color", color)}
-                className={`size-9 cursor-pointer rounded-[3px] border-2 ring-1 ring-ink/15 transition ${
+                className={`size-9 cursor-pointer border-2 ring-1 ring-ink/15 transition duration-150 ${
                   active ? "scale-110 border-ink" : "border-white/90"
                 }`}
                 style={{ background: colorHex }}
@@ -375,8 +372,8 @@ export default function CatalogPage({
                 type="button"
                 aria-pressed={active}
                 onClick={() => toggle("size", value)}
-                className={`h-9 min-w-10 cursor-pointer rounded-[3px] px-3 text-sm transition ${
-                  active ? "bg-ink text-ivory" : "bg-[#fffdfa] text-ink-soft hover:bg-white"
+                className={`h-9 min-w-10 cursor-pointer border px-3 text-sm transition duration-150 ${
+                  active ? "border-ink bg-ink text-white" : "border-line bg-white text-ink hover:border-ink"
                 }`}
               >
                 {value}
@@ -416,7 +413,7 @@ export default function CatalogPage({
         <button
           type="button"
           onClick={clearAll}
-          className="h-11 w-full cursor-pointer rounded-[3px] bg-ink text-sm font-medium text-ivory transition hover:bg-crimson"
+          className="h-11 w-full cursor-pointer bg-ink text-sm text-white transition duration-150 hover:bg-burgundy"
         >
           Clear all filters ({activeCount})
         </button>
@@ -424,190 +421,167 @@ export default function CatalogPage({
     </div>
   );
 
-  return (
-    <main className="overflow-x-clip">
-      <section className={`${container} pt-36 pb-20 sm:pt-44`}>
-        <p className="eyebrow flex items-center gap-2 text-ink-muted">
-          {eyebrow}
-        </p>
-        <h1 className="display-title mt-4 max-w-3xl text-[40px] min-[390px]:text-[52px] sm:text-[76px]">
-          {title} {italic && <span className="display-italic">{italic}</span>}
-        </h1>
-        <p className="mt-5 max-w-xl text-[15px] leading-relaxed text-ink-soft sm:text-base">
-          {intro}
-        </p>
+  const loading = STORE_API_ENABLED && serverState === "loading";
+  const showLookbook = showCollections && activeCount === 0;
+  const categories = base.category ? [base.category] : facets.category;
+  const gridClass =
+    "grid grid-cols-2 gap-x-2 gap-y-10 md:grid-cols-3 xl:grid-cols-4";
 
-        {showCollections && (
-          <div className="mt-10 grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
-            {collectionCards.filter((c) => c.image.src).map((collection) => (
-              <link
-                key={`preload-${collection.id}`}
-                rel="preload"
-                as="image"
-                href={collection.image.src}
-              />
+  return (
+    <main className="overflow-x-clip bg-white">
+      {showLookbook && <CollectionsLookbook collections={collectionCards} />}
+
+      {/* Category / filter toolbar (Image 3) */}
+      <div
+        className={`sticky z-30 border-b border-line bg-white ${
+          showLookbook ? "top-[68px] lg:top-0" : "top-[68px]"
+        }`}
+      >
+        <div className={`${container} flex min-h-14 flex-wrap items-center gap-x-6 gap-y-1 py-2 sm:min-h-16`}>
+          <h1 className="flex items-baseline gap-3 text-[22px] font-normal tracking-[-0.01em] sm:text-[26px]">
+            {eyebrow}
+            <span className="text-[13px] text-ink-muted" role="status">
+              {loading && results.length === 0
+                ? "Loading…"
+                : `${resultCount} ${resultCount === 1 ? "piece" : "pieces"}`}
+            </span>
+          </h1>
+          <nav aria-label="Categories"
+            className="order-3 flex w-full items-center gap-6 overflow-x-auto pb-1 sm:order-none sm:w-auto sm:flex-1 sm:justify-center sm:pb-0">
+            <button type="button" aria-pressed={filters.category.length === 0}
+              onClick={() => update({ ...filters, category: [] })}
+              className={`shrink-0 cursor-pointer py-1.5 text-[15px] transition duration-150 ${
+                filters.category.length === 0
+                  ? "underline underline-offset-[6px]"
+                  : "text-ink hover:text-ink-muted"
+              }`}>
+              All
+            </button>
+            {categories.map((value) => {
+              const active = filters.category.includes(value);
+              return (
+                <button key={value} type="button" aria-pressed={active}
+                  onClick={() =>
+                    update({ ...filters, category: active ? [] : [value] })}
+                  className={`shrink-0 cursor-pointer py-1.5 text-[15px] transition duration-150 ${
+                    active
+                      ? "underline underline-offset-[6px]"
+                      : "text-ink hover:text-ink-muted"
+                  }`}>
+                  {value}
+                </button>
+              );
+            })}
+          </nav>
+          <div className="ml-auto flex items-center gap-6 sm:ml-0">
+            <button type="button" onClick={() => setDrawerOpen(true)}
+              aria-haspopup="dialog"
+              className="flex cursor-pointer items-center gap-1.5 py-1.5 text-[15px] transition duration-150 hover:text-ink-muted">
+              Filter{activeCount > 0 ? ` (${activeCount})` : ""}
+              <Plus className="size-4" strokeWidth={1.5} />
+            </button>
+            <label className="flex cursor-pointer items-center gap-1 text-[15px]">
+              <span aria-hidden>Sort</span>
+              <select value={filters.sort} aria-label="Sort products"
+                onChange={(e) => update({ ...filters, sort: e.target.value as SortKey })}
+                className="max-w-[7.5rem] cursor-pointer appearance-none truncate bg-transparent py-1.5 text-[15px] text-ink-soft outline-none">
+                {SORT_OPTIONS.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+              <ArrowDown className="-ml-1 size-4 shrink-0" strokeWidth={1.5} aria-hidden />
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <section id="catalog-results" className={`${container} scroll-mt-36 pt-4 pb-20`}>
+        {filterChips.length > 0 && (
+          <div className="mb-5 flex flex-wrap items-center gap-2">
+            {filterChips.map((chip) => (
+              <button key={chip.label} type="button" onClick={chip.clear}
+                aria-label={`Remove filter ${chip.label}`}
+                className="inline-flex h-8 cursor-pointer items-center gap-1.5 border border-ink bg-ink px-3 text-[13px] text-white transition duration-150 hover:bg-burgundy">
+                {chip.label}
+                <X className="size-3.5" strokeWidth={1.5} />
+              </button>
             ))}
-            {collectionCards.map((collection) => (
-              <Link
-                key={collection.id}
-                href={`/collections?collection=${encodeURIComponent(collection.name)}`}
-                className="group relative block overflow-hidden rounded-[4px]"
-              >
-                <div
-                  role="img"
-                  aria-label={collection.image.alt}
-                  className="aspect-[16/10] w-full bg-[#d9c3d4] bg-cover transition duration-300 group-hover:scale-[1.05]"
-                  style={{
-                    backgroundImage: `url("${collection.image.src}")`,
-                    backgroundPosition: collection.image.position ?? "center",
-                    filter: collection.image.filter,
-                  }}
-                />
-                <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-ink/55 via-transparent to-transparent" />
-                <div className="absolute inset-x-0 bottom-0 p-5 text-ivory">
-                  <p className="font-display text-[24px] leading-tight">{collection.name}</p>
-                  <p className="mt-1 text-[13px] text-ivory/85">{collection.tagline}</p>
-                </div>
-              </Link>
-            ))}
+            <button type="button" onClick={clearAll}
+              className="h-8 cursor-pointer px-2 text-[13px] underline-offset-4 transition duration-150 hover:underline">
+              Clear all
+            </button>
           </div>
         )}
 
-        <div className="mt-12 grid gap-10 lg:grid-cols-[250px_1fr]">
-          <aside className="hidden lg:block" aria-label="Product filters">
-            <div className="glass-panel sticky top-28 max-h-[calc(100svh-8.5rem)] overflow-y-auto rounded-[4px] p-6 [scrollbar-width:thin]">{filterPanel}</div>
-          </aside>
-
-          <div id="catalog-results" className="scroll-mt-32">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <p className="text-sm text-ink-soft" role="status">
-                {resultCount} {resultCount === 1 ? "piece" : "pieces"}
-                {activeCount > 0 && ` · ${activeCount} filter${activeCount === 1 ? "" : "s"} active`}
-              </p>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setDrawerOpen(true)}
-                  className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-[3px] bg-ink px-5 text-sm font-medium text-ivory transition hover:bg-crimson lg:hidden"
-                >
-                  <SlidersHorizontal className="size-4" strokeWidth={1.6} />
-                  Filters{activeCount > 0 ? ` (${activeCount})` : ""}
-                </button>
-                <label className="flex items-center gap-2 text-sm text-ink-soft">
-                  Sort
-                  <select
-                    value={filters.sort}
-                    onChange={(e) => update({ ...filters, sort: e.target.value as SortKey })}
-                    className="h-11 cursor-pointer rounded-[3px] border border-white/80 bg-[#fffdfa] px-4 text-sm text-ink"
-                  >
-                    {SORT_OPTIONS.map((option) => (
-                      <option key={option.value} value={option.value}>
-                        {option.label}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              </div>
-            </div>
-
-            {filterChips.length > 0 && (
-              <div className="mt-4 flex flex-wrap items-center gap-2">
-                {filterChips.map((chip) => (
-                  <button
-                    key={chip.label}
-                    type="button"
-                    onClick={chip.clear}
-                    aria-label={`Remove filter ${chip.label}`}
-                    className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-[3px] bg-ink px-4 text-[13px] font-medium text-ivory transition hover:bg-crimson"
-                  >
-                    {chip.label}
-                    <X className="size-3.5" strokeWidth={1.8} />
-                  </button>
-                ))}
-                <button
-                  type="button"
-                  onClick={clearAll}
-                  className="h-9 cursor-pointer rounded-[3px] px-3 text-[13px] font-medium text-crimson underline-offset-4 transition hover:underline"
-                >
-                  Clear all
-                </button>
-              </div>
-            )}
-
-            {STORE_API_ENABLED && serverState === "loading"
-              && results.length === 0 ? (
-              <div className="mt-8 grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 xl:grid-cols-3 2xl:grid-cols-4"
-                role="status" aria-label="Loading pieces">
-                {Array.from({ length: 8 }, (_, i) => (
-                  <ProductCardSkeleton key={i} />
-                ))}
-              </div>
-            ) : STORE_API_ENABLED && serverState === "error" ? (
-              <div role="alert" className="glass-panel mt-10 rounded-[4px] p-10 text-center">
-                <p className="font-display text-[30px]">The catalog <span className="display-italic">could not load.</span></p>
-                <p className="mx-auto mt-3 max-w-sm text-sm leading-relaxed text-ink-soft">
-                  {serverError} No demo pieces are shown in place of the live catalog.
-                </p>
-                <button type="button" onClick={() => { setServerState("loading"); setRetryNonce((n) => n + 1); }}
-                  className="mt-6 h-11 cursor-pointer rounded-[3px] bg-ink px-7 text-sm font-medium text-ivory transition hover:bg-crimson">
-                  Retry
-                </button>
-              </div>
-            ) : results.length === 0 ? (
-              <div className="glass-panel mt-10 rounded-[4px] p-10 text-center">
-                <p className="font-display text-[30px]">No pieces match <span className="display-italic">that edit.</span></p>
-                <p className="mx-auto mt-3 max-w-sm text-sm leading-relaxed text-ink-soft">
-                  Try removing a filter or two — the full catalog is one clear away.
-                </p>
-                <button
-                  type="button"
-                  onClick={clearAll}
-                  className="mt-6 h-11 cursor-pointer rounded-[3px] bg-ink px-7 text-sm font-medium text-ivory transition hover:bg-crimson"
-                >
-                  Clear all filters
-                </button>
-              </div>
-            ) : (
-              <>
-                <div className="mt-8 grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 xl:grid-cols-3 2xl:grid-cols-4">
-                  {(STORE_API_ENABLED ? results : results.slice(0, visible)).map((product) => (
-                    <ProductCard key={product.id} product={product} />
-                  ))}
-                </div>
-                {(STORE_API_ENABLED
-                    ? results.length < resultCount
-                    : visible < results.length) && (
-                  <div className="mt-12 text-center">
-                    <button
-                      type="button"
-                      onClick={() => STORE_API_ENABLED
-                        ? void loadMoreServer()
-                        : setVisible((v) => v + PAGE_SIZE)}
-                      className="h-12 cursor-pointer rounded-[3px] bg-ink px-8 text-sm font-medium text-ivory transition hover:bg-crimson"
-                    >
-                      Load more · {(STORE_API_ENABLED
-                        ? resultCount - results.length
-                        : results.length - visible)} remaining
-                    </button>
-                  </div>
-                )}
-              </>
-            )}
+        {loading && results.length === 0 ? (
+          <div className={gridClass} role="status" aria-label="Loading pieces">
+            {Array.from({ length: 8 }, (_, i) => (
+              <ProductCardSkeleton key={i} />
+            ))}
           </div>
-        </div>
+        ) : STORE_API_ENABLED && serverState === "error" ? (
+          <div role="alert" className="max-w-xl border border-line p-8">
+            <p className="text-[22px]">The catalog could not load.</p>
+            <p className="mt-2 text-sm leading-relaxed text-ink-soft">
+              {serverError} No demo pieces are shown in place of the live catalog.
+            </p>
+            <button type="button"
+              onClick={() => { setServerState("loading"); setRetryNonce((n) => n + 1); }}
+              className="mt-5 h-11 cursor-pointer bg-ink px-7 text-sm text-white transition duration-150 hover:bg-burgundy">
+              Retry
+            </button>
+          </div>
+        ) : results.length === 0 ? (
+          <div className="max-w-xl border border-line p-8">
+            <p className="text-[22px]">No pieces match that edit.</p>
+            <p className="mt-2 text-sm leading-relaxed text-ink-soft">
+              Try removing a filter or two — the full catalog is one clear away.
+            </p>
+            <button type="button" onClick={clearAll}
+              className="mt-5 h-11 cursor-pointer bg-ink px-7 text-sm text-white transition duration-150 hover:bg-burgundy">
+              Clear all filters
+            </button>
+          </div>
+        ) : (
+          <>
+            <div className={`${gridClass} ${loading ? "opacity-60" : ""}`}
+              aria-busy={loading}>
+              {(STORE_API_ENABLED ? results : results.slice(0, visible)).map((product) => (
+                <ProductCard key={product.id} product={product} />
+              ))}
+            </div>
+            {(STORE_API_ENABLED
+                ? results.length < resultCount
+                : visible < results.length) && (
+              <div className="mt-14 text-center">
+                <button type="button"
+                  onClick={() => STORE_API_ENABLED
+                    ? void loadMoreServer()
+                    : setVisible((v) => v + PAGE_SIZE)}
+                  className="h-12 cursor-pointer border border-ink px-8 text-sm transition duration-150 hover:bg-ink hover:text-white">
+                  Load more · {(STORE_API_ENABLED
+                    ? resultCount - results.length
+                    : results.length - visible)} remaining
+                </button>
+              </div>
+            )}
+          </>
+        )}
       </section>
 
       <Drawer open={drawerOpen} title="Filters" onClose={() => setDrawerOpen(false)}>
         {filterPanel}
-        <button
-          type="button"
+        <button type="button"
           onClick={() => {
             setDrawerOpen(false);
             requestAnimationFrame(scrollToResults);
           }}
-          className="mt-7 h-12 w-full cursor-pointer rounded-[3px] bg-crimson text-sm font-medium text-ivory transition hover:bg-ink"
-        >
-          Show {resultCount} {resultCount === 1 ? "piece" : "pieces"}
+          className="mt-7 h-12 w-full cursor-pointer bg-ink text-sm text-white transition duration-150 hover:bg-burgundy">
+          {loading && results.length === 0
+            ? "Show pieces"
+            : `Show ${resultCount} ${resultCount === 1 ? "piece" : "pieces"}`}
         </button>
       </Drawer>
     </main>
@@ -617,7 +591,7 @@ export default function CatalogPage({
 function FilterGroup({ title, children }: { title: string; children: ReactNode }) {
   return (
     <fieldset>
-      <legend className="eyebrow mb-3 text-ink-muted">{title}</legend>
+      <legend className="mb-3 text-[15px] font-medium">{title}</legend>
       <div className="space-y-1.5">{children}</div>
     </fieldset>
   );
@@ -636,8 +610,8 @@ function CheckRow({
 }) {
   return (
     <label
-      className={`flex items-center gap-2.5 rounded-[3px] px-3 py-1.5 text-sm text-ink-soft transition ${
-        disabled ? "cursor-default bg-[#fffdfa] font-medium" : "cursor-pointer hover:bg-blush-100"
+      className={`flex items-center gap-2.5 px-1 py-1.5 text-sm transition duration-150 ${
+        disabled ? "cursor-default font-medium" : "cursor-pointer hover:underline hover:underline-offset-4"
       }`}
     >
       <input
@@ -645,7 +619,7 @@ function CheckRow({
         checked={checked}
         disabled={disabled}
         onChange={onChange}
-        className="size-4 accent-[#ac1024]"
+        className="size-4 accent-[#651b25]"
       />
       {label}
       {disabled && <span className="text-[11px] tracking-wide text-ink-muted">this page</span>}

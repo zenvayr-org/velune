@@ -1,6 +1,6 @@
 "use client";
 
-import { Eye, Heart, Plus } from "lucide-react";
+import { Bookmark, Eye, Plus } from "lucide-react";
 import Link from "next/link";
 import { RUNWAY_TORSO_DETAIL } from "@/lib/assets";
 import { productColors, productStock } from "@/lib/catalog";
@@ -16,7 +16,7 @@ function CardImage({ image, className }: { image: ProductImage; className: strin
       className={`absolute inset-0 bg-cover bg-center transition duration-300 ${className}`}
       style={{
         backgroundImage: `url("${image.src}")`,
-        backgroundSize: image.crop ? "1440% auto" : "cover",
+        backgroundSize: image.crop ? "1620% auto" : "cover",
         backgroundPosition: image.crop
           ? `79.2% ${image.crop.position.split(" ")[1] ?? "center"}`
           : (image.position ?? "center"),
@@ -27,12 +27,10 @@ function CardImage({ image, className }: { image: ProductImage; className: strin
 }
 
 /**
- * Editorial product card (Step 3): alternate image on hover, colour dots,
- * wishlist, quick view and quick add. Photography may be a
- * reference-artwork garment crop until dedicated catalog photos exist.
- * Fixed 3/4 image area so grid rows align; garment crops are scaled up
- * (1440% vs the native 1023.23% window) so the garment fills the height
- * with no pale band and no adjacent garments showing.
+ * Product card (Prompt 04 / Image 3): 2:3 sharp-corner photography on
+ * #F1F0EE, bookmark wishlist top-right, name left / price right.
+ * Alternate image on hover, quick view and quick add preserved.
+ * Garment crops scaled (1620%) so the garment fills the 2:3 height.
  */
 export default function ProductCard({ product }: { product: Product }) {
   const wishlist = useVeluneStore((s) => s.wishlist);
@@ -54,11 +52,11 @@ export default function ProductCard({ product }: { product: Product }) {
 
   return (
     <article className="group">
-      <div className="relative overflow-hidden rounded-[4px] border border-[#ded8d5] bg-blush-100">
+      <div className="relative overflow-hidden bg-product">
         <Link
           href={`/products/${product.slug}`}
           aria-label={`View ${product.name}`}
-          className="relative block aspect-[3/4] w-full cursor-pointer overflow-hidden"
+          className="relative block aspect-[2/3] w-full cursor-pointer overflow-hidden"
         >
           {image ? (
             <>
@@ -72,20 +70,20 @@ export default function ProductCard({ product }: { product: Product }) {
             </>
           ) : (
             <div role="img" aria-label={`${product.name} — photography coming soon`}
-              className="absolute inset-0 grid place-items-center bg-blush-100 p-6 text-center">
-              <span className="display-italic text-[22px] text-ink-soft">
+              className="absolute inset-0 grid place-items-center bg-product p-6 text-center">
+              <span className="text-[15px] text-ink-soft">
                 Photography coming soon
               </span>
             </div>
           )}
         </Link>
         {product.isNew && !soldOut && (
-          <span className="eyebrow absolute top-3 left-3 rounded-[3px] bg-[#fffdfa] px-3 py-1 text-[10px]">
+          <span className="absolute top-2.5 left-2.5 bg-white px-2 py-0.5 text-[11px] text-ink">
             New
           </span>
         )}
         {soldOut && (
-          <span className="eyebrow absolute top-3 left-3 rounded-[3px] bg-ink px-3 py-1 text-[10px] text-ivory">
+          <span className="absolute top-2.5 left-2.5 bg-ink px-2 py-0.5 text-[11px] text-white">
             Sold out
           </span>
         )}
@@ -94,11 +92,11 @@ export default function ProductCard({ product }: { product: Product }) {
           aria-label={wished ? `Remove ${product.name} from wishlist` : `Save ${product.name} to wishlist`}
           aria-pressed={wished}
           onClick={() => toggleWishlist(product.id)}
-          className="absolute top-3 right-3 grid size-9 cursor-pointer place-items-center rounded-[3px] bg-[#fffdfa] transition hover:bg-white"
+          className="absolute top-1.5 right-1.5 grid size-9 cursor-pointer place-items-center transition duration-150 hover:opacity-70"
         >
-          <Heart
-            className={`size-4 ${wished ? "fill-crimson text-crimson" : "text-ink"}`}
-            strokeWidth={1.6}
+          <Bookmark
+            className={`size-[18px] ${wished ? "fill-burgundy text-burgundy" : "text-ink"}`}
+            strokeWidth={1.5}
           />
         </button>
         <div className="absolute right-3 bottom-3 flex gap-2">
@@ -106,7 +104,7 @@ export default function ProductCard({ product }: { product: Product }) {
             type="button"
             onClick={() => setQuickViewId(product.id)}
             aria-label={`Quick view ${product.name}`}
-            className="grid size-9 cursor-pointer place-items-center rounded-[3px] bg-[#fffdfa] transition duration-300 hover:bg-white lg:opacity-0 lg:group-hover:opacity-100 lg:focus-visible:opacity-100"
+            className="grid size-9 cursor-pointer place-items-center bg-white transition duration-150 hover:bg-ivory lg:opacity-0 lg:group-hover:opacity-100 lg:focus-visible:opacity-100"
           >
             <Eye className="size-4" strokeWidth={1.6} />
           </button>
@@ -118,25 +116,25 @@ export default function ProductCard({ product }: { product: Product }) {
               addToBag(product.id, firstAvailable.id);
               notify("Added to bag", `${product.name} · ${firstAvailable.color} · ${firstAvailable.size}`);
             }}
-            className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-[3px] bg-ink px-4 text-[13px] font-medium text-ivory shadow-lift transition-[opacity,background-color] duration-200 hover:bg-crimson disabled:cursor-not-allowed disabled:opacity-50 lg:opacity-0 lg:group-hover:opacity-100 lg:focus-visible:opacity-100"
+            className="inline-flex h-9 cursor-pointer items-center gap-1 bg-ink px-3.5 text-[13px] text-white transition-[opacity,background-color] duration-150 hover:bg-burgundy disabled:cursor-not-allowed disabled:opacity-50 lg:opacity-0 lg:group-hover:opacity-100 lg:focus-visible:opacity-100"
           >
             <Plus className="size-4" strokeWidth={1.8} /> Add
           </button>
         </div>
       </div>
-      <div className="flex items-start justify-between gap-3 px-1 pt-3">
-        <h3 className="font-display line-clamp-2 min-h-[2.35em] text-[17px] leading-snug sm:text-[19px]">
+      <div className="flex items-baseline justify-between gap-3 pt-2.5">
+        <h3 className="line-clamp-2 text-[14px] leading-snug sm:text-[16px]">
           <Link
             href={`/products/${product.slug}`}
-            className="cursor-pointer text-left transition hover:text-crimson"
+            className="cursor-pointer text-left transition duration-150 hover:underline hover:underline-offset-4"
           >
             {product.name}
           </Link>
         </h3>
-        <p className="text-sm text-ink-soft">{money(product.price)}</p>
+        <p className="shrink-0 text-[14px] sm:text-[16px]">{money(product.price)}</p>
       </div>
-      <div className="flex items-center justify-between gap-3 px-1 pt-1">
-        <p className="min-w-0 truncate text-[13px] tracking-wide text-ink-muted">{product.collection}</p>
+      <div className="flex items-center justify-between gap-3 pt-1">
+        <p className="min-w-0 truncate text-[12px] text-ink-muted">{product.collection}</p>
         <span className="flex items-center gap-1.5">
           <span className="flex gap-1" aria-label={`Available in ${colors.map((c) => c.color).join(", ")}`}>
             {colors.map((c) => (

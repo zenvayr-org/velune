@@ -63,7 +63,7 @@ export function RecommendationGrid({ items }: { items: AiSearchItem[] }) {
   }
   return (
     <>
-      <div className="grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-x-2 gap-y-10 md:grid-cols-3 xl:grid-cols-4">
         {items.map((item) => {
           const product = toProduct(item.product);
           const sku = chosen[product.id] ?? item.matching_variant_sku;

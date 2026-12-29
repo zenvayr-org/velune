@@ -12,12 +12,17 @@ import { useCatalog } from "@/lib/useCatalog";
 import { bagCount, useVeluneStore } from "@/store/useVeluneStore";
 
 const NAV = [
-  { href: "/collections", label: "Collections" },
-  { href: "/men", label: "Men" },
   { href: "/women", label: "Women" },
+  { href: "/men", label: "Men" },
+  { href: "/collections", label: "Collections" },
   { href: "/atelier", label: "AI Atelier" },
   { href: "/stylist", label: "Stylist" },
   { href: "/saved-looks", label: "Saved Looks" },
+];
+const NAV_LEFT = NAV.slice(0, 3);
+const NAV_RIGHT = [
+  { href: "/stylist", label: "Stylist" },
+  { href: "/saved-looks", label: "Saved" },
 ];
 
 export default function SiteHeader() {
@@ -37,10 +42,29 @@ export default function SiteHeader() {
   const serverCart = useVeluneStore((s) => s.serverCart);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 24);
+    const onScroll = () =>
+      setScrolled(
+        pathname === "/"
+          ? window.scrollY > window.innerHeight * 0.82
+          : window.scrollY > 8,
+      );
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    window.addEventListener("resize", onScroll);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
+  }, [pathname]);
+  const overHero = pathname === "/" && !scrolled;
+  const isCollections = pathname === "/collections";
+  const isHome = pathname === "/";
+
+  // Lookbook left navigation opens the same search overlay.
+  useEffect(() => {
+    const open = () => setSearchOpen(true);
+    window.addEventListener("velune:open-search", open);
+    return () => window.removeEventListener("velune:open-search", open);
   }, []);
 
   const wishlist = useVeluneStore((s) => s.wishlist);
@@ -63,88 +87,129 @@ export default function SiteHeader() {
     return searchProducts(catalog, parseSearchQuery(q)).slice(0, 6);
   }, [query, catalog]);
 
-  const iconButton =
-    "relative grid size-10 cursor-pointer place-items-center rounded-[3px] transition hover:bg-blush-100";
+  const iconButton = `relative grid size-10 cursor-pointer place-items-center rounded-[2px] transition duration-150 ${
+    overHero ? "text-white hover:bg-white/10" : "text-ink hover:bg-blush-100"
+  }`;
+  const navLink = (href: string) =>
+    `relative py-2 text-[15px] transition duration-150 ${
+      overHero
+        ? "text-white hover:text-white/70"
+        : pathname === href
+          ? "text-ink underline underline-offset-4"
+          : "text-ink hover:text-ink-muted"
+    }`;
 
   return (
     <>
       <header
         className={`fixed inset-x-0 top-0 z-40 transition-colors duration-200 ${
-          scrolled
-            ? "border-b border-[#ded8d5] bg-[#faf8f5]"
-            : "border-b border-[#ded8d5] bg-[#faf8f5]"
+          isCollections ? "lg:hidden" : ""
+        } ${
+          overHero
+            ? "bg-transparent text-white"
+            : "border-b border-line bg-white text-ink"
         }`}
       >
-        <div className="mx-auto flex h-[72px] w-full max-w-[1600px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-10">
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              aria-label="Open menu"
-              aria-expanded={menuOpen}
-              onClick={() => setMenuOpen(true)}
-              className={`${iconButton} lg:hidden`}
-            >
+        <div className={`grid h-[68px] w-full items-center px-4 sm:px-8 lg:px-10 ${isHome ? "grid-cols-[1fr_auto_1fr]" : "grid-cols-[auto_1fr_auto] gap-6 lg:gap-10"}`}>
+          {isHome ? (
+            <>
+              <div className="flex items-center gap-5 justify-self-start lg:gap-8">
+                <button
+                  type="button"
+                  aria-label="Open menu"
+                  aria-expanded={menuOpen}
+                  onClick={() => setMenuOpen(true)}
+                  className={`${iconButton} lg:hidden`}
+                >
+                  <Menu className="size-5" strokeWidth={1.5} />
+                </button>
+                <nav aria-label="Primary" className="hidden items-center gap-8 lg:flex">
+                  {NAV_LEFT.map((item) => (
+                    <Link key={item.href} href={item.href}
+                      aria-current={pathname === item.href ? "page" : undefined}
+                      className={navLink(item.href)}>
+                      {item.label}
+                    </Link>
+                  ))}
+                </nav>
+              </div>
+              <Link href="/" aria-label="VÉLUNE home"
+                className={`justify-self-center font-display text-[26px] tracking-[0.14em] sm:text-[32px] ${overHero ? "text-white" : "text-ink"}`}>
+                VÉLUNE
+              </Link>
+            </>
+          ) : (
+            <>
+              <div className="flex items-center gap-3 justify-self-start">
+                <button
+                  type="button"
+                  aria-label="Open menu"
+                  aria-expanded={menuOpen}
+                  onClick={() => setMenuOpen(true)}
+                  className={`${iconButton} lg:hidden`}
+                >
+                  <Menu className="size-5" strokeWidth={1.5} />
+                </button>
+                <Link href="/" aria-label="VÉLUNE home"
+                  className="font-display text-[24px] tracking-[0.1em] text-ink sm:text-[28px]">
+                  VÉLUNE
+                </Link>
+              </div>
+              <nav aria-label="Primary" className="hidden items-center gap-7 justify-self-start lg:flex xl:gap-9">
+                {[
+                  { href: "/women", label: "Women" },
+                  { href: "/men", label: "Men" },
+                  { href: "/collections", label: "Collections" },
+                  { href: "/atelier", label: "Atelier" },
+                  { href: "/stylist", label: "Stylist" },
+                ].map((item) => (
+                  <Link key={item.href} href={item.href}
+                    aria-current={pathname === item.href ? "page" : undefined}
+                    className={navLink(item.href)}>
+                    {item.label}
+                  </Link>
+                ))}
+              </nav>
+            </>
+          )}
+
+          <div className="flex items-center gap-1 justify-self-end sm:gap-2">
+            {isHome && (<nav aria-label="Services" className="mr-3 hidden items-center gap-8 lg:flex">
+              {NAV_RIGHT.map((item) => (
+                <Link key={item.href} href={item.href}
+                  aria-current={pathname === item.href ? "page" : undefined}
+                  className={navLink(item.href)}>
+                  {item.label}
+                </Link>
+              ))}
+            </nav>)}
+            {!isHome && (
+              <Link href="/saved-looks" className={`${navLink("/saved-looks")} mr-2 hidden lg:block`}>
+                Saved
+              </Link>
+            )}
+            <button type="button" aria-label="Open menu" aria-expanded={menuOpen}
+              onClick={() => setMenuOpen(true)} className={`${iconButton} hidden lg:grid`}>
               <Menu className="size-5" strokeWidth={1.5} />
             </button>
-            <Link
-              href="/"
-              aria-label="VÉLUNE home"
-              className="font-display text-[22px] tracking-[0.08em] min-[390px]:text-[26px] sm:text-[30px]"
-            >
-              VÉLUNE
-            </Link>
-          </div>
-
-          <nav aria-label="Primary" className="hidden items-center gap-4 lg:flex xl:gap-8">
-            {NAV.map((item) => {
-              const active = pathname === item.href;
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  aria-current={active ? "page" : undefined}
-                  className={`relative py-2 text-[14px] tracking-wide transition hover:text-crimson ${
-                    active ? "text-ink" : "text-ink-soft"
-                  }`}
-                >
-                  {item.label}
-                  <span
-                    className={`absolute inset-x-0 -bottom-0.5 h-px bg-ink transition-transform duration-300 ${
-                      active ? "scale-x-100" : "scale-x-0"
-                    }`}
-                  />
-                </Link>
-              );
-            })}
-          </nav>
-
-          <div className="flex items-center gap-1 sm:gap-2">
-            <button
-              type="button"
-              aria-label="Search"
-              onClick={() => setSearchOpen(true)}
-              className={iconButton}
-            >
-              <Search className="size-5" strokeWidth={1.5} />
-            </button>
-            <Link href="/wishlist" aria-label={`Wishlist, ${wishlistCount} saved`} className={iconButton}>
+            <Link href="/wishlist" aria-label={`Wishlist, ${wishlistCount} saved`} className={`${iconButton} hidden sm:grid`}>
               <Heart className={`size-5 ${wishlistCount ? "fill-crimson text-crimson" : ""}`} strokeWidth={1.5} />
               {wishlistCount > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 grid size-4.5 place-items-center rounded-full bg-crimson text-[10px] font-medium text-ivory">{wishlistCount}</span>
+                <span className="absolute -top-0.5 -right-0.5 grid size-4.5 place-items-center rounded-full bg-crimson text-[10px] font-medium text-white">{wishlistCount}</span>
               )}
             </Link>
-            <Link href="/account" aria-label={user ? `Account, signed in as ${user.name}` : "Account"} className={iconButton}>
-              {user ? <span aria-hidden className="grid size-7 place-items-center rounded-full bg-crimson text-[12px] font-semibold text-ivory">{user.name.charAt(0).toUpperCase()}</span>
+            <Link href="/account" aria-label={user ? `Account, signed in as ${user.name}` : "Account"} className={`${iconButton} hidden sm:grid`}>
+              {user ? <span aria-hidden className="grid size-7 place-items-center rounded-full bg-crimson text-[12px] font-semibold text-white">{user.name.charAt(0).toUpperCase()}</span>
                 : <User className="size-5" strokeWidth={1.5} />}
             </Link>
-            <button
-              type="button"
-              aria-label={`Shopping bag, ${count} items`}
+            <button type="button" aria-label={`Shopping bag, ${count} items`}
               onClick={() => setBagOpen(true)}
-              className="flex cursor-pointer items-center gap-1.5 rounded-[3px] px-2 py-2 transition hover:bg-blush-100"
-            >
-              <ShoppingBag className="size-5" strokeWidth={1.5} />
-              <span className="hidden text-sm whitespace-nowrap min-[430px]:inline">Bag ({count})</span>
+              className={`flex cursor-pointer items-center gap-1.5 rounded-[2px] px-2 py-2 text-[15px] transition duration-150 ${overHero ? "text-white hover:bg-white/10" : "text-ink hover:bg-blush-100"}`}>
+              <span className="hidden whitespace-nowrap min-[430px]:inline">Bag ({count})</span>
+              <ShoppingBag className="size-5 min-[430px]:hidden" strokeWidth={1.5} />
+            </button>
+            <button type="button" aria-label="Search" onClick={() => setSearchOpen(true)} className={iconButton}>
+              <Search className="size-5" strokeWidth={1.5} />
             </button>
           </div>
         </div>
@@ -159,27 +224,25 @@ export default function SiteHeader() {
               href={item.href}
               onClick={() => setMenuOpen(false)}
               aria-current={pathname === item.href ? "page" : undefined}
-              className="font-display border-b hairline py-4 text-[28px] transition hover:text-crimson"
+              className="border-b hairline py-3.5 text-[17px] transition hover:text-crimson"
             >
               {item.label}
             </Link>
           ))}
           {[{ href: "/wishlist", label: "Wishlist" }, { href: "/for-you", label: "For You" }, { href: "/cart", label: "Your Bag" }].map((item) => (
             <Link key={item.href} href={item.href} onClick={() => setMenuOpen(false)}
-              className="font-display border-b hairline py-4 text-[28px] transition hover:text-crimson">
+              className="border-b hairline py-3.5 text-[17px] transition hover:text-crimson">
               {item.label}
             </Link>
           ))}
           <Link
             href="/account"
             onClick={() => setMenuOpen(false)}
-            className="font-display border-b hairline py-4 text-[28px] transition hover:text-crimson"
+            className="border-b hairline py-3.5 text-[17px] transition hover:text-crimson"
           >
             {user ? `Account · ${user.name}` : "Account"}
           </Link>
-          <p className="eyebrow mt-6 flex items-center gap-2 text-ink-muted">
-            AI styling studio
-          </p>
+          <p className="mt-6 text-[13px] text-ink-muted">AI styling studio</p>
         </nav>
       </Drawer>
 
@@ -241,7 +304,7 @@ export default function SiteHeader() {
               className="flex items-baseline justify-between gap-4 border-b hairline py-3 transition hover:text-crimson"
             >
               <span>
-                <span className="font-display text-lg">{product.name}</span>
+                <span className="text-[15px]">{product.name}</span>
                 <span className="block text-[12px] tracking-wide text-ink-muted">
                   {reasons.length ? reasons.join(" · ") : product.collection}
                 </span>
@@ -262,7 +325,7 @@ export default function SiteHeader() {
       <Drawer open={bagOpen} title="Your bag" onClose={() => setBagOpen(false)}>
         {bag.length === 0 ? (
           <div className="py-6">
-            <p className="font-display text-2xl">Your bag is empty.</p>
+            <p className="text-[22px]">Your bag is empty.</p>
             <p className="mt-2 text-sm leading-relaxed text-ink-soft">
               Start with the runway look — sculpted blazer, wide-leg trousers
               and the mini tote.
@@ -304,7 +367,7 @@ export default function SiteHeader() {
                     />
                     <div className="min-w-0 flex-1">
                       <div className="flex items-baseline justify-between gap-3">
-                        <p className="font-display text-lg leading-tight">
+                        <p className="text-[15px] leading-tight">
                           {product.name}
                         </p>
                         <p className="text-sm">
@@ -378,8 +441,8 @@ export default function SiteHeader() {
               })}
             </ul>
             <div className="mt-5 flex items-baseline justify-between">
-              <span className="eyebrow text-ink-muted">Subtotal</span>
-              <span className="font-display text-2xl">{money(subtotal)}</span>
+              <span className="text-[13px] text-ink-muted">Subtotal</span>
+              <span className="text-[22px]">{money(subtotal)}</span>
             </div>
             <Link href="/checkout" onClick={() => setBagOpen(false)}
               className="mt-4 flex h-[52px] w-full items-center justify-center rounded-[3px] bg-ink text-[15px] font-medium text-ivory transition hover:bg-crimson">

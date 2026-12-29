@@ -356,8 +356,9 @@ export function CheckoutContent() {
     <div>
       <label htmlFor={`co-${key}`} className="eyebrow text-ink-muted">{label}</label>
       <input id={`co-${key}`} value={String(form[key])} aria-invalid={Boolean(errors[key])}
-        onChange={(e) => { setForm((f) => ({ ...f, [key]: e.target.value })); setReviewQuote(null); }}
-        className="glass-soft mt-2 h-12 w-full rounded-[4px] px-4 text-[15px] outline-none placeholder:text-ink-muted/60" {...props} />
+        onChange={(e) => { setForm((f) => ({ ...f, [key]: e.target.value })); setReviewQuote(null);
+          setErrors((prev) => { const next = { ...prev }; delete next[key]; return next; }); }}
+        className={`glass-soft mt-2 h-12 w-full rounded-[4px] px-4 text-[15px] outline-none placeholder:text-ink-muted/60 ${errors[key] ? "border-2 !border-crimson" : ""}`} {...props} />
       {errors[key] && <p role="alert" className="mt-1.5 text-sm text-crimson">{errors[key]}</p>}
     </div>
   );
@@ -367,7 +368,14 @@ export function CheckoutContent() {
     if (placingRef.current) return; // rapid double-click guard
     const found = validateCheckout(form);
     setErrors(found);
-    if (Object.keys(found).length) { setFailure("Please fix the highlighted fields."); return; }
+    const firstInvalid = Object.keys(found)[0];
+    if (firstInvalid) {
+      setFailure(`Please check: ${found[firstInvalid]}`);
+      const el = document.getElementById(`co-${firstInvalid}`);
+      el?.scrollIntoView({ behavior: "smooth", block: "center" });
+      el?.focus({ preventScroll: true });
+      return;
+    }
     setFailure(null);
     placingRef.current = true;
     setPlacing(true);
@@ -444,7 +452,8 @@ export function CheckoutContent() {
           const restored = await storeApi.getCart(cartId, guestToken)
             .catch(() => null);
           if (restored) syncCartFromServer(restored);
-          setFailure("Simulated payment declined. No order was completed and your bag was restored — untick the decline switch and try again.");
+          setForm((f) => ({ ...f, simulateDecline: false }));
+          setFailure("Simulated payment declined (demo option was on — now switched off). No order was completed and your bag was restored. Press Place demo order again to succeed.");
           return;
         }
         // Clear the bag only after the server confirmed the order.
@@ -468,7 +477,8 @@ export function CheckoutContent() {
       placingRef.current = false;
       setPlacing(false);
       if (form.simulateDecline) {
-        setFailure("Simulated payment declined. Your bag is unchanged — untick the demo decline switch and try again.");
+        setForm((f) => ({ ...f, simulateDecline: false }));
+        setFailure("Simulated payment declined (demo option was on — now switched off). Your bag is unchanged. Press Place demo order again to succeed.");
         return;
       }
       const placed = createDemoOrder(bag, totals, form, shippingMethod);
@@ -518,19 +528,22 @@ export function CheckoutContent() {
               <label key={payment.value} className="glass-soft flex cursor-pointer items-start gap-3 rounded-[4px] px-4 py-3.5">
                 <input type="radio" name="payment" value={payment.value}
                   checked={form.paymentMethod === payment.value}
-                  onChange={() => setForm((f) => ({ ...f, paymentMethod: payment.value }))}
+                  onChange={() => setForm((f) => ({ ...f, paymentMethod: payment.value, simulateDecline: false }))}
                   className="mt-1 accent-[#8f1024]" />
                 <span><span className="block text-sm font-medium">{payment.label}</span>
                 <span className="mt-0.5 block text-[12px] leading-relaxed text-ink-muted">{payment.note}</span></span>
               </label>
             ))}
           </div>
-          <label className="mt-4 flex cursor-pointer items-center gap-3 text-sm text-ink-soft">
-            <input type="checkbox" checked={form.simulateDecline}
-              onChange={(e) => setForm((f) => ({ ...f, simulateDecline: e.target.checked }))}
-              className="size-4 accent-[#8f1024]" />
-            Simulate a declined payment (demo failure path)
-          </label>
+          <details className="mt-4 text-[13px] text-ink-muted">
+            <summary className="cursor-pointer select-none hover:text-crimson">Demo options (optional — leave off for a successful order)</summary>
+            <label className="mt-2 flex cursor-pointer items-center gap-2.5">
+              <input type="checkbox" checked={form.simulateDecline}
+                onChange={(e) => setForm((f) => ({ ...f, simulateDecline: e.target.checked }))}
+                className="size-4 accent-[#8f1024]" />
+              Simulate a declined payment (failure-path test only)
+            </label>
+          </details>
         </fieldset>
 
         {failure && <p role="alert" className="mt-6 rounded-[4px] bg-crimson/10 px-5 py-3 text-sm text-crimson">{failure}</p>}

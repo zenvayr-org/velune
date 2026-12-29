@@ -278,7 +278,7 @@ export default function SearchExperience() {
       {!loading && results !== null && results.length > 0 && (
         <>
           <p className="mt-8 text-sm text-ink-muted">{results.length} piece{results.length === 1 ? "" : "s"} matched{STORE_API_ENABLED ? " · real catalog" : " · simulated semantic search over the mock catalog"}</p>
-          <div className="mt-5 grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 lg:grid-cols-4">
+          <div className="mt-5 grid grid-cols-2 gap-x-2 gap-y-10 md:grid-cols-3 xl:grid-cols-4">
             {results.map(({ product, reasons }) => (
               <div key={product.id}>
                 <ProductCard product={product} />

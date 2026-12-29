@@ -9,7 +9,7 @@ import AuthSync from "@/components/layout/AuthSync";
 import StoreApiSync from "@/components/layout/StoreApiSync";
 import StoreHydration from "@/components/layout/StoreHydration";
 import ToastViewport from "@/components/ui/ToastViewport";
-import { RUNWAY_HERO } from "@/lib/assets";
+import { CAMPAIGN_WINTER, RUNWAY_HERO } from "@/lib/assets";
 import "./globals.css";
 
 const playfair = Playfair_Display({
@@ -45,14 +45,14 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#eadce8",
+  themeColor: "#111111",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" className={`${playfair.variable} ${inter.variable}`}>
       <head>
-        <link rel="preload" as="image" href={RUNWAY_HERO} fetchPriority="high" />
+        <link rel="preload" as="image" href={CAMPAIGN_WINTER} fetchPriority="high" />
       </head>
       <body>
         <StoreHydration />

@@ -25,8 +25,6 @@ const container = "mx-auto w-full max-w-[1600px] px-4 sm:px-6 lg:px-10";
  */
 export function RouteShell({
   eyebrow,
-  title,
-  italic,
   intro,
   stepNote,
   children,
@@ -40,17 +38,15 @@ export function RouteShell({
 }) {
   return (
     <main className="overflow-x-clip">
-      <section className={`${container} pt-36 pb-16 sm:pt-44 sm:pb-24`}>
+      <section className={`${container} pt-24 pb-16 sm:pt-28 sm:pb-20`}>
         <p className="eyebrow flex items-center gap-2 text-ink-muted">
           {eyebrow}
         </p>
-        <h1 className="display-title mt-4 max-w-3xl text-[40px] min-[390px]:text-[52px] sm:text-[76px]">
-          {title} {italic && <span className="display-italic">{italic}</span>}
-        </h1>
-        <p className="mt-5 max-w-xl text-[15px] leading-relaxed text-ink-soft sm:text-base">
+        <h1 className="mt-2 text-[26px] font-normal tracking-[-0.01em] sm:text-[32px]">{eyebrow}</h1>
+        <p className="mt-2 max-w-xl text-sm leading-relaxed text-ink-soft">
           {intro}
         </p>
-        <p className="glass-soft mt-7 inline-block rounded-[3px] px-5 py-2.5 text-[13px] text-ink-soft">
+        <p className="mt-3 text-[13px] text-ink-muted">
           {stepNote}
         </p>
         {children}
@@ -68,7 +64,7 @@ export function ProductGrid({ products }: { products: Product[] }) {
     );
   }
   return (
-    <div className="mt-12 grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 lg:grid-cols-4">
+    <div className="mt-8 grid grid-cols-2 gap-x-2 gap-y-10 md:grid-cols-3 xl:grid-cols-4">
       {products.map((product) => (
         <ProductCard key={product.id} product={product} />
       ))}

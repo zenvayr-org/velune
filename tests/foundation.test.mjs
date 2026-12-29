@@ -384,6 +384,14 @@ test("step 9: cart totals, discount, shipping, checkout validation, demo order",
   assert.equal(order.total, 468);
   assert.equal(order.status, "placed");
   assert.equal(order.items.length, 3);
+  // Success path: decline simulation defaults off; COD + JazzCash place.
+  for (const paymentMethod of ["cod", "jazzcash"]) {
+    const okForm = { ...form, paymentMethod, simulateDecline: false };
+    assert.deepEqual(validateCheckout(okForm), {});
+    const ok = createDemoOrder(bag, discounted, okForm, "standard");
+    assert.equal(ok.status, "placed");
+    assert.equal(ok.paymentMethod, paymentMethod);
+  }
 });
 
 test("batch 2 fixes: consistent look prices, varied reviews, sorted sizes", async () => {

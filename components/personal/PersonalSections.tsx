@@ -38,7 +38,7 @@ function Section({ title, italic, note, children }: {
 
 function Grid({ items }: { items: { product: Product; reason?: string }[] }) {
   return (
-    <div className="mt-6 grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 lg:grid-cols-4">
+    <div className="mt-6 grid grid-cols-2 gap-x-2 gap-y-10 md:grid-cols-3 xl:grid-cols-4">
       {items.map(({ product, reason }) => (
         <div key={product.id}>
           <ProductCard product={product} />

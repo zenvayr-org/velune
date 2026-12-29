@@ -41,12 +41,12 @@ import {
 } from "@/components/ai/RecommendationRail";
 import { useVeluneStore } from "@/store/useVeluneStore";
 
-const container = "mx-auto w-full max-w-[1600px] px-4 sm:px-6 lg:px-10";
+const container = "w-full px-2.5 sm:px-4 lg:px-10";
 
 function imageStyle(image: ProductImage, colour: string) {
   return {
     backgroundImage: `url("${image.src}")`,
-    backgroundSize: image.crop ? "1440% auto" : "cover",
+    backgroundSize: image.crop ? "1620% auto" : "cover",
     backgroundPosition: image.crop
       ? `79.2% ${image.crop.position.split(" ")[1] ?? "center"}`
       : (image.position ?? "center"),
@@ -137,7 +137,7 @@ function ProductDetailView({ product: seedProduct }: { product: Product }) {
 
   return (
     <main className="overflow-x-clip">
-      <section className={`${container} pt-28 pb-16 sm:pt-36 sm:pb-24`}>
+      <section className={`${container} pt-24 pb-16 sm:pt-28 sm:pb-20`}>
         <nav aria-label="Breadcrumb" className="text-[13px] text-ink-muted">
           <Link href="/" className="transition hover:text-crimson">Home</Link>
           {" · "}
@@ -153,11 +153,11 @@ function ProductDetailView({ product: seedProduct }: { product: Product }) {
           <span aria-current="page" className="text-ink">{displayName}</span>
         </nav>
 
-        <div className="mt-8 grid gap-10 lg:grid-cols-2 lg:gap-16">
+        <div className="mt-6 grid gap-10 lg:grid-cols-[62%_38%] lg:gap-12">
           {/* Gallery */}
           <div>
             <div
-              className="glass-soft relative aspect-[3/4] overflow-hidden rounded-[4px] bg-[#e3cfdd]"
+              className="relative aspect-[2/3] overflow-hidden bg-product lg:aspect-[3/4]"
               onMouseMove={(e) => {
                 const rect = e.currentTarget.getBoundingClientRect();
                 setOrigin(
@@ -187,12 +187,12 @@ function ProductDetailView({ product: seedProduct }: { product: Product }) {
                 }}
               />
               {product.isNew && totalStock > 0 && (
-                <span className="eyebrow absolute top-4 left-4 rounded-[3px] bg-[#fffdfa] px-3 py-1 text-[10px]">
+                <span className="absolute top-3 left-3 bg-white px-2 py-0.5 text-[11px]">
                   New
                 </span>
               )}
               {totalStock === 0 && (
-                <span className="eyebrow absolute top-4 left-4 rounded-[3px] bg-ink px-3 py-1 text-[10px] text-ivory">
+                <span className="absolute top-3 left-3 bg-ink px-2 py-0.5 text-[11px] text-white">
                   Sold out
                 </span>
               )}
@@ -200,7 +200,7 @@ function ProductDetailView({ product: seedProduct }: { product: Product }) {
                 type="button"
                 aria-label="Zoom image"
                 onClick={() => setZoomOpen(true)}
-                className="absolute right-4 bottom-4 grid size-10 cursor-pointer place-items-center rounded-[3px] bg-[#fffdfa] transition hover:bg-white"
+                className="absolute right-4 bottom-4 grid size-10 cursor-pointer place-items-center bg-white transition hover:bg-white"
               >
                 <ZoomIn className="size-5" strokeWidth={1.6} />
               </button>
@@ -210,7 +210,7 @@ function ProductDetailView({ product: seedProduct }: { product: Product }) {
                     type="button"
                     aria-label="Previous image"
                     onClick={() => step(-1)}
-                    className="absolute top-1/2 left-3 grid size-10 -translate-y-1/2 cursor-pointer place-items-center rounded-[3px] bg-[#fffdfa] transition hover:bg-white"
+                    className="absolute top-1/2 left-3 grid size-10 -translate-y-1/2 cursor-pointer place-items-center bg-white transition hover:bg-white"
                   >
                     <ChevronLeft className="size-5" strokeWidth={1.6} />
                   </button>
@@ -218,7 +218,7 @@ function ProductDetailView({ product: seedProduct }: { product: Product }) {
                     type="button"
                     aria-label="Next image"
                     onClick={() => step(1)}
-                    className="absolute top-1/2 right-3 grid size-10 -translate-y-1/2 cursor-pointer place-items-center rounded-[3px] bg-[#fffdfa] transition hover:bg-white"
+                    className="absolute top-1/2 right-3 grid size-10 -translate-y-1/2 cursor-pointer place-items-center bg-white transition hover:bg-white"
                   >
                     <ChevronRight className="size-5" strokeWidth={1.6} />
                   </button>
@@ -233,8 +233,8 @@ function ProductDetailView({ product: seedProduct }: { product: Product }) {
                   aria-label={`Show image ${i + 1}: ${thumb.alt}`}
                   aria-pressed={i === index}
                   onClick={() => setIndex(i)}
-                  className={`relative aspect-[3/4] w-16 cursor-pointer overflow-hidden rounded-[4px] bg-cover bg-center transition sm:w-20 ${
-                    i === index ? "ring-2 ring-ink ring-offset-2 ring-offset-blush-200" : "opacity-75 hover:opacity-100"
+                  className={`relative aspect-[3/4] w-16 cursor-pointer overflow-hidden bg-cover bg-center transition sm:w-20 ${
+                    i === index ? "ring-2 ring-ink ring-offset-2 ring-offset-white" : "opacity-75 hover:opacity-100"
                   }`}
                   style={imageStyle(thumb, colour)}
                 />
@@ -253,7 +253,7 @@ function ProductDetailView({ product: seedProduct }: { product: Product }) {
             <p className="eyebrow text-ink-muted">
               {product.collection} · {product.category} · {product.gender}
             </p>
-            <h1 className="display-title mt-3 text-[36px] min-[390px]:text-[44px] sm:text-[60px]">{displayName}</h1>
+            <h1 className="mt-2 text-[28px] font-normal tracking-[-0.01em] sm:text-[34px]">{displayName}</h1>
             <p className="mt-3 flex flex-wrap items-center gap-2 text-sm text-ink-soft">
               <span className="flex" aria-label={`Rated ${product.rating} out of 5`}>
                 {Array.from({ length: 5 }, (_, i) => (
@@ -266,7 +266,7 @@ function ProductDetailView({ product: seedProduct }: { product: Product }) {
               </span>
               {product.rating.toFixed(1)} · {product.reviewCount} reviews{STORE_API_ENABLED ? "" : " (demo)"}
             </p>
-            <p className="font-display mt-4 text-[36px] leading-none">{money(variant?.price ?? product.price)}</p>
+            <p className="mt-3 text-[22px] leading-none">{money(variant?.price ?? product.price)}</p>
             <p className="mt-4 max-w-lg text-[15px] leading-relaxed text-ink-soft">
               {colourwayText(product.description, colour, colors.map((c) => c.color))}
             </p>
@@ -290,14 +290,14 @@ function ProductDetailView({ product: seedProduct }: { product: Product }) {
                     const next = sortBySize(product.variants.filter((v) => v.color === c.color));
                     setSize(next.find((v) => v.size === "M" && v.stock > 0)?.size ?? next.find((v) => v.stock > 0)?.size ?? next[0]?.size ?? "");
                   }}
-                  className={`size-10 cursor-pointer rounded-[3px] border-2 transition ${
+                  className={`size-10 cursor-pointer border-2 transition duration-150 ${
                     colour === c.color ? "scale-110 border-ink" : "border-white/90"
                   }`}
                   style={{ background: c.colorHex }}
                 />
               ))}
             </div>
-            <p className="glass-soft mt-4 rounded-[4px] px-5 py-4 text-sm leading-relaxed text-ink-soft">
+            <p className="mt-4 border border-line px-4 py-3.5 text-sm leading-relaxed text-ink-soft">
               <span className="eyebrow mr-2 text-ink-muted">Colour pairing · demo AI</span>
               {colourCompatibility(colour)}
             </p>
@@ -321,8 +321,8 @@ function ProductDetailView({ product: seedProduct }: { product: Product }) {
                   aria-pressed={size === v.size}
                   aria-label={`Size ${v.size}${v.stock === 0 ? ", sold out" : v.stock <= 5 ? `, only ${v.stock} left` : ""}`}
                   onClick={() => setSize(v.size)}
-                  className={`h-11 min-w-12 cursor-pointer rounded-[3px] px-4 text-sm transition disabled:cursor-not-allowed disabled:line-through disabled:opacity-40 ${
-                    size === v.size ? "bg-ink text-ivory" : "bg-[#fffdfa] text-ink hover:bg-white"
+                  className={`h-11 min-w-12 cursor-pointer border px-4 text-sm transition duration-150 disabled:cursor-not-allowed disabled:line-through disabled:opacity-40 ${
+                    size === v.size ? "border-ink bg-ink text-white" : "border-line bg-white text-ink hover:border-ink"
                   }`}
                 >
                   {v.size}
@@ -340,12 +340,12 @@ function ProductDetailView({ product: seedProduct }: { product: Product }) {
             </p>
 
             <div className="mt-7 flex flex-wrap items-center gap-3">
-              <div className="flex items-center gap-1 rounded-[3px] bg-[#fffdfa] p-1">
+              <div className="flex items-center gap-1 bg-white p-1">
                 <button
                   type="button"
                   aria-label="Decrease quantity"
                   onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                  className="grid size-10 cursor-pointer place-items-center rounded-[3px] transition hover:bg-white"
+                  className="grid size-10 cursor-pointer place-items-center transition duration-150 hover:bg-ivory"
                 >
                   <Minus className="size-4" strokeWidth={1.6} />
                 </button>
@@ -356,7 +356,7 @@ function ProductDetailView({ product: seedProduct }: { product: Product }) {
                   type="button"
                   aria-label="Increase quantity"
                   onClick={() => setQuantity((q) => Math.min(variant?.stock ?? 9, q + 1))}
-                  className="grid size-10 cursor-pointer place-items-center rounded-[3px] transition hover:bg-white"
+                  className="grid size-10 cursor-pointer place-items-center transition duration-150 hover:bg-ivory"
                 >
                   <Plus className="size-4" strokeWidth={1.6} />
                 </button>
@@ -370,7 +370,7 @@ function ProductDetailView({ product: seedProduct }: { product: Product }) {
                   notify("Added to bag", `${displayName} · ${colour} · ${size} × ${quantity}`);
                   setBagOpen(true);
                 }}
-                className="h-[52px] flex-1 cursor-pointer rounded-[3px] bg-ink px-6 text-[15px] font-medium whitespace-nowrap text-ivory transition hover:bg-crimson disabled:cursor-not-allowed disabled:opacity-50"
+                className="h-[52px] flex-1 cursor-pointer bg-ink px-6 text-[15px] whitespace-nowrap text-white transition duration-150 hover:bg-burgundy disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Add to bag · {money((variant?.price ?? product.price) * quantity)}
               </button>
@@ -379,7 +379,7 @@ function ProductDetailView({ product: seedProduct }: { product: Product }) {
                 aria-label={wished ? `Remove ${product.name} from wishlist` : `Save ${product.name} to wishlist`}
                 aria-pressed={wished}
                 onClick={() => toggleWishlist(product.id)}
-                className="grid size-[52px] cursor-pointer place-items-center rounded-[3px] bg-[#fffdfa] transition hover:bg-white"
+                className="grid size-[52px] cursor-pointer place-items-center border border-line bg-white transition duration-150 hover:border-ink"
               >
                 <Heart className={`size-5 ${wished ? "fill-crimson text-crimson" : "text-ink"}`} strokeWidth={1.6} />
               </button>
@@ -398,7 +398,7 @@ function ProductDetailView({ product: seedProduct }: { product: Product }) {
                 },
               ].map((section) => (
                 <details key={section.title} className="group py-4">
-                  <summary className="font-display cursor-pointer list-none text-[20px] transition hover:text-crimson [&::-webkit-details-marker]:hidden">
+                  <summary className="cursor-pointer list-none text-[16px] transition duration-150 hover:underline hover:underline-offset-4 [&::-webkit-details-marker]:hidden">
                     {section.title}
                     <span aria-hidden className="float-right text-ink-muted transition group-open:rotate-45">+</span>
                   </summary>
@@ -407,17 +407,17 @@ function ProductDetailView({ product: seedProduct }: { product: Product }) {
               ))}
             </div>
 
-            <div className="glass-panel mt-8 rounded-[4px] p-6">
+            <div className="mt-8 border border-line p-6">
               <p className="eyebrow flex items-center gap-2 text-ink-muted"> Style with AI · simulated demo
               </p>
-              <p className="display-italic mt-2.5 text-[20px] leading-snug text-ink-soft">
+              <p className="mt-2.5 text-[16px] leading-snug text-ink-soft">
                 See the {colour.toLowerCase()} look in the Virtual Fitting Room, or ask the stylist what completes it.
               </p>
               <div className="mt-4 flex flex-wrap gap-3">
-                <Link href="/atelier" className="inline-flex h-11 items-center gap-2 rounded-[3px] bg-ink px-6 text-sm font-medium text-ivory transition hover:bg-crimson">
+                <Link href="/atelier" className="inline-flex h-11 items-center gap-2 bg-ink px-6 text-sm text-white transition duration-150 hover:bg-burgundy">
                   Open AI Atelier <ArrowRight className="size-4" strokeWidth={1.8} />
                 </Link>
-                <Link href="/stylist" className="glass-soft inline-flex h-11 items-center rounded-[3px] px-6 text-sm font-medium transition hover:bg-blush-100">
+                <Link href="/stylist" className="inline-flex h-11 items-center border border-line px-6 text-sm transition duration-150 hover:border-ink">
                   Ask the AI stylist
                 </Link>
               </div>
@@ -428,7 +428,7 @@ function ProductDetailView({ product: seedProduct }: { product: Product }) {
         {STORE_API_ENABLED ? (
           <>
             <section className="mt-20">
-              <h2 className="display-title text-[34px] sm:text-[42px]">
+              <h2 className="text-[24px] font-normal sm:text-[28px]">
                 Complete <span className="display-italic">the look</span>
               </h2>
               <p className="mt-2 text-sm text-ink-soft">
@@ -440,7 +440,7 @@ function ProductDetailView({ product: seedProduct }: { product: Product }) {
               </div>
             </section>
             <section className="mt-20">
-              <h2 className="display-title text-[34px] sm:text-[42px]">
+              <h2 className="text-[24px] font-normal sm:text-[28px]">
                 Similar <span className="display-italic">pieces</span>
               </h2>
               <div className="mt-6">
@@ -448,7 +448,7 @@ function ProductDetailView({ product: seedProduct }: { product: Product }) {
               </div>
             </section>
             <section className="mt-20">
-              <h2 className="display-title text-[34px] sm:text-[42px]">
+              <h2 className="text-[24px] font-normal sm:text-[28px]">
                 Recommended <span className="display-italic">for you</span>
               </h2>
               <div className="mt-6">
@@ -467,7 +467,7 @@ function ProductDetailView({ product: seedProduct }: { product: Product }) {
         {/* Reviews */}
         <section aria-labelledby="reviews-title" className="mt-20">
           <p className="eyebrow text-ink-muted">Reviews{STORE_API_ENABLED ? "" : " · demo"}</p>
-          <h2 id="reviews-title" className="display-title mt-3 text-[38px] sm:text-[50px]">
+          <h2 id="reviews-title" className="mt-2 text-[24px] font-normal sm:text-[28px]">
             Worn &amp; <span className="display-italic">loved.</span>
           </h2>
           <p className="mt-3 flex items-center gap-2 text-sm text-ink-soft">
@@ -475,7 +475,7 @@ function ProductDetailView({ product: seedProduct }: { product: Product }) {
             {product.rating.toFixed(1)} average from {product.reviewCount} {STORE_API_ENABLED ? "" : "demo "}reviews
           </p>
           {STORE_API_ENABLED && apiReviews !== null && apiReviews.length === 0 && (
-            <p className="glass-panel mt-8 max-w-xl rounded-[4px] p-7 text-sm text-ink-soft">
+            <p className="mt-8 max-w-xl border border-line p-7 text-sm text-ink-soft">
               No approved reviews yet for this piece.
             </p>
           )}
@@ -487,13 +487,13 @@ function ProductDetailView({ product: seedProduct }: { product: Product }) {
                   date: new Date(r.created_at).toLocaleDateString(),
                 }))
               : demoReviews).map((review) => (
-              <article key={review.author + review.title} className="glass-panel rounded-[4px] p-6">
+              <article key={review.author + review.title} className="border border-line p-6">
                 <p className="flex" aria-label={`${review.rating} out of 5 stars`}>
                   {Array.from({ length: 5 }, (_, i) => (
                     <Star key={i} className={`size-4 ${i < review.rating ? "fill-gold text-gold" : "text-ink-muted"}`} strokeWidth={1.5} />
                   ))}
                 </p>
-                <h3 className="font-display mt-3 text-[22px]">{review.title}</h3>
+                <h3 className="mt-3 text-[17px]">{review.title}</h3>
                 <p className="mt-2 text-sm leading-relaxed text-ink-soft">{review.body}</p>
                 <p className="mt-4 text-[12px] tracking-wide text-ink-muted">
                   {review.author} · {review.date}
@@ -541,15 +541,15 @@ function ProductDetailView({ product: seedProduct }: { product: Product }) {
         <div
           role="img"
           aria-label={`${displayName} in ${colour}, enlarged`}
-          className="relative aspect-[3/4] overflow-hidden rounded-[4px] bg-cover bg-center"
+          className="relative aspect-[3/4] overflow-hidden bg-cover bg-center"
           style={imageStyle(image, colour)}
         />
         <div className="mt-4 flex items-center justify-between">
-          <button type="button" onClick={() => step(-1)} className="inline-flex h-10 cursor-pointer items-center gap-1 rounded-[3px] bg-[#fffdfa] px-4 text-sm transition hover:bg-white">
+          <button type="button" onClick={() => step(-1)} className="inline-flex h-10 cursor-pointer items-center gap-1 bg-white px-4 text-sm transition hover:bg-white">
             <ChevronLeft className="size-4" /> Previous
           </button>
           <span className="text-sm text-ink-muted">{index + 1} / {gallery.length}</span>
-          <button type="button" onClick={() => step(1)} className="inline-flex h-10 cursor-pointer items-center gap-1 rounded-[3px] bg-[#fffdfa] px-4 text-sm transition hover:bg-white">
+          <button type="button" onClick={() => step(1)} className="inline-flex h-10 cursor-pointer items-center gap-1 bg-white px-4 text-sm transition hover:bg-white">
             Next <ChevronRight className="size-4" />
           </button>
         </div>
@@ -573,12 +573,12 @@ function ProductRow({
   return (
     <section className="mt-20" aria-label={`${title} ${italic}`}>
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <h2 className="display-title text-[38px] sm:text-[50px]">
+        <h2 className="text-[24px] font-normal sm:text-[28px]">
           {title} <span className="display-italic">{italic}</span>
         </h2>
         {note && <p className="text-[13px] text-ink-muted">{note}</p>}
       </div>
-      <div className="mt-8 grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 lg:grid-cols-4">
+      <div className="mt-6 grid grid-cols-2 gap-x-2 gap-y-10 md:grid-cols-3 xl:grid-cols-4">
         {products.map((p) => (
           <ProductCard key={p.id} product={p} />
         ))}
@@ -619,7 +619,7 @@ export default function ProductDetail({ product: seedProduct }: { product: Produ
   if (!STORE_API_ENABLED) return <ProductDetailView product={seedProduct} />;
   if (state === "loading") {
     return (
-      <main className={`${container} pt-36 pb-24`} role="status" aria-label="Loading product">
+      <main className={`${container} pt-28 pb-20`} role="status" aria-label="Loading product">
         <div className="grid gap-10 lg:grid-cols-2">
           <ProductCardSkeleton />
           <div className="space-y-4">
@@ -631,15 +631,15 @@ export default function ProductDetail({ product: seedProduct }: { product: Produ
   }
   if (state === "missing") {
     return (
-      <main className={`${container} pt-40 pb-24`}>
+      <main className={`${container} pt-32 pb-20`}>
         <p className="eyebrow text-ink-muted">404 · Lost on the runway</p>
-        <h1 className="display-title mt-4 text-[40px] min-[390px]:text-[52px]">
+        <h1 className="mt-3 text-[28px] font-normal sm:text-[34px]">
           This look <span className="display-italic">does not exist.</span>
         </h1>
         <p className="mt-4 max-w-md text-sm text-ink-soft">
           It may have been archived or the link is incorrect.
         </p>
-        <Link href="/collections" className="mt-8 inline-flex h-11 items-center rounded-[3px] bg-ink px-6 text-sm font-medium text-ivory transition hover:bg-crimson">
+        <Link href="/collections" className="mt-8 inline-flex h-11 items-center bg-ink px-6 text-sm text-white transition duration-150 hover:bg-burgundy">
           Collections
         </Link>
       </main>
@@ -647,12 +647,12 @@ export default function ProductDetail({ product: seedProduct }: { product: Produ
   }
   if (state === "error" || !remote) {
     return (
-      <main className={`${container} pt-40 pb-24`}>
-        <div role="alert" className="glass-panel max-w-xl rounded-[4px] p-8">
-          <h1 className="font-display text-[30px]">This piece could not load.</h1>
+      <main className={`${container} pt-32 pb-20`}>
+        <div role="alert" className="max-w-xl border border-line p-8">
+          <h1 className="text-[24px] font-normal">This piece could not load.</h1>
           <p className="mt-3 text-sm text-ink-soft">{error}</p>
           <button type="button" onClick={() => { setState("loading"); setNonce((n) => n + 1); }}
-            className="mt-6 h-11 cursor-pointer rounded-[3px] bg-ink px-7 text-sm font-medium text-ivory transition hover:bg-crimson">
+            className="mt-6 h-11 cursor-pointer bg-ink px-7 text-sm text-white transition duration-150 hover:bg-burgundy">
             Retry
           </button>
         </div>

@@ -50,6 +50,9 @@ Checks: `npm run typecheck`, `npm run lint`, `npm test`, `npm run build`.
   hosted on Cloudinary as `velune/footwear-<colour>`, originals in
   `design/generated-footwear/`. All other imagery is cropped from the
   supplied runway artwork.
+- Homepage campaign images (`public/campaign/`, approved redesign
+  2026-12-29) are AI-generated campaign imagery, cropped from the
+  approved design references with baked-in navigation/text excluded.
 - Artwork is hosted on Cloudinary (`lib/assets.ts`); originals stay in
   `design/velune/assets/` locally (binary files are not in the GitHub snapshot)
 

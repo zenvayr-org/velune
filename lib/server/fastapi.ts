@@ -72,7 +72,7 @@ export async function serviceCall<T>(
         "x-velune-client-ip": clientIp,
       },
       body: JSON.stringify(payload),
-      signal: AbortSignal.timeout(10_000),
+      signal: AbortSignal.timeout(25_000), // Neon cold wake can exceed 10s
       cache: "no-store",
     });
   } catch (err) {

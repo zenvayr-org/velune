@@ -464,7 +464,9 @@ export function CheckoutContent() {
         notify("Order placed (simulated payment)", paid.order_number);
       } catch (err) {
         setFailure(err instanceof StoreApiError
-          ? `${err.message}${err.code.startsWith("coupon_") ? " Remove or replace the discount code in the summary, then retry." : ""} Your bag is unchanged.`
+          ? err.code === "store_api_unreachable" || err.status === 502 || err.status === 0
+            ? "The store took too long to respond. Your bag is unchanged — press Retry order and it will safely try again."
+            : `${err.message}${err.code.startsWith("coupon_") ? " Remove or replace the discount code in the summary, then retry." : ""} Your bag is unchanged.`
           : err instanceof Error ? err.message
           : "Checkout failed. Your bag is unchanged.");
       } finally {
@@ -546,7 +548,14 @@ export function CheckoutContent() {
           </details>
         </fieldset>
 
-        {failure && <p role="alert" className="mt-6 rounded-[4px] bg-crimson/10 px-5 py-3 text-sm text-crimson">{failure}</p>}
+        {failure && (
+          <div role="alert" className="mt-6 rounded-[4px] bg-crimson/10 px-5 py-3 text-sm text-crimson">
+            <p>{failure}</p>
+            <button type="submit" disabled={placing}
+              className="mt-2 cursor-pointer font-medium underline underline-offset-4 disabled:opacity-60">
+              Retry order
+            </button>
+          </div>)}
         {uncertain && <p role="status" className="mt-3 text-sm text-ink-soft">Checkout state: uncertain — retrying replays the same request safely.</p>}
         <button type="submit" disabled={placing}
           className="mt-7 flex h-[52px] w-full cursor-pointer items-center justify-center gap-2 rounded-[3px] bg-ink text-[15px] font-medium text-ivory transition hover:bg-crimson disabled:cursor-wait disabled:opacity-60">

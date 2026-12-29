@@ -70,7 +70,11 @@ async function request<T>(
   parse?: (body: unknown) => T,
 ): Promise<T> {
   const method = (init.method ?? "GET").toUpperCase();
-  const safeRead = method === "GET";
+  // Safe to retry: reads, and mutations carrying an idempotency key
+  // (checkout replay returns the same order, never a duplicate).
+  const headers = (init.headers ?? {}) as Record<string, string>;
+  const safeRead = method === "GET"
+    || Boolean(headers["idempotency-key"] ?? headers["Idempotency-Key"]);
   let lastError: unknown = null;
   for (let attempt = 0; attempt < (safeRead ? 2 : 1); attempt++) {
     try {
@@ -84,7 +88,7 @@ async function request<T>(
       if (!res.ok) {
         const err = errorFrom(res, body);
         if (safeRead && attempt === 0
-            && [429, 502, 503].includes(res.status)) {
+            && [429, 502, 503, 504].includes(res.status)) {
           lastError = err;
           await sleep(Math.min(2000,
             Math.max(250, (err.retryAfterSeconds ?? 0.5) * 1000)), init.signal);

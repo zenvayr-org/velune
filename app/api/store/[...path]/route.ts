@@ -208,12 +208,12 @@ async function proxy(req: NextRequest, ctx: { params: Promise<{ path: string[] }
       `${upstream.replace(/\/$/, "")}/api/v1/${path}${query.size ? `?${query}` : ""}`,
       {
         method: req.method, headers, body,
-        // Cold catalog reads cross Mumbai->Neon us-east and can take >10s;
-        // backend caches warm reads (120s), so give public GETs 25s.
+        // Mumbai->Neon us-east latency + Neon cold wake: catalog reads
+        // and cart/checkout/account mutations can take >10s cold
+        // (guest-cart create measured 31s cold). Give store traffic 30s;
+        // warm catalog reads are backend-cached (120s).
         signal: AbortSignal.timeout(
-          path.startsWith("ai/") ? 30_000
-          : req.method === "GET" && /^(products|categories|collections|search)(\/|$)/.test(path) ? 25_000
-          : 10_000),
+          /^(health|ready)$/.test(path) ? 15_000 : 30_000),
         cache: "no-store",
       });
     // Phase 7.1 cache policy: anything personal, cart, admin or AI-

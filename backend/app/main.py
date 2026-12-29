@@ -19,7 +19,7 @@ from app.db import make_engine, make_session_factory
 from app.errors import ApiError
 from app import auth as auth_core
 from app.providers import provider_status, validate_startup
-from app import observability
+from app import catalog_cache, observability
 from app.routers import (admin, ai, auth, cart_checkout, customer, media,
                          public, webhooks)
 
@@ -61,6 +61,11 @@ def create_app(session_factory=None, settings=None) -> FastAPI:
         request.state.request_id = request_id
         start = time.perf_counter()
         response = await call_next(request)
+        # Admin mutations must never serve stale public catalog data.
+        if (request.method not in ("GET", "HEAD")
+                and "/admin/" in request.url.path
+                and response.status_code < 400):
+            catalog_cache.invalidate()
         response.headers["x-request-id"] = request_id
         # Never log bodies/headers: credentials and tokens must stay out of logs.
         # Path only — never query strings (may carry tokens), bodies or

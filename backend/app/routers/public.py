@@ -5,6 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app import models as m
 from app import schemas as s
+from app import catalog_cache
 from app import services as svc
 from app.deps import get_session
 from app.errors import not_found, unprocessable
@@ -120,7 +121,7 @@ async def _list_products(session, *, q=None, category=None, collection=None,
     products = (await session.execute(
         query.order_by(*order, m.Product.slug)
         .offset((page - 1) * page_size).limit(page_size))).scalars().unique().all()
-    items = [await svc.product_out(session, p) for p in products]
+    items = await svc.products_out(session, products)
     return svc.page_out(items, total, page, page_size)
 
 
@@ -135,11 +136,14 @@ async def list_products(
     in_stock: bool | None = None, is_new: bool | None = None,
     is_trending: bool | None = None, sort: str = "featured",
     page: int = 1, page_size: int = 24):
-    return await _list_products(
+    key = ("products", q, category, collection, gender, fabric, occasion,
+           min_price_minor, max_price_minor, size, color, in_stock, is_new,
+           is_trending, sort, page, page_size)
+    return await catalog_cache.cached(key, lambda: _list_products(
         session, q=q, category=category, collection=collection, gender=gender,
         fabric=fabric, occasion=occasion, min_price_minor=min_price_minor,
         max_price_minor=max_price_minor, size=size, color=color, in_stock=in_stock,
-        is_new=is_new, is_trending=is_trending, sort=sort, page=page, page_size=page_size)
+        is_new=is_new, is_trending=is_trending, sort=sort, page=page, page_size=page_size))
 
 
 @router.get("/search", response_model=s.ProductPage)
@@ -147,12 +151,16 @@ async def text_search(session: AsyncSession = Depends(get_session),
                       q: str = Query(min_length=1), page: int = 1, page_size: int = 24,
                       sort: str = "featured"):
     """Plain text search. Semantic/visual AI search arrives in Phase 5."""
-    return await _list_products(session, q=q, sort=sort, page=page, page_size=page_size)
+    return await catalog_cache.cached(
+        ("search", q, sort, page, page_size),
+        lambda: _list_products(session, q=q, sort=sort, page=page, page_size=page_size))
 
 
 @router.get("/products/{slug}", response_model=s.ProductOut)
 async def get_product(slug: str, session: AsyncSession = Depends(get_session)):
-    return await svc.product_out(session, await svc.get_published_product(session, slug))
+    async def load():
+        return await svc.product_out(session, await svc.get_published_product(session, slug))
+    return await catalog_cache.cached(("product", slug), load)
 
 
 @router.get("/products/{slug}/reviews", response_model=s.ReviewPage)
@@ -175,23 +183,33 @@ async def product_reviews(slug: str, session: AsyncSession = Depends(get_session
 
 @router.get("/categories", response_model=list[s.CategoryOut])
 async def list_categories(session: AsyncSession = Depends(get_session)):
+    hit = catalog_cache.get(("categories",))
+    if hit is not None:
+        return hit
     rows = (await session.execute(
         select(m.Category).order_by(m.Category.sort_order, m.Category.name))).scalars().all()
-    return [{"id": c.id, "slug": c.slug, "name": c.name, "sort_order": c.sort_order}
-            for c in rows]
+    out = [{"id": c.id, "slug": c.slug, "name": c.name, "sort_order": c.sort_order}
+           for c in rows]
+    catalog_cache.put(("categories",), out)
+    return out
 
 
 @router.get("/collections", response_model=list[s.CollectionOut])
 async def list_collections(session: AsyncSession = Depends(get_session)):
+    hit = catalog_cache.get(("collections",))
+    if hit is not None:
+        return hit
     rows = (await session.execute(
         select(m.Collection, func.count(m.CollectionProduct.product_id))
         .outerjoin(m.CollectionProduct,
                    m.CollectionProduct.collection_id == m.Collection.id)
         .group_by(m.Collection.id)
         .order_by(m.Collection.sort_order, m.Collection.name))).all()
-    return [{"id": c.id, "slug": c.slug, "name": c.name, "tagline": c.tagline,
-             "image_src": c.image_src, "image_alt": c.image_alt,
-             "sort_order": c.sort_order, "product_count": count} for c, count in rows]
+    out = [{"id": c.id, "slug": c.slug, "name": c.name, "tagline": c.tagline,
+            "image_src": c.image_src, "image_alt": c.image_alt,
+            "sort_order": c.sort_order, "product_count": count} for c, count in rows]
+    catalog_cache.put(("collections",), out)
+    return out
 
 
 @router.get("/collections/{slug}", response_model=s.CollectionOut)

@@ -208,7 +208,12 @@ async function proxy(req: NextRequest, ctx: { params: Promise<{ path: string[] }
       `${upstream.replace(/\/$/, "")}/api/v1/${path}${query.size ? `?${query}` : ""}`,
       {
         method: req.method, headers, body,
-        signal: AbortSignal.timeout(path.startsWith("ai/") ? 30_000 : 10_000),
+        // Cold catalog reads cross Mumbai->Neon us-east and can take >10s;
+        // backend caches warm reads (120s), so give public GETs 25s.
+        signal: AbortSignal.timeout(
+          path.startsWith("ai/") ? 30_000
+          : req.method === "GET" && /^(products|categories|collections|search)(\/|$)/.test(path) ? 25_000
+          : 10_000),
         cache: "no-store",
       });
     // Phase 7.1 cache policy: anything personal, cart, admin or AI-

@@ -1,6 +1,6 @@
 "use client";
 
-import { SlidersHorizontal, Sparkles, X } from "lucide-react";
+import { SlidersHorizontal, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -332,8 +332,8 @@ export default function CatalogPage({
               type="button"
               aria-pressed={active}
               onClick={() => update({ ...filters, minPrice: bucket.min, maxPrice: bucket.max })}
-              className={`block w-full cursor-pointer rounded-full px-4 py-2 text-left text-sm transition ${
-                active ? "bg-ink text-ivory" : "bg-white/60 text-ink-soft hover:bg-white"
+              className={`block w-full cursor-pointer rounded-[3px] px-4 py-2 text-left text-sm transition ${
+                active ? "bg-ink text-ivory" : "bg-[#fffdfa] text-ink-soft hover:bg-white"
               }`}
             >
               {bucket.label}
@@ -353,7 +353,7 @@ export default function CatalogPage({
                 aria-label={`Filter by colour ${color}`}
                 title={color}
                 onClick={() => toggle("color", color)}
-                className={`size-9 cursor-pointer rounded-full border-2 ring-1 ring-ink/15 transition ${
+                className={`size-9 cursor-pointer rounded-[3px] border-2 ring-1 ring-ink/15 transition ${
                   active ? "scale-110 border-ink" : "border-white/90"
                 }`}
                 style={{ background: colorHex }}
@@ -375,8 +375,8 @@ export default function CatalogPage({
                 type="button"
                 aria-pressed={active}
                 onClick={() => toggle("size", value)}
-                className={`h-9 min-w-10 cursor-pointer rounded-full px-3 text-sm transition ${
-                  active ? "bg-ink text-ivory" : "bg-white/60 text-ink-soft hover:bg-white"
+                className={`h-9 min-w-10 cursor-pointer rounded-[3px] px-3 text-sm transition ${
+                  active ? "bg-ink text-ivory" : "bg-[#fffdfa] text-ink-soft hover:bg-white"
                 }`}
               >
                 {value}
@@ -416,7 +416,7 @@ export default function CatalogPage({
         <button
           type="button"
           onClick={clearAll}
-          className="h-11 w-full cursor-pointer rounded-full bg-ink text-sm font-medium text-ivory transition hover:bg-crimson"
+          className="h-11 w-full cursor-pointer rounded-[3px] bg-ink text-sm font-medium text-ivory transition hover:bg-crimson"
         >
           Clear all filters ({activeCount})
         </button>
@@ -428,10 +428,9 @@ export default function CatalogPage({
     <main className="overflow-x-clip">
       <section className={`${container} pt-36 pb-20 sm:pt-44`}>
         <p className="eyebrow flex items-center gap-2 text-ink-muted">
-          <Sparkles className="size-4" strokeWidth={1.5} />
           {eyebrow}
         </p>
-        <h1 className="display-title mt-4 max-w-3xl text-[52px] sm:text-[76px]">
+        <h1 className="display-title mt-4 max-w-3xl text-[40px] min-[390px]:text-[52px] sm:text-[76px]">
           {title} {italic && <span className="display-italic">{italic}</span>}
         </h1>
         <p className="mt-5 max-w-xl text-[15px] leading-relaxed text-ink-soft sm:text-base">
@@ -452,12 +451,12 @@ export default function CatalogPage({
               <Link
                 key={collection.id}
                 href={`/collections?collection=${encodeURIComponent(collection.name)}`}
-                className="group relative block overflow-hidden rounded-[1.5rem]"
+                className="group relative block overflow-hidden rounded-[4px]"
               >
                 <div
                   role="img"
                   aria-label={collection.image.alt}
-                  className="aspect-[16/10] w-full bg-[#d9c3d4] bg-cover transition duration-700 group-hover:scale-[1.05]"
+                  className="aspect-[16/10] w-full bg-[#d9c3d4] bg-cover transition duration-300 group-hover:scale-[1.05]"
                   style={{
                     backgroundImage: `url("${collection.image.src}")`,
                     backgroundPosition: collection.image.position ?? "center",
@@ -476,7 +475,7 @@ export default function CatalogPage({
 
         <div className="mt-12 grid gap-10 lg:grid-cols-[250px_1fr]">
           <aside className="hidden lg:block" aria-label="Product filters">
-            <div className="glass-panel sticky top-28 max-h-[calc(100svh-8.5rem)] overflow-y-auto rounded-[1.5rem] p-6 [scrollbar-width:thin]">{filterPanel}</div>
+            <div className="glass-panel sticky top-28 max-h-[calc(100svh-8.5rem)] overflow-y-auto rounded-[4px] p-6 [scrollbar-width:thin]">{filterPanel}</div>
           </aside>
 
           <div id="catalog-results" className="scroll-mt-32">
@@ -489,7 +488,7 @@ export default function CatalogPage({
                 <button
                   type="button"
                   onClick={() => setDrawerOpen(true)}
-                  className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-full bg-ink px-5 text-sm font-medium text-ivory transition hover:bg-crimson lg:hidden"
+                  className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-[3px] bg-ink px-5 text-sm font-medium text-ivory transition hover:bg-crimson lg:hidden"
                 >
                   <SlidersHorizontal className="size-4" strokeWidth={1.6} />
                   Filters{activeCount > 0 ? ` (${activeCount})` : ""}
@@ -499,7 +498,7 @@ export default function CatalogPage({
                   <select
                     value={filters.sort}
                     onChange={(e) => update({ ...filters, sort: e.target.value as SortKey })}
-                    className="h-11 cursor-pointer rounded-full border border-white/80 bg-white/70 px-4 text-sm text-ink backdrop-blur"
+                    className="h-11 cursor-pointer rounded-[3px] border border-white/80 bg-[#fffdfa] px-4 text-sm text-ink"
                   >
                     {SORT_OPTIONS.map((option) => (
                       <option key={option.value} value={option.value}>
@@ -519,7 +518,7 @@ export default function CatalogPage({
                     type="button"
                     onClick={chip.clear}
                     aria-label={`Remove filter ${chip.label}`}
-                    className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full bg-ink px-4 text-[13px] font-medium text-ivory transition hover:bg-crimson"
+                    className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-[3px] bg-ink px-4 text-[13px] font-medium text-ivory transition hover:bg-crimson"
                   >
                     {chip.label}
                     <X className="size-3.5" strokeWidth={1.8} />
@@ -528,7 +527,7 @@ export default function CatalogPage({
                 <button
                   type="button"
                   onClick={clearAll}
-                  className="h-9 cursor-pointer rounded-full px-3 text-[13px] font-medium text-crimson underline-offset-4 transition hover:underline"
+                  className="h-9 cursor-pointer rounded-[3px] px-3 text-[13px] font-medium text-crimson underline-offset-4 transition hover:underline"
                 >
                   Clear all
                 </button>
@@ -544,18 +543,18 @@ export default function CatalogPage({
                 ))}
               </div>
             ) : STORE_API_ENABLED && serverState === "error" ? (
-              <div role="alert" className="glass-panel mt-10 rounded-[1.5rem] p-10 text-center">
+              <div role="alert" className="glass-panel mt-10 rounded-[4px] p-10 text-center">
                 <p className="font-display text-[30px]">The catalog <span className="display-italic">could not load.</span></p>
                 <p className="mx-auto mt-3 max-w-sm text-sm leading-relaxed text-ink-soft">
                   {serverError} No demo pieces are shown in place of the live catalog.
                 </p>
                 <button type="button" onClick={() => { setServerState("loading"); setRetryNonce((n) => n + 1); }}
-                  className="mt-6 h-11 cursor-pointer rounded-full bg-ink px-7 text-sm font-medium text-ivory transition hover:bg-crimson">
+                  className="mt-6 h-11 cursor-pointer rounded-[3px] bg-ink px-7 text-sm font-medium text-ivory transition hover:bg-crimson">
                   Retry
                 </button>
               </div>
             ) : results.length === 0 ? (
-              <div className="glass-panel mt-10 rounded-[1.5rem] p-10 text-center">
+              <div className="glass-panel mt-10 rounded-[4px] p-10 text-center">
                 <p className="font-display text-[30px]">No pieces match <span className="display-italic">that edit.</span></p>
                 <p className="mx-auto mt-3 max-w-sm text-sm leading-relaxed text-ink-soft">
                   Try removing a filter or two — the full catalog is one clear away.
@@ -563,7 +562,7 @@ export default function CatalogPage({
                 <button
                   type="button"
                   onClick={clearAll}
-                  className="mt-6 h-11 cursor-pointer rounded-full bg-ink px-7 text-sm font-medium text-ivory transition hover:bg-crimson"
+                  className="mt-6 h-11 cursor-pointer rounded-[3px] bg-ink px-7 text-sm font-medium text-ivory transition hover:bg-crimson"
                 >
                   Clear all filters
                 </button>
@@ -584,7 +583,7 @@ export default function CatalogPage({
                       onClick={() => STORE_API_ENABLED
                         ? void loadMoreServer()
                         : setVisible((v) => v + PAGE_SIZE)}
-                      className="h-12 cursor-pointer rounded-full bg-ink px-8 text-sm font-medium text-ivory transition hover:bg-crimson"
+                      className="h-12 cursor-pointer rounded-[3px] bg-ink px-8 text-sm font-medium text-ivory transition hover:bg-crimson"
                     >
                       Load more · {(STORE_API_ENABLED
                         ? resultCount - results.length
@@ -606,7 +605,7 @@ export default function CatalogPage({
             setDrawerOpen(false);
             requestAnimationFrame(scrollToResults);
           }}
-          className="mt-7 h-12 w-full cursor-pointer rounded-full bg-crimson text-sm font-medium text-ivory transition hover:bg-ink"
+          className="mt-7 h-12 w-full cursor-pointer rounded-[3px] bg-crimson text-sm font-medium text-ivory transition hover:bg-ink"
         >
           Show {resultCount} {resultCount === 1 ? "piece" : "pieces"}
         </button>
@@ -637,8 +636,8 @@ function CheckRow({
 }) {
   return (
     <label
-      className={`flex items-center gap-2.5 rounded-full px-3 py-1.5 text-sm text-ink-soft transition ${
-        disabled ? "cursor-default bg-white/50 font-medium" : "cursor-pointer hover:bg-white/60"
+      className={`flex items-center gap-2.5 rounded-[3px] px-3 py-1.5 text-sm text-ink-soft transition ${
+        disabled ? "cursor-default bg-[#fffdfa] font-medium" : "cursor-pointer hover:bg-blush-100"
       }`}
     >
       <input

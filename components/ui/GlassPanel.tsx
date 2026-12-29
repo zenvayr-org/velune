@@ -8,7 +8,7 @@ export default function GlassPanel({
 }: HTMLAttributes<HTMLDivElement> & { soft?: boolean; children: ReactNode }) {
   return (
     <div
-      className={`${soft ? "glass-soft" : "glass-panel"} rounded-[1.4rem] ${className}`}
+      className={`${soft ? "glass-soft" : "glass-panel"} rounded-[4px] ${className}`}
       {...props}
     >
       {children}
@@ -32,10 +32,10 @@ export function Chip({
       type="button"
       aria-pressed={active}
       onClick={onClick}
-      className={`inline-flex h-9 cursor-pointer items-center gap-2 rounded-full px-4 text-[13px] tracking-wide transition duration-300 ${
+      className={`inline-flex h-9 cursor-pointer items-center gap-2 rounded-[3px] px-4 text-[13px] tracking-wide transition duration-300 ${
         active
           ? "bg-ink text-ivory"
-          : "glass-soft text-ink hover:bg-white/70"
+          : "border border-[#ded8d5] bg-white text-ink hover:border-ink"
       } ${className}`}
     >
       {children}

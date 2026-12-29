@@ -7,9 +7,9 @@ const variants: Record<Variant, string> = {
   primary: "bg-ink text-ivory hover:bg-ink-soft",
   crimson: "bg-crimson text-ivory hover:bg-crimson-deep",
   outline:
-    "border border-ink/25 text-ink hover:border-ink hover:bg-white/40",
-  ghost: "text-ink hover:bg-white/50",
-  glass: "glass-soft text-ink hover:bg-white/70",
+    "border border-ink/25 text-ink hover:border-ink hover:bg-blush-100",
+  ghost: "text-ink hover:bg-blush-100",
+  glass: "glass-soft text-ink hover:bg-blush-100",
 };
 
 const sizes: Record<Size, string> = {
@@ -32,7 +32,7 @@ export default function Button({
   return (
     <button
       type="button"
-      className={`inline-flex cursor-pointer items-center justify-center gap-2 rounded-full font-medium tracking-wide whitespace-nowrap transition duration-300 disabled:cursor-not-allowed disabled:opacity-45 ${variants[variant]} ${sizes[size]} ${className}`}
+      className={`inline-flex cursor-pointer items-center justify-center gap-2 rounded-[3px] font-medium tracking-wide whitespace-nowrap transition duration-300 disabled:cursor-not-allowed disabled:opacity-45 ${variants[variant]} ${sizes[size]} ${className}`}
       {...props}
     >
       {children}

@@ -260,6 +260,20 @@ test("stylist composes in-stock outfits within budget", async () => {
   assert.ok(reply.suggestions.length >= 2);
 });
 
+test("stylist handles very long messages and repeated outfit requests", async () => {
+  const service = new MockStylistService(mockProducts);
+  const long = ("I need an elegant scarlet evening outfit for a wedding, size M, under $700. " ).repeat(60);
+  assert.ok(long.length > 4000);
+  let prefs = EMPTY_PREFERENCES;
+  for (let i = 0; i < 5; i += 1) {
+    const reply = await service.reply(long, [], prefs);
+    prefs = reply.preferences;
+    assert.ok(reply.text.length > 0);
+    assert.ok(reply.productIds.length >= 1);
+    assert.ok(reply.total <= 700, `total ${reply.total}`);
+  }
+});
+
 test("footwear hover alternate is the generated full-shoe image", () => {
   for (const heel of mockProducts.filter((p) => p.category === "Footwear")) {
     assert.equal(heel.images[1].src, heel.images[0].src, heel.name);

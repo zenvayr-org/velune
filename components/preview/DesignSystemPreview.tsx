@@ -1,7 +1,7 @@
 "use client";
 
 import { motion, MotionConfig } from "framer-motion";
-import { ArrowRight, Bell, ShoppingBag, Sparkles } from "lucide-react";
+import { ArrowRight, Bell, ShoppingBag } from "lucide-react";
 import { useState } from "react";
 import Button from "@/components/ui/Button";
 import { Drawer, Modal } from "@/components/ui/Dialog";
@@ -51,7 +51,7 @@ export default function DesignSystemPreview() {
           />
           <div
             aria-hidden="true"
-            className="absolute inset-0 bg-gradient-to-r from-blush-100/70 via-transparent to-transparent"
+            className="absolute inset-0"
           />
 
           <header className="relative z-10 flex items-center justify-between px-5 pt-5 sm:px-10 lg:px-14">
@@ -59,10 +59,10 @@ export default function DesignSystemPreview() {
               VÉLUNE
             </p>
             <div className="flex items-center gap-3">
-              <span className="eyebrow glass-soft hidden rounded-full px-4 py-2 sm:block">
+              <span className="eyebrow glass-soft hidden rounded-[3px] px-4 py-2 sm:block">
                 Step 01 · Foundation
               </span>
-              <span className="glass-soft inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm">
+              <span className="glass-soft inline-flex items-center gap-2 rounded-[3px] px-4 py-2 text-sm">
                 <ShoppingBag className="size-4" strokeWidth={1.6} />
                 Bag ({bagCount(bag)})
               </span>
@@ -99,7 +99,6 @@ export default function DesignSystemPreview() {
                   <ArrowRight className="size-4" strokeWidth={1.8} />
                 </Button>
                 <Button size="lg" variant="glass" onClick={() => setDrawerOpen(true)}>
-                  <Sparkles className="size-4" strokeWidth={1.6} />
                   Open drawer
                 </Button>
               </div>
@@ -120,7 +119,7 @@ export default function DesignSystemPreview() {
                   {swatches.map((swatch) => (
                     <div key={swatch.name} className="flex-1">
                       <div
-                        className={`h-14 rounded-xl border border-white/80 ${swatch.className}`}
+                        className={`h-14 rounded-[4px] border border-white/80 ${swatch.className}`}
                       />
                       <p className="mt-2 text-[11px] font-medium tracking-wide">
                         {swatch.name}
@@ -148,7 +147,7 @@ export default function DesignSystemPreview() {
         {/* Reusable component samples */}
         <section
           id="components"
-          className="bg-gradient-to-b from-blush-100 via-ivory to-blush-50 px-5 py-16 sm:px-10 lg:px-14 lg:py-24"
+          className="bg-ivory px-5 py-16 sm:px-10 lg:px-14 lg:py-24"
         >
           <div className="mx-auto max-w-[1400px]">
             <p className="eyebrow text-ink-muted">Reusable components</p>

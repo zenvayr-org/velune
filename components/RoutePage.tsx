@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, Sparkles } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import ProductCard from "@/components/ui/ProductCard";
@@ -42,16 +42,15 @@ export function RouteShell({
     <main className="overflow-x-clip">
       <section className={`${container} pt-36 pb-16 sm:pt-44 sm:pb-24`}>
         <p className="eyebrow flex items-center gap-2 text-ink-muted">
-          <Sparkles className="size-4" strokeWidth={1.5} />
           {eyebrow}
         </p>
-        <h1 className="display-title mt-4 max-w-3xl text-[52px] sm:text-[76px]">
+        <h1 className="display-title mt-4 max-w-3xl text-[40px] min-[390px]:text-[52px] sm:text-[76px]">
           {title} {italic && <span className="display-italic">{italic}</span>}
         </h1>
         <p className="mt-5 max-w-xl text-[15px] leading-relaxed text-ink-soft sm:text-base">
           {intro}
         </p>
-        <p className="glass-soft mt-7 inline-block rounded-full px-5 py-2.5 text-[13px] text-ink-soft">
+        <p className="glass-soft mt-7 inline-block rounded-[3px] px-5 py-2.5 text-[13px] text-ink-soft">
           {stepNote}
         </p>
         {children}
@@ -81,7 +80,7 @@ export function BackHomeCta({ label = "Back to the homepage" }: { label?: string
   return (
     <Link
       href="/"
-      className="mt-10 inline-flex h-11 items-center gap-2 rounded-full bg-ink px-6 text-sm font-medium text-ivory transition hover:bg-crimson"
+      className="mt-10 inline-flex h-11 items-center gap-2 rounded-[3px] bg-ink px-6 text-sm font-medium text-ivory transition hover:bg-crimson"
     >
       {label}
       <ArrowRight className="size-4" strokeWidth={1.8} />
@@ -148,7 +147,7 @@ export function SavedLooksContent() {
           </h2>
           <div className="mt-6 grid gap-5 md:grid-cols-3">
             {savedOutfits.map((outfit) => (
-              <article key={outfit.id} className="glass-panel rounded-[1.5rem] p-6">
+              <article key={outfit.id} className="glass-panel rounded-[4px] p-6">
                 <p className="eyebrow text-ink-muted">
                   {outfit.source === "atelier" ? "AI Atelier" : "AI stylist"}{STORE_API_ENABLED ? " · saved to your account" : " · simulated demo"}
                 </p>
@@ -168,7 +167,7 @@ export function SavedLooksContent() {
                 </ul>
                 <p className="mt-3 text-sm font-medium">Total · {money(outfit.total)}</p>
                 {checks[outfit.id]?.partial && (
-                  <div role="status" className="mt-3 rounded-2xl bg-white/60 px-4 py-3 text-sm text-ink-soft">
+                  <div role="status" className="mt-3 rounded-[4px] bg-[#fffdfa] px-4 py-3 text-sm text-ink-soft">
                     Unavailable now: {checks[outfit.id].items
                       .filter((i) => !i.available)
                       .map((i) => `${i.product_slug} (${i.reason ?? "out of stock"})`)
@@ -179,7 +178,7 @@ export function SavedLooksContent() {
                   <button
                     type="button"
                     onClick={() => void addOutfit(outfit.id, false)}
-                    className="inline-flex h-11 cursor-pointer items-center rounded-full bg-ink px-6 text-sm font-medium text-ivory transition hover:bg-crimson"
+                    className="inline-flex h-11 cursor-pointer items-center rounded-[3px] bg-ink px-6 text-sm font-medium text-ivory transition hover:bg-crimson"
                   >
                     Add outfit to bag
                   </button>
@@ -187,7 +186,7 @@ export function SavedLooksContent() {
                     <button
                       type="button"
                       onClick={() => void addOutfit(outfit.id, true)}
-                      className="glass-soft inline-flex h-11 cursor-pointer items-center rounded-full px-5 text-sm font-medium transition hover:bg-white/70"
+                      className="glass-soft inline-flex h-11 cursor-pointer items-center rounded-[3px] px-5 text-sm font-medium transition hover:bg-blush-100"
                     >
                       Add available pieces only
                     </button>
@@ -195,7 +194,7 @@ export function SavedLooksContent() {
                   <button
                     type="button"
                     onClick={() => removeSavedOutfit(outfit.id)}
-                    className="glass-soft inline-flex h-11 cursor-pointer items-center rounded-full px-5 text-sm font-medium transition hover:bg-white/70"
+                    className="glass-soft inline-flex h-11 cursor-pointer items-center rounded-[3px] px-5 text-sm font-medium transition hover:bg-blush-100"
                   >
                     Remove
                   </button>
@@ -212,10 +211,10 @@ export function SavedLooksContent() {
         {mockLooks.map((look) => {
           const saved = savedLooks.includes(look.id);
           return (
-            <article key={look.id} className="glass-panel rounded-[1.5rem] p-6">
+            <article key={look.id} className="glass-panel rounded-[4px] p-6">
               <span
                 aria-hidden
-                className="block size-10 rounded-full border border-white/80"
+                className="block size-10 rounded-[3px] border border-white/80"
                 style={{ background: look.swatch }}
               />
               <h3 className="font-display mt-4 text-[28px]">{look.name} look</h3>
@@ -236,7 +235,7 @@ export function SavedLooksContent() {
                       look.name,
                     );
                   }}
-                  className={`inline-flex h-11 cursor-pointer items-center rounded-full px-6 text-sm font-medium transition ${
+                  className={`inline-flex h-11 cursor-pointer items-center rounded-[3px] px-6 text-sm font-medium transition ${
                     saved
                       ? "bg-crimson text-ivory"
                       : "bg-ink text-ivory hover:bg-ink-soft"
@@ -246,7 +245,7 @@ export function SavedLooksContent() {
                 </button>
                 <Link
                   href={`/atelier?look=${look.id}`}
-                  className="glass-soft inline-flex h-11 items-center rounded-full px-5 text-sm font-medium transition hover:bg-white/70"
+                  className="glass-soft inline-flex h-11 items-center rounded-[3px] px-5 text-sm font-medium transition hover:bg-blush-100"
                 >
                   Open in Atelier
                 </Link>

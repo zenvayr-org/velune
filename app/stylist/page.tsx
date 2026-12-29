@@ -15,7 +15,7 @@ export default function StylistPage() {
       <link rel="preload" as="image" href={RUNWAY_PORTRAIT_RIGHT} fetchPriority="high" />
       <section className="mx-auto w-full max-w-[1600px] px-4 pt-32 pb-20 sm:px-6 sm:pt-40 lg:px-10">
         <p className="eyebrow text-ink-muted">AI-powered personal stylist · simulated demo</p>
-        <h1 className="display-title mt-4 max-w-3xl text-[52px] sm:text-[76px]">
+        <h1 className="display-title mt-4 max-w-3xl text-[40px] min-[390px]:text-[52px] sm:text-[76px]">
           Tell it the occasion.{" "}
           <span className="display-italic">It composes the look.</span>
         </h1>
@@ -27,27 +27,26 @@ export default function StylistPage() {
         </p>
 
         <div className="mt-12 grid items-stretch gap-6 lg:grid-cols-[1fr_1.15fr]">
-          <div className="relative min-h-[380px] overflow-hidden rounded-[1.8rem] bg-[#e6d2df] lg:min-h-full">
+          <div className="relative min-h-[380px] overflow-hidden rounded-[4px] bg-blush-200 lg:min-h-full">
             <div
               role="img"
               aria-label="Model in scarlet tailoring on the mirrored runway"
               className="absolute inset-0 bg-cover bg-[center_20%]"
               style={{
                 backgroundImage: `url("${RUNWAY_PORTRAIT_RIGHT}")`,
-                filter: "saturate(0.72) brightness(1.04)",
-              }}
+                }}
             />
-            <span className="glass-soft eyebrow absolute top-5 left-5 rounded-full px-4 py-2">
+            <span className="eyebrow absolute top-5 left-5 bg-ivory px-4 py-2">
               Personal stylist
             </span>
             <Link
               href="/atelier"
-              className="glass-panel absolute bottom-5 left-5 inline-flex h-11 items-center rounded-full px-6 text-sm font-medium transition hover:bg-white/70"
+              className="absolute bottom-5 left-5 inline-flex h-11 items-center rounded-[3px] bg-ivory px-6 text-sm font-medium transition duration-200 hover:bg-white"
             >
               Try it in the AI Atelier
             </Link>
           </div>
-          <div className="glass-panel rounded-[1.8rem] p-5 sm:p-7">
+          <div className="border border-[#ded8d5] bg-[#faf8f5]">
             <StylistChat />
           </div>
         </div>

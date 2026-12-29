@@ -38,7 +38,7 @@ const COLUMNS: { title: string; links: { href: string; label: string }[] }[] = [
 
 export default function SiteFooter() {
   return (
-    <footer className="border-t hairline bg-ivory/70">
+    <footer className="border-t border-[#ded8d5] bg-ivory">
       <div className="mx-auto w-full max-w-[1600px] px-4 py-14 sm:px-6 lg:px-10">
         <div className="grid gap-10 md:grid-cols-[1.4fr_repeat(3,1fr)]">
           <div>
@@ -69,7 +69,7 @@ export default function SiteFooter() {
         </div>
         <div className="mt-12 flex flex-col gap-2 border-t hairline pt-6 text-[12px] tracking-wide text-ink-muted sm:flex-row sm:items-center sm:justify-between">
           <p>© 2026 VÉLUNE — a ZENVAYR concept storefront.</p>
-          <p>Frontend demonstration with mock data. No real orders yet.</p>
+          <p>Concept storefront — payments and shipping are simulated.</p>
         </div>
       </div>
     </footer>

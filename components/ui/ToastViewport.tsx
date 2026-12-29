@@ -20,7 +20,7 @@ function ToastCard({ toast }: { toast: Toast }) {
       animate={{ opacity: 1, y: 0, scale: 1 }}
       exit={{ opacity: 0, y: 8, scale: 0.98 }}
       transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-      className="glass-panel pointer-events-auto flex items-start gap-3 rounded-2xl px-4 py-3"
+      className="glass-panel pointer-events-auto flex items-start gap-3 rounded-[4px] px-4 py-3"
       role="status"
     >
       <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-ink text-ivory">
@@ -38,7 +38,7 @@ function ToastCard({ toast }: { toast: Toast }) {
         type="button"
         aria-label="Dismiss notification"
         onClick={() => dismiss(toast.id)}
-        className="cursor-pointer rounded-full p-1 transition hover:bg-white/60"
+        className="cursor-pointer rounded-[3px] p-1 transition hover:bg-blush-100"
       >
         <X className="size-4" strokeWidth={1.6} />
       </button>

@@ -17,7 +17,7 @@ export default function TextField({
       <input
         id={fieldId}
         aria-invalid={Boolean(error)}
-        className={`glass-soft h-12 w-full rounded-2xl px-4 text-[15px] text-ink placeholder:text-ink-muted/70 focus:outline-none ${
+        className={`glass-soft h-12 w-full rounded-[4px] px-4 text-[15px] text-ink placeholder:text-ink-muted/70 focus:outline-none ${
           error ? "border-crimson/60" : ""
         }`}
         {...props}

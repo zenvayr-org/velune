@@ -102,7 +102,7 @@ function QuickViewBody({
       <div
         role="img"
         aria-label={`${displayName} in ${color}`}
-        className="relative aspect-[3/4] overflow-hidden rounded-[1.2rem] bg-cover bg-center"
+        className="relative aspect-[3/4] overflow-hidden rounded-[4px] bg-cover bg-center"
         style={image ? {
           backgroundImage: `url("${image.src}")`,
           backgroundSize: image.crop ? "1440% auto" : "cover",
@@ -144,7 +144,7 @@ function QuickViewBody({
                 const next = sortBySize(product.variants.filter((v) => v.color === c.color));
                 setSize(next.find((v) => v.stock > 0)?.size ?? next[0]?.size ?? "");
               }}
-              className={`size-9 cursor-pointer rounded-full border-2 transition ${
+              className={`size-9 cursor-pointer rounded-[3px] border-2 transition ${
                 color === c.color ? "border-ink scale-110" : "border-white/90"
               }`}
               style={{ background: c.colorHex }}
@@ -161,10 +161,10 @@ function QuickViewBody({
               disabled={v.stock === 0}
               aria-pressed={size === v.size}
               onClick={() => setSize(v.size)}
-              className={`h-10 min-w-11 cursor-pointer rounded-full px-3 text-sm transition disabled:cursor-not-allowed disabled:line-through disabled:opacity-40 ${
+              className={`h-10 min-w-11 cursor-pointer rounded-[3px] px-3 text-sm transition disabled:cursor-not-allowed disabled:line-through disabled:opacity-40 ${
                 size === v.size
                   ? "bg-ink text-ivory"
-                  : "bg-white/70 text-ink hover:bg-white"
+                  : "bg-[#fffdfa] text-ink hover:bg-white"
               }`}
             >
               {v.size}
@@ -183,12 +183,12 @@ function QuickViewBody({
         </p>
 
         <div className="mt-5 flex flex-wrap items-center gap-3">
-          <div className="flex items-center gap-1 rounded-full bg-white/70 p-1">
+          <div className="flex items-center gap-1 rounded-[3px] bg-[#fffdfa] p-1">
             <button
               type="button"
               aria-label="Decrease quantity"
               onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-              className="grid size-9 cursor-pointer place-items-center rounded-full transition hover:bg-white"
+              className="grid size-9 cursor-pointer place-items-center rounded-[3px] transition hover:bg-white"
             >
               <Minus className="size-4" strokeWidth={1.6} />
             </button>
@@ -199,7 +199,7 @@ function QuickViewBody({
               type="button"
               aria-label="Increase quantity"
               onClick={() => setQuantity((q) => Math.min(variant?.stock ?? 9, q + 1))}
-              className="grid size-9 cursor-pointer place-items-center rounded-full transition hover:bg-white"
+              className="grid size-9 cursor-pointer place-items-center rounded-[3px] transition hover:bg-white"
             >
               <Plus className="size-4" strokeWidth={1.6} />
             </button>
@@ -211,7 +211,7 @@ function QuickViewBody({
               variant &&
               onAdd(variant.id, quantity, `${displayName} · ${color} · ${size} × ${quantity}`)
             }
-            className="h-11 flex-1 cursor-pointer rounded-full bg-ink px-6 text-sm font-medium text-ivory transition hover:bg-crimson disabled:cursor-not-allowed disabled:opacity-50"
+            className="h-11 flex-1 cursor-pointer rounded-[3px] bg-ink px-6 text-sm font-medium text-ivory transition hover:bg-crimson disabled:cursor-not-allowed disabled:opacity-50"
           >
             Add to bag · {money((variant?.price ?? product.price) * quantity)}
           </button>
@@ -220,7 +220,7 @@ function QuickViewBody({
             aria-label={wished ? `Remove ${product.name} from wishlist` : `Save ${product.name} to wishlist`}
             aria-pressed={wished}
             onClick={onToggleWishlist}
-            className="grid size-11 cursor-pointer place-items-center rounded-full bg-white/70 transition hover:bg-white"
+            className="grid size-11 cursor-pointer place-items-center rounded-[3px] bg-[#fffdfa] transition hover:bg-white"
           >
             <Heart
               className={`size-5 ${wished ? "fill-crimson text-crimson" : "text-ink"}`}

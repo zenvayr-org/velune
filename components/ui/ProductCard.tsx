@@ -13,7 +13,7 @@ function CardImage({ image, className }: { image: ProductImage; className: strin
     <div
       role="img"
       aria-label={image.alt}
-      className={`absolute inset-0 bg-cover bg-center transition duration-700 ${className}`}
+      className={`absolute inset-0 bg-cover bg-center transition duration-300 ${className}`}
       style={{
         backgroundImage: `url("${image.src}")`,
         backgroundSize: image.crop ? "1440% auto" : "cover",
@@ -54,7 +54,7 @@ export default function ProductCard({ product }: { product: Product }) {
 
   return (
     <article className="group">
-      <div className="glass-soft relative overflow-hidden rounded-[1.2rem] bg-[#e3cfdd]">
+      <div className="relative overflow-hidden rounded-[4px] border border-[#ded8d5] bg-blush-100">
         <Link
           href={`/products/${product.slug}`}
           aria-label={`View ${product.name}`}
@@ -72,7 +72,7 @@ export default function ProductCard({ product }: { product: Product }) {
             </>
           ) : (
             <div role="img" aria-label={`${product.name} — photography coming soon`}
-              className="absolute inset-0 grid place-items-center bg-gradient-to-br from-blush-100 via-lavender-100 to-blush-200 p-6 text-center">
+              className="absolute inset-0 grid place-items-center bg-blush-100 p-6 text-center">
               <span className="display-italic text-[22px] text-ink-soft">
                 Photography coming soon
               </span>
@@ -80,12 +80,12 @@ export default function ProductCard({ product }: { product: Product }) {
           )}
         </Link>
         {product.isNew && !soldOut && (
-          <span className="eyebrow absolute top-3 left-3 rounded-full bg-white/80 px-3 py-1 text-[10px] backdrop-blur">
+          <span className="eyebrow absolute top-3 left-3 rounded-[3px] bg-[#fffdfa] px-3 py-1 text-[10px]">
             New
           </span>
         )}
         {soldOut && (
-          <span className="eyebrow absolute top-3 left-3 rounded-full bg-ink/85 px-3 py-1 text-[10px] text-ivory backdrop-blur">
+          <span className="eyebrow absolute top-3 left-3 rounded-[3px] bg-ink px-3 py-1 text-[10px] text-ivory">
             Sold out
           </span>
         )}
@@ -94,7 +94,7 @@ export default function ProductCard({ product }: { product: Product }) {
           aria-label={wished ? `Remove ${product.name} from wishlist` : `Save ${product.name} to wishlist`}
           aria-pressed={wished}
           onClick={() => toggleWishlist(product.id)}
-          className="absolute top-3 right-3 grid size-9 cursor-pointer place-items-center rounded-full bg-white/80 backdrop-blur transition hover:bg-white"
+          className="absolute top-3 right-3 grid size-9 cursor-pointer place-items-center rounded-[3px] bg-[#fffdfa] transition hover:bg-white"
         >
           <Heart
             className={`size-4 ${wished ? "fill-crimson text-crimson" : "text-ink"}`}
@@ -106,7 +106,7 @@ export default function ProductCard({ product }: { product: Product }) {
             type="button"
             onClick={() => setQuickViewId(product.id)}
             aria-label={`Quick view ${product.name}`}
-            className="grid size-9 cursor-pointer place-items-center rounded-full bg-white/85 backdrop-blur transition duration-300 hover:bg-white lg:opacity-0 lg:group-hover:opacity-100 lg:focus-visible:opacity-100"
+            className="grid size-9 cursor-pointer place-items-center rounded-[3px] bg-[#fffdfa] transition duration-300 hover:bg-white lg:opacity-0 lg:group-hover:opacity-100 lg:focus-visible:opacity-100"
           >
             <Eye className="size-4" strokeWidth={1.6} />
           </button>
@@ -118,14 +118,14 @@ export default function ProductCard({ product }: { product: Product }) {
               addToBag(product.id, firstAvailable.id);
               notify("Added to bag", `${product.name} · ${firstAvailable.color} · ${firstAvailable.size}`);
             }}
-            className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full bg-ink px-4 text-[13px] font-medium text-ivory shadow-lift transition-[opacity,background-color] duration-200 hover:bg-crimson disabled:cursor-not-allowed disabled:opacity-50 lg:opacity-0 lg:group-hover:opacity-100 lg:focus-visible:opacity-100"
+            className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-[3px] bg-ink px-4 text-[13px] font-medium text-ivory shadow-lift transition-[opacity,background-color] duration-200 hover:bg-crimson disabled:cursor-not-allowed disabled:opacity-50 lg:opacity-0 lg:group-hover:opacity-100 lg:focus-visible:opacity-100"
           >
             <Plus className="size-4" strokeWidth={1.8} /> Add
           </button>
         </div>
       </div>
       <div className="flex items-start justify-between gap-3 px-1 pt-3">
-        <h3 className="font-display line-clamp-2 min-h-[2.35em] text-[19px] leading-tight">
+        <h3 className="font-display line-clamp-2 min-h-[2.35em] text-[17px] leading-snug sm:text-[19px]">
           <Link
             href={`/products/${product.slug}`}
             className="cursor-pointer text-left transition hover:text-crimson"

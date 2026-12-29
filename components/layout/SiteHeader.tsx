@@ -1,6 +1,6 @@
 "use client";
 
-import { Heart, Menu, Minus, Plus, Search, ShoppingBag, Sparkles, User, X } from "lucide-react";
+import { Heart, Menu, Minus, Plus, Search, ShoppingBag, User, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
@@ -64,23 +64,17 @@ export default function SiteHeader() {
   }, [query, catalog]);
 
   const iconButton =
-    "relative grid size-10 cursor-pointer place-items-center rounded-full transition hover:bg-white/60";
+    "relative grid size-10 cursor-pointer place-items-center rounded-[3px] transition hover:bg-blush-100";
 
   return (
     <>
       <header
-        className={`fixed inset-x-0 top-0 z-40 transition-all duration-500 ${
+        className={`fixed inset-x-0 top-0 z-40 transition-colors duration-200 ${
           scrolled
-            ? "border-b border-white/70 bg-[rgb(250_246_242/0.94)] shadow-[0_12px_40px_rgb(57_21_44/0.14)] backdrop-blur-xl backdrop-saturate-150"
-            : "border-b border-transparent bg-transparent [text-shadow:0_1px_12px_rgb(250_246_242/0.9)]"
+            ? "border-b border-[#ded8d5] bg-[#faf8f5]"
+            : "border-b border-[#ded8d5] bg-[#faf8f5]"
         }`}
       >
-        {!scrolled && (
-          <div
-            aria-hidden
-            className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-24 bg-gradient-to-b from-blush-100/80 to-transparent"
-          />
-        )}
         <div className="mx-auto flex h-[72px] w-full max-w-[1600px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-10">
           <div className="flex items-center gap-2">
             <button
@@ -95,13 +89,13 @@ export default function SiteHeader() {
             <Link
               href="/"
               aria-label="VÉLUNE home"
-              className="font-display text-[26px] tracking-[0.08em] sm:text-[30px]"
+              className="font-display text-[22px] tracking-[0.08em] min-[390px]:text-[26px] sm:text-[30px]"
             >
               VÉLUNE
             </Link>
           </div>
 
-          <nav aria-label="Primary" className="hidden items-center gap-5 lg:flex xl:gap-8">
+          <nav aria-label="Primary" className="hidden items-center gap-4 lg:flex xl:gap-8">
             {NAV.map((item) => {
               const active = pathname === item.href;
               return (
@@ -147,10 +141,10 @@ export default function SiteHeader() {
               type="button"
               aria-label={`Shopping bag, ${count} items`}
               onClick={() => setBagOpen(true)}
-              className="flex cursor-pointer items-center gap-1.5 rounded-full px-2 py-2 transition hover:bg-white/60"
+              className="flex cursor-pointer items-center gap-1.5 rounded-[3px] px-2 py-2 transition hover:bg-blush-100"
             >
               <ShoppingBag className="size-5" strokeWidth={1.5} />
-              <span className="text-sm whitespace-nowrap">Bag ({count})</span>
+              <span className="hidden text-sm whitespace-nowrap min-[430px]:inline">Bag ({count})</span>
             </button>
           </div>
         </div>
@@ -184,7 +178,7 @@ export default function SiteHeader() {
             {user ? `Account · ${user.name}` : "Account"}
           </Link>
           <p className="eyebrow mt-6 flex items-center gap-2 text-ink-muted">
-            <Sparkles className="size-4" strokeWidth={1.5} /> AI styling studio
+            AI styling studio
           </p>
         </nav>
       </Drawer>
@@ -201,7 +195,7 @@ export default function SiteHeader() {
           <label className="sr-only" htmlFor="velune-search">
             Search products
           </label>
-          <div className="glass-soft flex items-center gap-3 rounded-full px-5">
+          <div className="glass-soft flex items-center gap-3 rounded-[3px] px-5">
             <Search className="size-5 shrink-0 text-ink-muted" strokeWidth={1.5} />
             <input
               id="velune-search"
@@ -215,7 +209,7 @@ export default function SiteHeader() {
                 type="button"
                 aria-label="Clear search"
                 onClick={() => setQuery("")}
-                className="cursor-pointer rounded-full p-1 hover:bg-white/60"
+                className="cursor-pointer rounded-[3px] p-1 hover:bg-blush-100"
               >
                 <X className="size-4" strokeWidth={1.6} />
               </button>
@@ -228,7 +222,7 @@ export default function SiteHeader() {
             <div className="mt-3 flex flex-wrap gap-2">
               {[...searchHistory.slice(0, 3), ...SUGGESTED_SEARCHES.slice(0, 3)].map((s) => (
                 <button key={s} type="button" onClick={() => setQuery(s)}
-                  className="glass-soft cursor-pointer rounded-full px-3.5 py-1.5 text-[13px] transition hover:bg-white/80">{s}</button>
+                  className="glass-soft cursor-pointer rounded-[3px] px-3.5 py-1.5 text-[13px] transition hover:bg-blush-100">{s}</button>
               ))}
             </div>
           </div>
@@ -276,7 +270,7 @@ export default function SiteHeader() {
             <Link
               href="/#shop-look"
               onClick={() => setBagOpen(false)}
-              className="mt-5 inline-flex h-11 items-center rounded-full bg-ink px-6 text-sm font-medium text-ivory transition hover:bg-ink-soft"
+              className="mt-5 inline-flex h-11 items-center rounded-[3px] bg-ink px-6 text-sm font-medium text-ivory transition hover:bg-ink-soft"
             >
               Shop the look
             </Link>
@@ -299,7 +293,7 @@ export default function SiteHeader() {
                     <div
                       role="img"
                       aria-label={`${variant?.color ?? ""} ${product.name}`.trim()}
-                      className="glass-soft aspect-[156/148] w-20 shrink-0 rounded-xl bg-cover bg-center"
+                      className="glass-soft aspect-[156/148] w-20 shrink-0 rounded-[4px] bg-cover bg-center"
                       style={image ? {
                         backgroundImage: `url("${image.src}")`,
                         backgroundSize: image.crop?.size ?? "cover",
@@ -321,7 +315,7 @@ export default function SiteHeader() {
                         {variant ? `${variant.color} · ${variant.size}` : ""}
                       </p>
                       <div className="mt-2.5 flex items-center justify-between">
-                        <span className="glass-soft inline-flex items-center rounded-full">
+                        <span className="glass-soft inline-flex items-center rounded-[3px]">
                           <button
                             type="button"
                             aria-label={`Decrease quantity of ${product.name}`}
@@ -332,7 +326,7 @@ export default function SiteHeader() {
                                 item.quantity - 1,
                               )
                             }
-                            className="grid size-8 cursor-pointer place-items-center rounded-full hover:bg-white/70"
+                            className="grid size-8 cursor-pointer place-items-center rounded-full hover:bg-blush-100"
                           >
                             <Minus className="size-3.5" strokeWidth={1.8} />
                           </button>
@@ -349,7 +343,7 @@ export default function SiteHeader() {
                                 item.quantity + 1,
                               )
                             }
-                            className="grid size-8 cursor-pointer place-items-center rounded-full hover:bg-white/70"
+                            className="grid size-8 cursor-pointer place-items-center rounded-full hover:bg-blush-100"
                           >
                             <Plus className="size-3.5" strokeWidth={1.8} />
                           </button>
@@ -388,11 +382,11 @@ export default function SiteHeader() {
               <span className="font-display text-2xl">{money(subtotal)}</span>
             </div>
             <Link href="/checkout" onClick={() => setBagOpen(false)}
-              className="mt-4 flex h-[52px] w-full items-center justify-center rounded-full bg-ink text-[15px] font-medium text-ivory transition hover:bg-crimson">
+              className="mt-4 flex h-[52px] w-full items-center justify-center rounded-[3px] bg-ink text-[15px] font-medium text-ivory transition hover:bg-crimson">
               Checkout · {money(subtotal)}
             </Link>
             <Link href="/cart" onClick={() => setBagOpen(false)}
-              className="glass-soft mt-2.5 flex h-11 w-full items-center justify-center rounded-full text-sm font-medium transition hover:bg-white/70">
+              className="glass-soft mt-2.5 flex h-11 w-full items-center justify-center rounded-[3px] text-sm font-medium transition hover:bg-blush-100">
               View bag &amp; discount codes
             </Link>
             <p className="mt-3 text-center text-[12px] text-ink-muted">

@@ -55,7 +55,7 @@ function BaseDialog({
   const shell =
     variant === "drawer"
       ? "m-0 ml-auto h-full max-h-full w-[min(425px,100%)] max-w-full rounded-none shadow-drawer"
-      : "m-auto w-[min(560px,calc(100%-2rem))] rounded-[1.6rem] shadow-lift";
+      : "m-auto w-[min(560px,calc(100%-2rem))] rounded-[4px] shadow-lift";
 
   return (
     <dialog
@@ -68,7 +68,7 @@ function BaseDialog({
       onClick={(e) => {
         if (e.target === dialogRef.current) onClose();
       }}
-      className={`${shell} border-0 bg-ivory p-0 text-ink backdrop:bg-ink/30 backdrop:backdrop-blur-sm`}
+      className={`${shell} border-0 bg-ivory p-0 text-ink backdrop:bg-ink/40`}
     >
       <div className="flex items-center justify-between gap-4 px-6 pt-6 pb-2">
         <h2 id="velune-dialog-title" className="font-display text-[34px] leading-none">
@@ -79,7 +79,7 @@ function BaseDialog({
           type="button"
           onClick={onClose}
           aria-label="Close panel"
-          className="grid size-10 cursor-pointer place-items-center rounded-full transition hover:bg-blush-100"
+          className="grid size-10 cursor-pointer place-items-center rounded-[3px] transition hover:bg-blush-100"
         >
           <X className="size-5" strokeWidth={1.5} />
         </button>

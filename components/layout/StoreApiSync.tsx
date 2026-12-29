@@ -47,7 +47,7 @@ export default function StoreApiSync() {
         no demo data is shown instead.
       </span>
       <button type="button" onClick={retry}
-        className="cursor-pointer rounded-full bg-white/15 px-4 py-1 font-medium transition hover:bg-white/30">
+        className="cursor-pointer rounded-[3px] bg-white/15 px-4 py-1 font-medium transition hover:bg-white/30">
         Retry
       </button>
     </div>

@@ -6,7 +6,6 @@ import {
   Heart,
   LoaderCircle,
   Plus,
-  Sparkles,
   X,
 } from "lucide-react";
 import Link from "next/link";
@@ -185,20 +184,16 @@ export default function Atelier() {
         {/* Runway stage */}
         <div
           aria-hidden
-          className="absolute inset-0 animate-pulse bg-[#e6d2df] bg-cover bg-[center_6%] transition-[filter] duration-700"
+          className="absolute inset-0 animate-pulse bg-[#e6d2df] bg-cover bg-[center_6%] transition-[filter] duration-300"
           style={{
             backgroundImage: `url("${RUNWAY_HERO}")`,
             filter:
-              mode === "tryon" ? COLOURWAY_FILTERS[look.id] : "saturate(0.55) brightness(1.05)",
+              mode === "tryon" ? COLOURWAY_FILTERS[look.id] : undefined,
           }}
         />
-        <div
-          aria-hidden
-          className="absolute inset-0 bg-gradient-to-r from-blush-100/70 via-transparent to-blush-100/40"
-        />
         {generating && (
-          <div className="absolute inset-0 z-20 grid place-items-center bg-blush-100/40 backdrop-blur-[2px]" role="status">
-            <p className="glass-panel flex items-center gap-3 rounded-full px-6 py-3.5 text-sm font-medium">
+          <div className="absolute inset-0 z-20 grid place-items-center bg-ivory/60" role="status">
+            <p className="glass-panel flex items-center gap-3 rounded-[3px] px-6 py-3.5 text-sm font-medium">
               <LoaderCircle className="size-5 animate-spin" strokeWidth={1.8} />
               Composing your {look.name.toLowerCase()} look… (simulated)
             </p>
@@ -209,20 +204,20 @@ export default function Atelier() {
           {/* Left: title, photo, prompt */}
           <div className="relative z-10 max-w-xl">
             <p className="eyebrow text-ink-soft">AI styling studio</p>
-            <h1 className="display-title mt-3 text-[56px] sm:text-[84px]">
+            <h1 className="display-title mt-3 text-[44px] min-[390px]:text-[56px] sm:text-[84px]">
               Virtual
               <span className="display-italic block">Fitting Room</span>
             </h1>
-            <p className="glass-soft mt-5 inline-block rounded-full px-4 py-2 text-[12px] text-ink-soft">
+            <p className="glass-soft mt-5 inline-block rounded-[3px] px-4 py-2 text-[12px] text-ink-soft">
               Simulated preset preview — no real AI generation or garment
               fitting yet. Your photo never leaves this device.
             </p>
 
-            <div className="glass-panel mt-7 flex items-center gap-5 rounded-[1.5rem] p-4">
+            <div className="glass-panel mt-7 flex items-center gap-5 rounded-[4px] p-4">
               <div
                 role="img"
                 aria-label={photoUrl ? "Your uploaded photo preview" : "Placeholder portrait"}
-                className="aspect-[4/5] w-24 shrink-0 rounded-2xl bg-cover bg-[center_20%]"
+                className="aspect-[4/5] w-24 shrink-0 rounded-[4px] bg-cover bg-[center_20%]"
                 style={{
                   backgroundImage: `url("${photoUrl ?? RUNWAY_HERO}")`,
                   backgroundPosition: photoUrl ? "center" : "50% 12%",
@@ -273,7 +268,7 @@ export default function Atelier() {
               />
             </div>
 
-            <form onSubmit={submitPrompt} className="glass-panel mt-4 flex items-center gap-2 rounded-full p-1.5">
+            <form onSubmit={submitPrompt} className="glass-panel mt-4 flex items-center gap-2 rounded-[3px] p-1.5">
               <label className="sr-only" htmlFor="atelier-prompt">Describe a look</label>
               <input
                 id="atelier-prompt"
@@ -287,7 +282,7 @@ export default function Atelier() {
                 type="submit"
                 aria-label="Preview a matching look"
                 disabled={generating}
-                className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full bg-ink text-ivory transition hover:bg-crimson disabled:opacity-50"
+                className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-[3px] bg-ink text-ivory transition hover:bg-crimson disabled:opacity-50"
               >
                 <ArrowRight className="size-5" strokeWidth={1.8} />
               </button>
@@ -298,9 +293,8 @@ export default function Atelier() {
                 type="button"
                 onClick={() => generate()}
                 disabled={generating}
-                className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-full bg-ink px-6 text-sm font-medium text-ivory transition hover:bg-crimson disabled:opacity-50"
+                className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-[3px] bg-ink px-6 text-sm font-medium text-ivory transition hover:bg-crimson disabled:opacity-50"
               >
-                <Sparkles className="size-4" strokeWidth={1.7} />
                 Generate another look
               </button>
               <div className="flex gap-2" role="group" aria-label="Look colourway">
@@ -310,8 +304,8 @@ export default function Atelier() {
                     type="button"
                     aria-pressed={item.id === lookId}
                     onClick={() => chooseLook(item.id)}
-                    className={`inline-flex h-11 cursor-pointer items-center gap-2 rounded-full px-4 text-sm transition ${
-                      item.id === lookId ? "bg-ink text-ivory" : "glass-soft hover:bg-white/70"
+                    className={`inline-flex h-11 cursor-pointer items-center gap-2 rounded-[3px] px-4 text-sm transition ${
+                      item.id === lookId ? "bg-ink text-ivory" : "glass-soft hover:bg-blush-100"
                     }`}
                   >
                     <span aria-hidden className="size-3.5 rounded-full border border-white/70" style={{ background: item.swatch }} />
@@ -330,7 +324,7 @@ export default function Atelier() {
                   type="button"
                   aria-label="View sculpted blazer"
                   onClick={() => setQuickViewId("sculpted-blazer")}
-                  className="absolute top-[27%] left-[58%] z-10 grid size-6 cursor-pointer place-items-center rounded-full border-2 border-white bg-ink/30 backdrop-blur transition hover:scale-125 hover:bg-crimson"
+                  className="absolute top-[27%] left-[58%] z-10 grid size-6 cursor-pointer place-items-center rounded-full border-2 border-white bg-ink/40 transition hover:scale-125 hover:bg-crimson"
                 >
                   <span aria-hidden className="size-1.5 rounded-full bg-white" />
                 </button>
@@ -338,7 +332,7 @@ export default function Atelier() {
                   type="button"
                   aria-label="View mini tote"
                   onClick={() => setQuickViewId("mini-tote")}
-                  className="absolute top-[61%] left-[34%] z-10 grid size-6 cursor-pointer place-items-center rounded-full border-2 border-white bg-ink/30 backdrop-blur transition hover:scale-125 hover:bg-crimson"
+                  className="absolute top-[61%] left-[34%] z-10 grid size-6 cursor-pointer place-items-center rounded-full border-2 border-white bg-ink/40 transition hover:scale-125 hover:bg-crimson"
                 >
                   <span aria-hidden className="size-1.5 rounded-full bg-white" />
                 </button>
@@ -348,7 +342,7 @@ export default function Atelier() {
               <div
                 role="img"
                 aria-label="Your photo, original view"
-                className="glass-panel absolute top-1/2 left-1/2 aspect-[3/4] w-[320px] -translate-x-1/2 -translate-y-1/2 rounded-[1.8rem] bg-cover bg-center p-0"
+                className="glass-panel absolute top-1/2 left-1/2 aspect-[3/4] w-[min(320px,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 rounded-[4px] bg-cover bg-center p-0"
                 style={{ backgroundImage: `url("${photoUrl}")` }}
               />
             )}
@@ -359,13 +353,13 @@ export default function Atelier() {
             <div
               role="img"
               aria-label="Your photo, original view"
-              className="glass-panel relative z-10 aspect-[3/4] w-full max-w-sm rounded-[1.8rem] bg-cover bg-center lg:hidden"
+              className="glass-panel relative z-10 aspect-[3/4] w-full max-w-sm rounded-[4px] bg-cover bg-center lg:hidden"
               style={{ backgroundImage: `url("${photoUrl}")` }}
             />
           )}
 
           {/* Right: Shop the look */}
-          <aside aria-labelledby="shop-look-title" className="glass-panel relative z-10 rounded-[1.8rem] p-6 sm:p-7">
+          <aside aria-labelledby="shop-look-title" className="glass-panel relative z-10 rounded-[4px] p-6 sm:p-7">
             <h2 id="shop-look-title" className="font-display text-[34px] leading-none">
               Shop the look
             </h2>
@@ -385,7 +379,7 @@ export default function Atelier() {
                     <Link
                       href={`/products/${product.slug}`}
                       aria-label={`View ${product.name}`}
-                      className="glass-soft aspect-[156/148] w-[72px] shrink-0 rounded-xl bg-cover bg-center"
+                      className="glass-soft aspect-[156/148] w-[72px] shrink-0 rounded-[4px] bg-cover bg-center"
                       style={{
                         backgroundImage: `url("${image.src}")`,
                         backgroundSize: image.crop?.size ?? "cover",
@@ -422,7 +416,7 @@ export default function Atelier() {
                           notify("Added to bag", `${product.name} · ${variant.color ?? look.name}`);
                         }
                       }}
-                      className="grid size-9 shrink-0 cursor-pointer place-items-center rounded-full bg-ink text-ivory transition hover:bg-crimson"
+                      className="grid size-9 shrink-0 cursor-pointer place-items-center rounded-[3px] bg-ink text-ivory transition hover:bg-crimson"
                     >
                       <Plus className="size-4" strokeWidth={1.8} />
                     </button>
@@ -435,7 +429,7 @@ export default function Atelier() {
               {["XS", "S", "M", "L", "XL"].map((s) => (
                 <button key={s} type="button" aria-pressed={size === s}
                   onClick={() => setSize(s)}
-                  className={`h-8 cursor-pointer rounded-full px-3 text-[13px] font-medium transition ${size === s ? "bg-ink text-ivory" : "glass-soft hover:bg-white/80"}`}>
+                  className={`h-8 cursor-pointer rounded-[3px] px-3 text-[13px] font-medium transition ${size === s ? "bg-ink text-ivory" : "glass-soft hover:bg-blush-100"}`}>
                   {s}
                 </button>
               ))}
@@ -450,7 +444,7 @@ export default function Atelier() {
               type="button"
               disabled={adding}
               onClick={() => void addLookToBag()}
-              className="mt-5 flex h-[52px] w-full cursor-pointer items-center justify-between rounded-full bg-ink px-6 text-[15px] font-medium text-ivory transition hover:bg-crimson disabled:opacity-50"
+              className="mt-5 flex h-[52px] w-full cursor-pointer items-center justify-between rounded-[3px] bg-ink px-6 text-[15px] font-medium text-ivory transition hover:bg-crimson disabled:opacity-50"
             >
               <span>{adding ? "Adding look…" : "Add look to bag"}</span>
               <span>{money(total)}</span>
@@ -459,8 +453,8 @@ export default function Atelier() {
               type="button"
               aria-pressed={saved}
               onClick={saveLook}
-              className={`mt-3 flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-full text-sm font-medium transition ${
-                saved ? "bg-crimson text-ivory" : "glass-soft hover:bg-white/70"
+              className={`mt-3 flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-[3px] text-sm font-medium transition ${
+                saved ? "bg-crimson text-ivory" : "glass-soft hover:bg-blush-100"
               }`}
             >
               <Heart className={`size-4 ${saved ? "fill-ivory" : ""}`} strokeWidth={1.6} />
@@ -473,7 +467,7 @@ export default function Atelier() {
         <div
           role="group"
           aria-label="Preview mode"
-          className="glass-panel absolute bottom-8 left-1/2 z-10 flex -translate-x-1/2 rounded-full p-1.5"
+          className="glass-panel absolute bottom-8 left-1/2 z-10 flex -translate-x-1/2 rounded-[3px] p-1.5"
         >
           {(
             [
@@ -486,7 +480,7 @@ export default function Atelier() {
               type="button"
               aria-pressed={mode === value}
               onClick={() => setMode(value)}
-              className={`h-10 cursor-pointer rounded-full px-6 text-sm font-medium whitespace-nowrap transition ${
+              className={`h-10 cursor-pointer rounded-[3px] px-6 text-sm font-medium whitespace-nowrap transition ${
                 mode === value ? "bg-white text-ink shadow-lift" : "text-ink-soft hover:text-ink"
               }`}
             >
@@ -520,7 +514,7 @@ export default function Atelier() {
                   key={item.id}
                   type="button"
                   onClick={() => chooseLook(item.id)}
-                  className="glass-panel inline-flex cursor-pointer items-center gap-2.5 rounded-full py-2.5 pr-5 pl-3 text-sm font-medium transition hover:bg-white/60"
+                  className="glass-panel inline-flex cursor-pointer items-center gap-2.5 rounded-[3px] py-2.5 pr-5 pl-3 text-sm font-medium transition hover:bg-blush-100"
                 >
                   <span aria-hidden className="size-6 rounded-full border border-white/80" style={{ background: item.swatch }} />
                   {item.name} look · {money(lookTotal(item))}
@@ -533,9 +527,8 @@ export default function Atelier() {
                 <Link
                   key={outfit.id}
                   href="/saved-looks"
-                  className="glass-panel inline-flex items-center gap-2.5 rounded-full px-5 py-2.5 text-sm font-medium transition hover:bg-white/60"
+                  className="glass-panel inline-flex items-center gap-2.5 rounded-[3px] px-5 py-2.5 text-sm font-medium transition hover:bg-blush-100"
                 >
-                  <Sparkles className="size-4 text-crimson" strokeWidth={1.6} />
                   {outfit.title} · {money(outfit.total)}
                 </Link>
               ))}

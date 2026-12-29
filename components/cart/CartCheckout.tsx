@@ -38,7 +38,7 @@ export function BagLines({ compact = false }: { compact?: boolean }) {
         return (
           <li key={`${item.productId}-${item.variantId}`} className="flex gap-4 border-b hairline py-5">
             <Link href={`/products/${product.slug}`} aria-label={product.name}
-              className="glass-soft aspect-[3/4] w-20 shrink-0 overflow-hidden rounded-xl bg-cover bg-center sm:w-24"
+              className="glass-soft aspect-[3/4] w-20 shrink-0 overflow-hidden rounded-[4px] bg-cover bg-center sm:w-24"
               style={image ? { backgroundImage: `url("${image.src}")`, backgroundSize: image.crop?.size ?? "cover",
                 backgroundPosition: image.crop?.position ?? image.position ?? "center",
                 filter: image.exactColour ? undefined : (colourwayFilter(variant?.color) ?? image.filter) } : undefined} />
@@ -51,23 +51,23 @@ export function BagLines({ compact = false }: { compact?: boolean }) {
                 {variant ? `${variant.color} · Size ${variant.size}` : ""} · {money(variant?.price ?? product.price)} each
               </p>
               <div className="mt-3 flex flex-wrap items-center gap-2">
-                <span className="glass-soft inline-flex items-center rounded-full">
+                <span className="glass-soft inline-flex items-center rounded-[3px]">
                   <button type="button" aria-label={`Decrease quantity of ${product.name}`}
                     onClick={() => setQuantity(item.productId, item.variantId, item.quantity - 1)}
-                    className="grid size-8 cursor-pointer place-items-center rounded-full hover:bg-white/70"><Minus className="size-3.5" /></button>
+                    className="grid size-8 cursor-pointer place-items-center rounded-full hover:bg-blush-100"><Minus className="size-3.5" /></button>
                   <span className="w-6 text-center text-sm">{item.quantity}</span>
                   <button type="button" aria-label={`Increase quantity of ${product.name}`}
                     onClick={() => setQuantity(item.productId, item.variantId, item.quantity + 1)}
-                    className="grid size-8 cursor-pointer place-items-center rounded-full hover:bg-white/70"><Plus className="size-3.5" /></button>
+                    className="grid size-8 cursor-pointer place-items-center rounded-full hover:bg-blush-100"><Plus className="size-3.5" /></button>
                 </span>
                 {!compact && (
                   <button type="button"
                     onClick={() => { if (!wishlist.includes(product.id)) toggleWishlist(product.id); removeFromBag(item.productId, item.variantId); notify("Moved to wishlist", product.name); }}
-                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] text-ink-soft transition hover:bg-white/60 hover:text-crimson">
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-[3px] px-3 py-1.5 text-[13px] text-ink-soft transition hover:bg-blush-100 hover:text-crimson">
                     <Heart className="size-3.5" /> Move to wishlist
                   </button>)}
                 <button type="button" onClick={() => removeFromBag(item.productId, item.variantId)}
-                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] text-ink-muted transition hover:bg-white/60 hover:text-crimson">
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-[3px] px-3 py-1.5 text-[13px] text-ink-muted transition hover:bg-blush-100 hover:text-crimson">
                   <Trash2 className="size-3.5" /> Remove
                 </button>
               </div>
@@ -146,15 +146,15 @@ export function OrderSummary({ showShippingChoice = true }: { showShippingChoice
     else setCodeError("That code is not valid in this demo. Try VELUNE10.");
   };
   return (
-    <div className="glass-panel rounded-[1.5rem] p-6 sm:p-7">
+    <div className="glass-panel rounded-[4px] p-6 sm:p-7">
       <h2 className="font-display text-[26px]">Order summary</h2>
       <div className="mt-5 flex gap-2">
         <label className="sr-only" htmlFor="discount-code">Discount code</label>
         <input id="discount-code" value={codeInput} onChange={(e) => setCodeInput(e.target.value)}
           placeholder="Discount code (try VELUNE10)"
-          className="glass-soft h-11 w-full min-w-0 rounded-full px-4 text-sm outline-none placeholder:text-ink-muted/70" />
+          className="glass-soft h-11 w-full min-w-0 rounded-[3px] px-4 text-sm outline-none placeholder:text-ink-muted/70" />
         <button type="button" onClick={() => void apply()}
-          className="h-11 shrink-0 cursor-pointer rounded-full bg-ink px-5 text-sm font-medium text-ivory transition hover:bg-crimson">Apply</button>
+          className="h-11 shrink-0 cursor-pointer rounded-[3px] bg-ink px-5 text-sm font-medium text-ivory transition hover:bg-crimson">Apply</button>
       </div>
       {codeError && <p role="alert" className="mt-2 text-sm text-crimson">{codeError}</p>}
       {totals.discount > 0 && <p className="mt-2 text-sm text-ink-soft">{STORE_API_ENABLED ? "Code" : "Demo code"} {discountCode} applied — {Math.round(totals.discountRate * 100)}% off.</p>}
@@ -163,7 +163,7 @@ export function OrderSummary({ showShippingChoice = true }: { showShippingChoice
           <legend className="eyebrow text-ink-muted">Delivery (demo rates)</legend>
           <div className="mt-3 grid gap-2">
             {([["standard", "Standard · 3–5 days"], ["express", "Express · 1–2 days"]] as const).map(([value, label]) => (
-              <label key={value} className="glass-soft flex cursor-pointer items-center gap-3 rounded-2xl px-4 py-3 text-sm">
+              <label key={value} className="glass-soft flex cursor-pointer items-center gap-3 rounded-[4px] px-4 py-3 text-sm">
                 <input type="radio" name="shipping" value={value} checked={shippingMethod === value}
                   onChange={() => setShippingMethod(value)} className="accent-[#8f1024]" />
                 {label}
@@ -191,10 +191,10 @@ export function OrderSummary({ showShippingChoice = true }: { showShippingChoice
 
 function EmptyBag({ label }: { label: string }) {
   return (
-    <div className="glass-panel mt-10 max-w-xl rounded-[1.8rem] p-8 sm:p-10">
+    <div className="glass-panel mt-10 max-w-xl rounded-[4px] p-8 sm:p-10">
       <p className="display-title text-[32px]">Your bag is <span className="display-italic">empty.</span></p>
       <p className="mt-3 text-sm text-ink-soft">{label}</p>
-      <Link href="/collections" className="mt-6 inline-flex h-11 items-center rounded-full bg-ink px-6 text-sm font-medium text-ivory transition hover:bg-crimson">Browse collections</Link>
+      <Link href="/collections" className="mt-6 inline-flex h-11 items-center rounded-[3px] bg-ink px-6 text-sm font-medium text-ivory transition hover:bg-crimson">Browse collections</Link>
     </div>
   );
 }
@@ -204,10 +204,10 @@ export function CartContent() {
   if (bag.length === 0) return <EmptyBag label="Add a piece from the catalog and it will wait for you here." />;
   return (
     <div className="mt-10 grid items-start gap-8 lg:grid-cols-[1.5fr_1fr]">
-      <div className="glass-panel rounded-[1.5rem] px-6 py-2 sm:px-7"><BagLines /></div>
+      <div className="glass-panel rounded-[4px] px-6 py-2 sm:px-7"><BagLines /></div>
       <div>
         <OrderSummary />
-        <Link href="/checkout" className="mt-4 flex h-[52px] items-center justify-center rounded-full bg-ink text-[15px] font-medium text-ivory transition hover:bg-crimson">
+        <Link href="/checkout" className="mt-4 flex h-[52px] items-center justify-center rounded-[3px] bg-ink text-[15px] font-medium text-ivory transition hover:bg-crimson">
           Continue to checkout
         </Link>
         <Link href="/collections" className="mt-3 flex h-11 items-center justify-center gap-2 text-sm text-ink-soft transition hover:text-crimson">
@@ -271,7 +271,7 @@ export function CheckoutContent() {
   }, [signedIn]);
 
   if (apiOrder) return (
-    <div className="glass-panel mt-10 max-w-2xl rounded-[1.8rem] p-8 sm:p-10" role="status">
+    <div className="glass-panel mt-10 max-w-2xl rounded-[4px] p-8 sm:p-10" role="status">
       <CheckCircle2 className="size-8 text-crimson" strokeWidth={1.5} />
       <h2 className="display-title mt-4 text-[38px]">Order <span className="display-italic">confirmed (simulated).</span></h2>
       <p className="mt-3 text-sm leading-relaxed text-ink-soft">
@@ -309,27 +309,27 @@ export function CheckoutContent() {
           Simulated shipment {apiOrder.shipment.tracking_number} via {apiOrder.shipment.carrier} — no parcel was dispatched.
         </p>)}
       <div className="mt-7 flex flex-wrap gap-3">
-        <button type="button" className="glass-soft inline-flex h-11 cursor-pointer items-center rounded-full px-6 text-sm font-medium transition hover:bg-white/70"
+        <button type="button" className="glass-soft inline-flex h-11 cursor-pointer items-center rounded-[3px] px-6 text-sm font-medium transition hover:bg-blush-100"
           onClick={() => void customerApi.getOrder(apiOrder.id, guestOrderToken)
             .then(setApiOrder)
             .catch((err) => notify("Refresh failed", err instanceof Error ? err.message : "Try again."))}>
           Refresh status
         </button>
         {["placed", "confirmed", "processing"].includes(apiOrder.status) && (
-          <button type="button" className="glass-soft inline-flex h-11 cursor-pointer items-center rounded-full px-6 text-sm font-medium text-crimson transition hover:bg-white/70"
+          <button type="button" className="glass-soft inline-flex h-11 cursor-pointer items-center rounded-[3px] px-6 text-sm font-medium text-crimson transition hover:bg-blush-100"
             onClick={() => void customerApi.cancelOrder(apiOrder.id, guestOrderToken)
               .then((cancelled) => { setApiOrder(cancelled); notify("Order cancelled", cancelled.order_number); })
               .catch((err) => notify("Cancel failed", err instanceof Error ? err.message : "Try again."))}>
             Cancel order
           </button>)}
-        <Link href="/account" className="inline-flex h-11 items-center rounded-full bg-ink px-6 text-sm font-medium text-ivory transition hover:bg-crimson">View account</Link>
-        <Link href="/collections" className="glass-soft inline-flex h-11 items-center rounded-full px-6 text-sm font-medium transition hover:bg-white/70">Continue shopping</Link>
+        <Link href="/account" className="inline-flex h-11 items-center rounded-[3px] bg-ink px-6 text-sm font-medium text-ivory transition hover:bg-crimson">View account</Link>
+        <Link href="/collections" className="glass-soft inline-flex h-11 items-center rounded-[3px] px-6 text-sm font-medium transition hover:bg-blush-100">Continue shopping</Link>
       </div>
     </div>
   );
 
   if (order) return (
-    <div className="glass-panel mt-10 max-w-2xl rounded-[1.8rem] p-8 sm:p-10" role="status">
+    <div className="glass-panel mt-10 max-w-2xl rounded-[4px] p-8 sm:p-10" role="status">
       <CheckCircle2 className="size-8 text-crimson" strokeWidth={1.5} />
       <h2 className="display-title mt-4 text-[38px]">Order <span className="display-italic">placed (simulated).</span></h2>
       <p className="mt-3 text-sm leading-relaxed text-ink-soft">
@@ -344,8 +344,8 @@ export function CheckoutContent() {
         })}
       </ul>
       <div className="mt-7 flex flex-wrap gap-3">
-        <Link href="/account" className="inline-flex h-11 items-center rounded-full bg-ink px-6 text-sm font-medium text-ivory transition hover:bg-crimson">View account</Link>
-        <Link href="/collections" className="glass-soft inline-flex h-11 items-center rounded-full px-6 text-sm font-medium transition hover:bg-white/70">Continue shopping</Link>
+        <Link href="/account" className="inline-flex h-11 items-center rounded-[3px] bg-ink px-6 text-sm font-medium text-ivory transition hover:bg-crimson">View account</Link>
+        <Link href="/collections" className="glass-soft inline-flex h-11 items-center rounded-[3px] px-6 text-sm font-medium transition hover:bg-blush-100">Continue shopping</Link>
       </div>
     </div>
   );
@@ -357,7 +357,7 @@ export function CheckoutContent() {
       <label htmlFor={`co-${key}`} className="eyebrow text-ink-muted">{label}</label>
       <input id={`co-${key}`} value={String(form[key])} aria-invalid={Boolean(errors[key])}
         onChange={(e) => { setForm((f) => ({ ...f, [key]: e.target.value })); setReviewQuote(null); }}
-        className="glass-soft mt-2 h-12 w-full rounded-2xl px-4 text-[15px] outline-none placeholder:text-ink-muted/60" {...props} />
+        className="glass-soft mt-2 h-12 w-full rounded-[4px] px-4 text-[15px] outline-none placeholder:text-ink-muted/60" {...props} />
       {errors[key] && <p role="alert" className="mt-1.5 text-sm text-crimson">{errors[key]}</p>}
     </div>
   );
@@ -481,12 +481,12 @@ export function CheckoutContent() {
 
   return (
     <form onSubmit={submit} noValidate className="mt-10 grid items-start gap-8 lg:grid-cols-[1.5fr_1fr]">
-      <div className="glass-panel rounded-[1.5rem] p-6 sm:p-8">
+      <div className="glass-panel rounded-[4px] p-6 sm:p-8">
         <h2 className="font-display text-[26px]">Customer &amp; shipping</h2>
         {STORE_API_ENABLED && savedAddresses.length > 0 && (
           <label className="mt-5 block text-sm text-ink-soft">
             Saved address
-            <select className="glass-soft mt-2 h-12 w-full rounded-2xl px-4 text-[15px]"
+            <select className="glass-soft mt-2 h-12 w-full rounded-[4px] px-4 text-[15px]"
               defaultValue=""
               onChange={(e) => {
                 const a = savedAddresses.find((x) => x.id === e.target.value);
@@ -515,7 +515,7 @@ export function CheckoutContent() {
           <legend className="font-display text-[22px]">Payment <span className="display-italic">(simulated)</span></legend>
           <div className="mt-4 grid gap-2.5 sm:grid-cols-2">
             {PAYMENTS.map((payment) => (
-              <label key={payment.value} className="glass-soft flex cursor-pointer items-start gap-3 rounded-2xl px-4 py-3.5">
+              <label key={payment.value} className="glass-soft flex cursor-pointer items-start gap-3 rounded-[4px] px-4 py-3.5">
                 <input type="radio" name="payment" value={payment.value}
                   checked={form.paymentMethod === payment.value}
                   onChange={() => setForm((f) => ({ ...f, paymentMethod: payment.value }))}
@@ -533,10 +533,10 @@ export function CheckoutContent() {
           </label>
         </fieldset>
 
-        {failure && <p role="alert" className="mt-6 rounded-2xl bg-crimson/10 px-5 py-3 text-sm text-crimson">{failure}</p>}
+        {failure && <p role="alert" className="mt-6 rounded-[4px] bg-crimson/10 px-5 py-3 text-sm text-crimson">{failure}</p>}
         {uncertain && <p role="status" className="mt-3 text-sm text-ink-soft">Checkout state: uncertain — retrying replays the same request safely.</p>}
         <button type="submit" disabled={placing}
-          className="mt-7 flex h-[52px] w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-ink text-[15px] font-medium text-ivory transition hover:bg-crimson disabled:cursor-wait disabled:opacity-60">
+          className="mt-7 flex h-[52px] w-full cursor-pointer items-center justify-center gap-2 rounded-[3px] bg-ink text-[15px] font-medium text-ivory transition hover:bg-crimson disabled:cursor-wait disabled:opacity-60">
           {placing ? <><LoaderCircle className="size-5 animate-spin" /> Placing demo order…</> : `Place demo order · ${money(totals.total)}`}
         </button>
         <p className="mt-3 flex items-center justify-center gap-2 text-center text-[12px] text-ink-muted">
@@ -544,7 +544,7 @@ export function CheckoutContent() {
         </p>
       </div>
       <div>
-        <div className="glass-panel mb-4 rounded-[1.5rem] px-6 py-2"><BagLines compact /></div>
+        <div className="glass-panel mb-4 rounded-[4px] px-6 py-2"><BagLines compact /></div>
         <OrderSummary />
         <Link href="/cart" className="mt-3 flex h-11 items-center justify-center gap-2 text-sm text-ink-soft transition hover:text-crimson">
           <ArrowLeft className="size-4" /> Back to bag

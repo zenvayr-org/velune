@@ -1,6 +1,6 @@
 "use client";
 
-import { Camera, Clock, ImagePlus, LoaderCircle, Search, Sparkles, Trash2, X } from "lucide-react";
+import { Camera, Clock, ImagePlus, LoaderCircle, Search, Trash2, X } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import ProductCard from "@/components/ui/ProductCard";
@@ -170,14 +170,13 @@ export default function SearchExperience() {
   return (
     <div className="mt-10">
       <form onSubmit={(e) => { e.preventDefault(); void runText(query); }}
-        className="glass-panel flex items-center gap-3 rounded-full px-5 py-1.5">
-        <Sparkles className="size-5 shrink-0 text-crimson" strokeWidth={1.5} />
+        className="glass-panel flex items-center gap-3 rounded-[3px] px-5 py-1.5">
         <label className="sr-only" htmlFor="semantic-search">Describe what you are looking for</label>
         <input id="semantic-search" value={query} onChange={(e) => setQuery(e.target.value)}
           placeholder="Elegant burgundy outfit for evening under $600…"
           className="h-12 w-full bg-transparent text-[15px] outline-none placeholder:text-ink-muted/70" />
-        {query && <button type="button" aria-label="Clear" onClick={() => { setQuery(""); setResults(null); setParsed(null); }} className="cursor-pointer rounded-full p-1 hover:bg-white/60"><X className="size-4" /></button>}
-        <button type="submit" disabled={loading} className="inline-flex h-10 shrink-0 cursor-pointer items-center gap-2 rounded-full bg-ink px-5 text-sm font-medium text-ivory transition hover:bg-crimson disabled:opacity-50">
+        {query && <button type="button" aria-label="Clear" onClick={() => { setQuery(""); setResults(null); setParsed(null); }} className="cursor-pointer rounded-[3px] p-1 hover:bg-blush-100"><X className="size-4" /></button>}
+        <button type="submit" disabled={loading} className="inline-flex h-10 shrink-0 cursor-pointer items-center gap-2 rounded-[3px] bg-ink px-5 text-sm font-medium text-ivory transition hover:bg-crimson disabled:opacity-50">
           <Search className="size-4" /> Search
         </button>
       </form>
@@ -186,12 +185,12 @@ export default function SearchExperience() {
         onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
         onDragLeave={() => setDragging(false)}
         onDrop={(e) => { e.preventDefault(); setDragging(false); void runVisual(e.dataTransfer.files[0]); }}
-        className={`mt-4 flex flex-wrap items-center gap-4 rounded-[1.4rem] border border-dashed p-5 transition ${dragging ? "border-crimson bg-white/70" : "border-ink/20 bg-white/40"}`}
+        className={`mt-4 flex flex-wrap items-center gap-4 rounded-[4px] border border-dashed p-5 transition ${dragging ? "border-crimson bg-[#fffdfa]" : "border-ink/20 bg-[#fffdfa]"}`}
       >
         {preview
           // eslint-disable-next-line @next/next/no-img-element
-          ? <img src={preview} alt="Your uploaded reference (local preview)" className="size-16 rounded-xl object-cover" />
-          : <span className="glass-soft grid size-12 place-items-center rounded-full"><Camera className="size-5" strokeWidth={1.5} /></span>}
+          ? <img src={preview} alt="Your uploaded reference (local preview)" className="size-16 rounded-[4px] object-cover" />
+          : <span className="glass-soft grid size-12 place-items-center rounded-[3px]"><Camera className="size-5" strokeWidth={1.5} /></span>}
         <div className="min-w-0 flex-1">
           <p className="font-display text-xl">Search by image</p>
           <p className="text-sm text-ink-soft">{STORE_API_ENABLED
@@ -208,12 +207,12 @@ export default function SearchExperience() {
           aria-label="Upload an image to search"
           onChange={(e) => void runVisual(e.target.files?.[0])} />
         <button type="button" onClick={() => fileRef.current?.click()}
-          className="glass-soft inline-flex h-11 cursor-pointer items-center gap-2 rounded-full px-5 text-sm font-medium transition hover:bg-white/80">
+          className="glass-soft inline-flex h-11 cursor-pointer items-center gap-2 rounded-[3px] px-5 text-sm font-medium transition hover:bg-blush-100">
           <ImagePlus className="size-4" /> Upload image
         </button>
       </div>
 
-      {error && <p role="alert" className="mt-4 rounded-2xl bg-crimson/10 px-5 py-3 text-sm text-crimson">{error}</p>}
+      {error && <p role="alert" className="mt-4 rounded-[4px] bg-crimson/10 px-5 py-3 text-sm text-crimson">{error}</p>}
       {visualNote && <p className="mt-4 text-sm text-ink-soft">{visualNote}</p>}
       {modeNote && <p className="mt-4 text-sm text-ink-soft">{modeNote}</p>}
 
@@ -224,7 +223,7 @@ export default function SearchExperience() {
             <div className="mt-3 flex flex-wrap gap-2">
               {SUGGESTED_SEARCHES.map((s) => (
                 <button key={s} type="button" onClick={() => { setQuery(s); void runText(s); }}
-                  className="glass-soft cursor-pointer rounded-full px-4 py-2 text-sm transition hover:bg-white/80">{s}</button>
+                  className="glass-soft cursor-pointer rounded-[3px] px-4 py-2 text-sm transition hover:bg-blush-100">{s}</button>
               ))}
             </div>
           </div>
@@ -240,7 +239,7 @@ export default function SearchExperience() {
               ? <p className="mt-3 text-sm text-ink-muted">Your searches will appear here, saved only on this device.</p>
               : <div className="mt-3 flex flex-wrap gap-2">{searchHistory.map((h) => (
                   <button key={h} type="button" onClick={() => { setQuery(h); void runText(h); }}
-                    className="glass-soft cursor-pointer rounded-full px-4 py-2 text-sm transition hover:bg-white/80">{h}</button>))}
+                    className="glass-soft cursor-pointer rounded-[3px] px-4 py-2 text-sm transition hover:bg-blush-100">{h}</button>))}
                 </div>}
           </div>
         </div>
@@ -251,7 +250,7 @@ export default function SearchExperience() {
           <span className="text-sm text-ink-muted">Understood:</span>
           {chips.map((chip) => (
             <button key={chip.label} type="button" onClick={chip.clear} title="Remove this refinement"
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-ink px-3.5 py-1.5 text-[13px] text-ivory transition hover:bg-crimson">
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-[3px] bg-ink px-3.5 py-1.5 text-[13px] text-ivory transition hover:bg-crimson">
               {chip.label} <X className="size-3" />
             </button>
           ))}
@@ -263,14 +262,14 @@ export default function SearchExperience() {
           <LoaderCircle className="size-5 animate-spin" />
           {STORE_API_ENABLED ? "Matching the real catalog…" : "Reading your brief and matching the catalog (simulated)…"}
           <button type="button" onClick={() => { activeSearch?.abort(); setLoading(false); }}
-            className="cursor-pointer rounded-full border border-ink/20 px-4 py-1.5 text-[13px] transition hover:bg-white/70">
+            className="cursor-pointer rounded-[3px] border border-ink/20 px-4 py-1.5 text-[13px] transition hover:bg-blush-100">
             Cancel search
           </button>
         </p>
       )}
 
       {!loading && results !== null && results.length === 0 && (
-        <div className="glass-panel mt-10 rounded-[1.5rem] p-8">
+        <div className="glass-panel mt-10 rounded-[4px] p-8">
           <p className="font-display text-2xl">Nothing matched that brief.</p>
           <p className="mt-2 text-sm text-ink-soft">Try removing a refinement, raising the budget, or a suggested search above.</p>
         </div>

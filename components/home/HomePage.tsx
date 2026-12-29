@@ -6,11 +6,10 @@ import {
   Check,
   Heart,
   Plus,
-  Sparkles,
 } from "lucide-react";
-import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import Link from "next/link";
-import { useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import ProductCard from "@/components/ui/ProductCard";
 import { Chip } from "@/components/ui/GlassPanel";
 import {
@@ -43,10 +42,10 @@ function Reveal({
   return (
     <motion.div
       className={className}
-      initial={reduce ? false : { opacity: 0, y: 28 }}
+      initial={reduce ? false : { opacity: 0, y: 12 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: "-80px" }}
-      transition={{ duration: 0.8, delay, ease: EASE }}
+      transition={{ duration: 0.45, delay, ease: EASE }}
     >
       {children}
     </motion.div>
@@ -96,103 +95,51 @@ const sectionPad = "py-12 sm:py-16";
 
 /* ------------------------------------------------------------------ Hero */
 function Hero() {
-  const ref = useRef<HTMLElement>(null);
   const reduce = useReducedMotion();
-  const { scrollYProgress } = useScroll({
-    target: ref,
-    offset: ["start start", "end start"],
-  });
-  const bgY = useTransform(scrollYProgress, [0, 1], ["0%", reduce ? "0%" : "14%"]);
-  const fade = useTransform(scrollYProgress, [0, 0.85], [1, 0.25]);
-
   return (
-    <section
-      ref={ref}
-      aria-label="VÉLUNE runway hero"
-      className="relative min-h-svh overflow-hidden bg-[linear-gradient(160deg,#f1e2ec_0%,#eadce8_45%,#d8c9e8_100%)]"
-    >
-      <motion.div
-        aria-hidden
-        style={{ y: bgY }}
-        className="absolute inset-0"
-      >
-        {/* eslint-disable-next-line @next/next/no-img-element -- hero artwork is a Cloudinary delivery URL; a plain img with fetchPriority paints before hydration */}
-        <img
-          src={RUNWAY_HERO}
-          alt=""
-          fetchPriority="high"
-          loading="eager"
-          decoding="async"
-          className="h-full w-full object-cover object-[68%_4%] sm:object-[center_6%]"
-        />
-      </motion.div>
-      <div
-        aria-hidden
-        className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-blush-100/70 to-transparent"
+    <section aria-label="VÉLUNE runway hero" className="relative overflow-hidden bg-ivory">
+      {/* Original runway artwork, natural colour/contrast: no overlays,
+          gradients, blur, brightness or parallax. Model sits right of
+          centre; copy occupies the quiet left architecture. */}
+      {/* eslint-disable-next-line @next/next/no-img-element -- Cloudinary delivery URL; plain img paints before hydration */}
+      <img
+        src={RUNWAY_HERO}
+        alt="Model in crimson sculpted tailoring on the VÉLUNE mirrored runway"
+        fetchPriority="high"
+        loading="eager"
+        decoding="async"
+        className="absolute inset-0 h-full w-full object-cover object-[72%_center] lg:object-[center_18%]"
       />
-      <div
-        aria-hidden
-        className="absolute inset-0 bg-gradient-to-r from-blush-200/90 via-blush-200/45 to-transparent"
-      />
-      <div
-        aria-hidden
-        className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-blush-200/80 to-transparent"
-      />
-
-      <motion.div
-        style={{ opacity: fade }}
-        className={`${container} relative flex min-h-svh flex-col justify-end pb-24 pt-32 sm:justify-center sm:pb-16`}
-      >
+      <div className={`${container} relative flex min-h-[92svh] flex-col justify-end pb-14 pt-28 lg:justify-center lg:pb-20`}>
         <motion.div
-          initial={reduce ? false : { opacity: 0, y: 18 }}
+          initial={reduce ? false : { opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.7, ease: EASE }}
-          className="max-w-[640px]"
+          transition={{ duration: 0.55, ease: EASE }}
+          className="max-w-[560px] bg-ivory/92 p-6 sm:p-8 lg:bg-transparent lg:p-0"
         >
-          <p className="eyebrow flex items-center gap-2 text-ink-soft [text-shadow:0_1px_12px_rgb(250_246_242/0.95)]">
-            <Sparkles className="size-4" strokeWidth={1.5} />
-            AI styling studio · New season
-          </p>
-          <h1 className="display-title mt-5 text-[64px] leading-[0.92] [text-shadow:0_2px_28px_rgb(250_246_242/0.95),0_1px_6px_rgb(250_246_242/0.9)] sm:text-[96px] lg:text-[118px]">
+          <p className="eyebrow text-ink-soft">AI styling studio · New season</p>
+          <h1 className="display-title mt-4 text-[52px] sm:text-[76px] lg:text-[88px]">
             Luxury,
             <br />
             <span className="display-italic">tailored</span> by
             <br />
             intelligence.
           </h1>
-          <p className="mt-6 max-w-md text-[15px] leading-relaxed text-ink-soft [text-shadow:0_1px_14px_rgb(250_246_242/0.95)] sm:text-base">
+          <p className="mt-5 max-w-md text-[15px] leading-relaxed text-ink-soft">
             Sculpted tailoring from the runway, styled around you by the
             VÉLUNE atelier. Try the look, save your edit, make it yours.
           </p>
-          <div className="mt-8 flex flex-wrap gap-3">
-            <Link
-              href="/atelier"
-              className="inline-flex h-[52px] items-center gap-2 rounded-full bg-ink px-7 text-[15px] font-medium text-ivory transition hover:bg-crimson"
-            >
+          <div className="mt-7 flex flex-wrap gap-3">
+            <Link href="/atelier" className="inline-flex h-[52px] items-center gap-2 rounded-[3px] bg-ink px-7 text-[15px] font-medium text-ivory transition duration-200 hover:bg-crimson">
               Enter the AI Atelier
               <ArrowRight className="size-4" strokeWidth={1.8} />
             </Link>
-            <Link
-              href="/collections"
-              className="glass-soft inline-flex h-[52px] items-center rounded-full px-7 text-[15px] font-medium transition hover:bg-white/70"
-            >
+            <Link href="/collections" className="inline-flex h-[52px] items-center rounded-[3px] border border-ink/40 bg-ivory px-7 text-[15px] font-medium transition duration-200 hover:border-ink">
               Explore collections
             </Link>
           </div>
         </motion.div>
-
-        <motion.a
-          href="#collections"
-          initial={reduce ? false : { opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.9, duration: 0.8 }}
-          className="eyebrow absolute bottom-7 left-1/2 hidden -translate-x-1/2 items-center gap-3 text-ink-muted transition hover:text-ink md:flex"
-        >
-          Scroll
-          <span aria-hidden className="block h-px w-14 bg-ink/30" />
-          The collections
-        </motion.a>
-      </motion.div>
+      </div>
     </section>
   );
 }
@@ -234,7 +181,7 @@ function StylistIntro() {
 
   return (
     <section id="stylist" className={`${container} ${sectionPad} scroll-mt-20 pt-0`}>
-      <div className="glass-panel grid overflow-hidden rounded-[1.8rem] lg:grid-cols-2">
+      <div className="glass-panel grid overflow-hidden rounded-[4px] lg:grid-cols-2">
         <div className="relative min-h-[320px] lg:min-h-[560px]">
           <div
             role="img"
@@ -242,10 +189,9 @@ function StylistIntro() {
             className="absolute inset-0 bg-cover bg-[center_20%]"
             style={{
               backgroundImage: `url("${RUNWAY_PORTRAIT_RIGHT}")`,
-              filter: "saturate(0.72) brightness(1.04)",
             }}
           />
-          <span className="glass-soft eyebrow absolute top-5 left-5 rounded-full px-4 py-2">
+          <span className="glass-soft eyebrow absolute top-5 left-5 rounded-[3px] px-4 py-2">
             Personal stylist
           </span>
         </div>
@@ -309,20 +255,20 @@ function StylistIntro() {
                   notify("Look added to bag", `${prompt.label} · ${money(total)}`);
                   setBagOpen(true);
                 }}
-                className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-full bg-ink px-6 text-sm font-medium text-ivory transition hover:bg-crimson"
+                className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-[3px] bg-ink px-6 text-sm font-medium text-ivory transition hover:bg-crimson"
               >
                 <Plus className="size-4" strokeWidth={1.8} />
                 Add this look · {money(total)}
               </button>
               <Link
                 href="/stylist"
-                className="inline-flex h-11 items-center rounded-full border border-ink/25 px-6 text-sm font-medium transition hover:border-ink hover:bg-white/40"
+                className="inline-flex h-11 items-center rounded-[3px] border border-ink/25 px-6 text-sm font-medium transition hover:border-ink hover:bg-ivory"
               >
                 Open the AI stylist
               </Link>
               <Link
                 href="/atelier"
-                className="inline-flex h-11 items-center rounded-full px-4 text-sm font-medium underline-offset-4 transition hover:text-crimson hover:underline"
+                className="inline-flex h-11 items-center rounded-[3px] px-4 text-sm font-medium underline-offset-4 transition hover:text-crimson hover:underline"
               >
                 Try it in the Atelier
               </Link>
@@ -370,7 +316,7 @@ function ShopTheLook() {
         linkLabel="Open in AI Atelier"
       />
       <div className="grid items-stretch gap-6 lg:grid-cols-[1.15fr_1fr]">
-        <Reveal className="relative min-h-[440px] overflow-hidden rounded-[1.8rem] sm:min-h-[560px]">
+        <Reveal className="relative min-h-[440px] overflow-hidden rounded-[4px] sm:min-h-[560px]">
           <motion.div
             aria-hidden
             className="absolute inset-0 bg-cover bg-[center_15%]"
@@ -382,16 +328,16 @@ function ShopTheLook() {
             transition={{ duration: 1.2, ease: EASE }}
             key={look.id}
           />
-          <span className="glass-soft eyebrow absolute top-5 left-5 rounded-full px-4 py-2">
+          <span className="glass-soft eyebrow absolute top-5 left-5 rounded-[3px] px-4 py-2">
             {look.name} look
           </span>
-          <span className="glass-panel absolute right-5 bottom-5 rounded-2xl px-5 py-3">
+          <span className="glass-panel absolute right-5 bottom-5 rounded-[4px] px-5 py-3">
             <span className="eyebrow block text-ink-muted">Complete outfit</span>
             <span className="font-display text-[28px]">{money(total)}</span>
           </span>
         </Reveal>
 
-        <Reveal delay={0.1} className="glass-panel flex flex-col rounded-[1.8rem] p-6 sm:p-8">
+        <Reveal delay={0.1} className="glass-panel flex flex-col rounded-[4px] p-6 sm:p-8">
           <p className="eyebrow text-ink-muted">Choose a colourway</p>
           <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label="Look colourway">
             {mockLooks.map((item) => (
@@ -400,10 +346,10 @@ function ShopTheLook() {
                 type="button"
                 aria-pressed={item.id === lookId}
                 onClick={() => setLookId(item.id)}
-                className={`inline-flex h-10 cursor-pointer items-center gap-2 rounded-full px-4 text-sm transition ${
+                className={`inline-flex h-10 cursor-pointer items-center gap-2 rounded-[3px] px-4 text-sm transition ${
                   item.id === lookId
                     ? "bg-ink text-ivory"
-                    : "glass-soft hover:bg-white/70"
+                    : "glass-soft hover:bg-ivory"
                 }`}
               >
                 <span
@@ -433,7 +379,7 @@ function ShopTheLook() {
                   <div
                     role="img"
                     aria-label={`${variant?.color ?? look.name} ${product.name}`}
-                    className="glass-soft aspect-[156/148] w-[72px] shrink-0 rounded-xl bg-cover bg-center"
+                    className="glass-soft aspect-[156/148] w-[72px] shrink-0 rounded-[3px] bg-cover bg-center"
                     style={{
                       backgroundImage: `url("${image.src}")`,
                       backgroundSize: image.crop?.size ?? "cover",
@@ -460,7 +406,7 @@ function ShopTheLook() {
                       if (variant) addToBag(id, variant.id);
                       notify("Added to bag", product.name);
                     }}
-                    className="grid size-9 shrink-0 cursor-pointer place-items-center rounded-full bg-ink text-ivory transition hover:bg-crimson"
+                    className="grid size-9 shrink-0 cursor-pointer place-items-center rounded-[3px] bg-ink text-ivory transition hover:bg-crimson"
                   >
                     <Plus className="size-4" strokeWidth={1.8} />
                   </button>
@@ -480,7 +426,7 @@ function ShopTheLook() {
                 notify("Look added to bag", `${look.name} · ${money(total)}`);
                 setBagOpen(true);
               }}
-              className="inline-flex h-[52px] flex-1 cursor-pointer items-center justify-center gap-2 rounded-full bg-ink px-6 text-[15px] font-medium whitespace-nowrap text-ivory transition hover:bg-crimson"
+              className="inline-flex h-[52px] flex-1 cursor-pointer items-center justify-center gap-2 rounded-[3px] bg-ink px-6 text-[15px] font-medium whitespace-nowrap text-ivory transition hover:bg-crimson"
             >
               Add look to bag · {money(total)}
             </button>
@@ -494,8 +440,8 @@ function ShopTheLook() {
                   `${look.name} · ${money(total)}`,
                 );
               }}
-              className={`inline-flex h-[52px] cursor-pointer items-center gap-2 rounded-full px-6 text-[15px] font-medium transition ${
-                saved ? "bg-crimson text-ivory" : "glass-soft hover:bg-white/70"
+              className={`inline-flex h-[52px] cursor-pointer items-center gap-2 rounded-[3px] px-6 text-[15px] font-medium transition ${
+                saved ? "bg-crimson text-ivory" : "glass-soft hover:bg-ivory"
               }`}
             >
               <Heart
@@ -536,7 +482,7 @@ function Newsletter() {
 
   return (
     <section id="newsletter" className={`${container} ${sectionPad} scroll-mt-20 pt-0`}>
-      <Reveal className="glass-panel mx-auto max-w-3xl rounded-[1.8rem] px-6 py-12 text-center sm:px-12">
+      <Reveal className="glass-panel mx-auto max-w-3xl rounded-[4px] px-6 py-12 text-center sm:px-12">
         <p className="eyebrow text-ink-muted">The VÉLUNE letter</p>
         <h2 className="display-title mt-3 text-[38px] sm:text-[50px]">
           First looks, <span className="display-italic">quietly delivered.</span>
@@ -546,13 +492,13 @@ function Newsletter() {
           letter, when there is something worth wearing.
         </p>
         {done ? (
-          <p className="mx-auto mt-8 flex max-w-md items-center justify-center gap-2 rounded-full bg-ink px-6 py-3.5 text-sm text-ivory">
+          <p className="mx-auto mt-8 flex max-w-md items-center justify-center gap-2 rounded-[3px] bg-ink px-6 py-3.5 text-sm text-ivory">
             <Check className="size-4" strokeWidth={2} />
             You are on the list — preview signup saved locally.
           </p>
         ) : (
           <form onSubmit={submit} noValidate className="mx-auto mt-8 max-w-md">
-            <div className="glass-soft flex items-center gap-2 rounded-full p-1.5">
+            <div className="glass-soft flex items-center gap-2 rounded-[3px] p-1.5">
               <label className="sr-only" htmlFor="newsletter-email">
                 Email address
               </label>
@@ -568,7 +514,7 @@ function Newsletter() {
               />
               <button
                 type="submit"
-                className="h-11 shrink-0 cursor-pointer rounded-full bg-ink px-6 text-sm font-medium text-ivory transition hover:bg-crimson"
+                className="h-11 shrink-0 cursor-pointer rounded-[3px] bg-ink px-6 text-sm font-medium text-ivory transition hover:bg-crimson"
               >
                 Subscribe
               </button>
@@ -631,7 +577,7 @@ export default function HomePage() {
             <Reveal key={collection.id} delay={index * 0.08}>
               <Link
                 href={`/collections?collection=${encodeURIComponent(collection.name)}`}
-                className="group relative block overflow-hidden rounded-[1.5rem]"
+                className="group relative block overflow-hidden rounded-[4px]"
               >
                 <div
                   role="img"
@@ -731,7 +677,7 @@ export default function HomePage() {
             <Reveal key={panel.href} delay={index * 0.08}>
               <Link
                 href={panel.href}
-                className="group relative block overflow-hidden rounded-[1.8rem]"
+                className="group relative block overflow-hidden rounded-[4px]"
               >
                 <div
                   role="img"
@@ -752,7 +698,7 @@ export default function HomePage() {
                     {panel.title}{" "}
                     <span className="display-italic">{panel.italic}</span>
                   </p>
-                  <span className="glass-soft mt-5 inline-flex h-11 items-center gap-2 rounded-full px-6 text-sm font-medium text-ink transition group-hover:bg-white/80">
+                  <span className="glass-soft mt-5 inline-flex h-11 items-center gap-2 rounded-[3px] px-6 text-sm font-medium text-ink transition group-hover:bg-ivory">
                     Shop {panel.eyebrow.toLowerCase()}
                     <ArrowRight className="size-4" strokeWidth={1.8} />
                   </span>

@@ -44,8 +44,8 @@ export default function ResetPasswordPage() {
       intro="Choose a new password for your VÉLUNE account."
       stepNote="Reset links expire in 1 hour and work once.">
       <form onSubmit={submit} noValidate
-        className="glass-panel mt-12 max-w-xl rounded-[1.8rem] p-8 sm:p-10">
-        {message && <p role="status" className="mb-5 rounded-2xl bg-white/60 px-4 py-3 text-sm text-ink-soft">{message}</p>}
+        className="glass-panel mt-12 max-w-xl rounded-[4px] p-8 sm:p-10">
+        {message && <p role="status" className="mb-5 rounded-[4px] bg-[#fffdfa] px-4 py-3 text-sm text-ink-soft">{message}</p>}
         {!done && (
           <>
             <div className="grid gap-5">
@@ -53,24 +53,24 @@ export default function ResetPasswordPage() {
                 <label htmlFor="reset-new" className="eyebrow text-ink-muted">New password</label>
                 <input id="reset-new" type="password" autoComplete="new-password"
                   value={password} onChange={(e) => setPassword(e.target.value)}
-                  className="glass-soft mt-2 h-12 w-full rounded-2xl px-4 text-[15px] outline-none" />
+                  className="glass-soft mt-2 h-12 w-full rounded-[4px] px-4 text-[15px] outline-none" />
               </div>
               <div>
                 <label htmlFor="reset-confirm" className="eyebrow text-ink-muted">Confirm password</label>
                 <input id="reset-confirm" type="password" autoComplete="new-password"
                   value={confirm} onChange={(e) => setConfirm(e.target.value)}
-                  className="glass-soft mt-2 h-12 w-full rounded-2xl px-4 text-[15px] outline-none" />
+                  className="glass-soft mt-2 h-12 w-full rounded-[4px] px-4 text-[15px] outline-none" />
               </div>
             </div>
             <button type="submit" disabled={busy}
-              className="mt-7 inline-flex h-11 cursor-pointer items-center rounded-full bg-ink px-6 text-sm font-medium text-ivory transition hover:bg-crimson disabled:opacity-50">
+              className="mt-7 inline-flex h-11 cursor-pointer items-center rounded-[3px] bg-ink px-6 text-sm font-medium text-ivory transition hover:bg-crimson disabled:opacity-50">
               {busy ? "Please wait…" : "Reset password"}
             </button>
           </>
         )}
         {done && (
           <Link href="/account"
-            className="inline-flex h-11 items-center rounded-full bg-ink px-6 text-sm font-medium text-ivory transition hover:bg-crimson">
+            className="inline-flex h-11 items-center rounded-[3px] bg-ink px-6 text-sm font-medium text-ivory transition hover:bg-crimson">
             Go to sign in
           </Link>
         )}

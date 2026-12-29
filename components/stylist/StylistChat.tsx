@@ -1,6 +1,6 @@
 "use client";
 
-import { Heart, Plus, Send, Sparkles, Trash2 } from "lucide-react";
+import { ArrowRight, Heart, Plus, Send, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import {
@@ -37,19 +37,11 @@ interface ApiOutfitMessage extends StylistMessage {
   modeLabel?: string;
 }
 
-const PREFERENCE_CHIPS = [
-  "Wedding",
-  "Business meeting",
-  "Gallery opening",
-  "Evening",
-  "Under $500",
-  "Under $700",
-  "Scarlet",
-  "Midnight",
-  "Plum",
-  "Size M",
-  "For men",
-  "For women",
+const PREFERENCE_GROUPS: { label: string; options: string[] }[] = [
+  { label: "Occasion", options: ["Wedding", "Business meeting", "Gallery opening", "Evening"] },
+  { label: "Budget", options: ["Under $500", "Under $700"] },
+  { label: "Colour", options: ["Scarlet", "Midnight", "Plum"] },
+  { label: "For", options: ["For men", "For women"] },
 ];
 
 /**
@@ -273,11 +265,10 @@ export default function StylistChat({ compact = false }: { compact?: boolean }) 
   };
 
   return (
-    <div className={`flex flex-col ${compact ? "h-full" : ""}`}>
-      <div className="flex flex-wrap items-center justify-between gap-2 px-1 pb-3">
-        <p className="eyebrow flex items-center gap-2 text-ink-muted">
-          <Sparkles className="size-4" strokeWidth={1.5} />
-          {STORE_API_ENABLED ? "AI stylist · catalog planner" : "AI stylist · simulated demo"}
+    <div className={`flex min-h-0 flex-col bg-[#faf8f5] ${compact ? "h-full" : ""}`}>
+      <div className="flex flex-wrap items-center justify-between gap-2 px-6 pt-4 pb-2">
+        <p className="eyebrow text-ink-muted">
+          {STORE_API_ENABLED ? "Catalog planner" : "Simulated demo"}
         </p>
         <button
           type="button"
@@ -292,7 +283,7 @@ export default function StylistChat({ compact = false }: { compact?: boolean }) 
         </button>
       </div>
       {preferenceSummary.length > 0 && (
-        <p className="px-1 pb-3 text-[12px] tracking-wide text-ink-muted" role="status">
+        <p className="px-6 pb-2 text-[12px] tracking-wide text-ink-muted" role="status">
           Your preferences: {preferenceSummary.join(" · ")}
         </p>
       )}
@@ -301,7 +292,7 @@ export default function StylistChat({ compact = false }: { compact?: boolean }) 
         ref={scrollRef}
         aria-live="polite"
         aria-label="Stylist conversation"
-        className={`flex scroll-pt-24 flex-col gap-4 overflow-y-auto pr-1 pb-2 ${
+        className={`flex scroll-pt-24 flex-col gap-5 overflow-y-auto px-6 py-4 ${
           compact ? "min-h-0 flex-1" : "max-h-[560px] min-h-[320px]"
         }`}
       >
@@ -311,16 +302,16 @@ export default function StylistChat({ compact = false }: { compact?: boolean }) 
             className={`max-w-[92%] ${message.role === "user" ? "self-end" : "self-start"}`}
           >
             <p
-              className={`rounded-[1.4rem] px-5 py-3.5 text-[15px] leading-relaxed ${
+              className={`text-[15px] leading-relaxed ${
                 message.role === "user"
-                  ? "rounded-br-md bg-ink text-ivory"
-                  : "glass-soft rounded-bl-md text-ink-soft"
+                  ? "rounded-[6px] bg-ink px-4 py-3 text-ivory"
+                  : "border-l-2 border-crimson/70 pl-4 text-ink-soft"
               }`}
             >
               {message.text}
             </p>
             {message.outfit && (
-              <div className="glass-panel mt-3 rounded-[1.4rem] p-4">
+              <div className="mt-3 border border-[#ded8d5] bg-white p-4">
                 {message.modeLabel && (
                   <p className="pb-1 text-[11px] tracking-[0.14em] text-ink-muted uppercase">
                     {message.modeLabel}
@@ -332,7 +323,7 @@ export default function StylistChat({ compact = false }: { compact?: boolean }) 
                       <Link
                         href={item.link}
                         aria-label={`View ${item.product.name}`}
-                        className="glass-soft aspect-[3/4] w-12 shrink-0 rounded-lg bg-cover bg-center"
+                        className="aspect-[3/4] w-12 shrink-0 rounded-[2px] bg-blush-100 bg-cover bg-center"
                         style={{ backgroundImage: item.thumbnail ? `url("${item.thumbnail.src}")` : undefined }}
                       />
                       <div className="min-w-0 flex-1">
@@ -351,7 +342,7 @@ export default function StylistChat({ compact = false }: { compact?: boolean }) 
                               ...c,
                               [`${message.outfit!.id}:${item.matching_variant_sku}`]: e.target.value,
                             }))}
-                            className="glass-soft mt-0.5 block h-8 max-w-full rounded-full px-2.5 text-[12px] text-ink">
+                            className="mt-0.5 block h-9 max-w-full rounded-[3px] border border-[#ded8d5] bg-white px-2.5 text-[12px] text-ink">
                             {item.product.variants
                               .filter((v) => v.stock_available > 0)
                               .map((v) => (
@@ -378,7 +369,7 @@ export default function StylistChat({ compact = false }: { compact?: boolean }) 
                         disabled={addingKey !== null}
                         onClick={() => void addApiOutfit(message.outfit!,
                           chosenSku[`${message.outfit!.id}:${item.matching_variant_sku}`] ?? item.matching_variant_sku)}
-                        className="grid size-8 shrink-0 cursor-pointer place-items-center rounded-full bg-ink text-ivory transition hover:bg-crimson"
+                        className="grid size-8 shrink-0 cursor-pointer place-items-center rounded-[3px] bg-ink text-ivory transition duration-200 hover:bg-crimson"
                       >
                         <Plus className="size-4" strokeWidth={1.8} />
                       </button>
@@ -390,7 +381,7 @@ export default function StylistChat({ compact = false }: { compact?: boolean }) 
                     type="button"
                     disabled={addingKey !== null}
                     onClick={() => void addApiOutfit(message.outfit!)}
-                    className="inline-flex h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-full bg-ink px-5 text-sm font-medium whitespace-nowrap text-ivory transition hover:bg-crimson disabled:opacity-50"
+                    className="inline-flex h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-[3px] bg-ink px-5 text-sm font-medium whitespace-nowrap text-ivory transition hover:bg-crimson disabled:opacity-50"
                   >
                     {addingKey === message.outfit.id ? "Adding look…"
                       : `Add outfit to bag · ${money(selectionTotal(message.outfit) / 100)}`}
@@ -408,7 +399,7 @@ export default function StylistChat({ compact = false }: { compact?: boolean }) 
                       });
                       notify("Outfit saved", "Find it under Saved Looks.");
                     }}
-                    className="glass-soft inline-flex h-11 cursor-pointer items-center gap-2 rounded-full px-5 text-sm font-medium transition hover:bg-white/70"
+                    className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-[3px] border border-[#ded8d5] bg-white px-5 text-sm font-medium transition hover:border-ink"
                   >
                     <Heart className="size-4" strokeWidth={1.6} /> Save outfit
                   </button>
@@ -416,7 +407,7 @@ export default function StylistChat({ compact = false }: { compact?: boolean }) 
               </div>
             )}
             {message.productIds && message.productIds.length > 0 && (
-              <div className="glass-panel mt-3 rounded-[1.4rem] p-4">
+              <div className="mt-3 border border-[#ded8d5] bg-white p-4">
                 <ul>
                   {message.productIds.map((id) => {
                     const product = productById(id);
@@ -428,7 +419,7 @@ export default function StylistChat({ compact = false }: { compact?: boolean }) 
                         <Link
                           href={`/products/${product.slug}`}
                           aria-label={`View ${product.name}`}
-                          className="glass-soft aspect-[3/4] w-12 shrink-0 rounded-lg bg-cover bg-center"
+                          className="aspect-[3/4] w-12 shrink-0 rounded-[2px] bg-blush-100 bg-cover bg-center"
                           style={{
                             backgroundImage: `url("${image.src}")`,
                             backgroundSize: image.crop ? "1440% auto" : "cover",
@@ -454,7 +445,7 @@ export default function StylistChat({ compact = false }: { compact?: boolean }) 
                             if (variant) addToBag(id, variant.id);
                             notify("Added to bag", product.name);
                           }}
-                          className="grid size-8 shrink-0 cursor-pointer place-items-center rounded-full bg-ink text-ivory transition hover:bg-crimson"
+                          className="grid size-8 shrink-0 cursor-pointer place-items-center rounded-[3px] bg-ink text-ivory transition duration-200 hover:bg-crimson"
                         >
                           <Plus className="size-4" strokeWidth={1.8} />
                         </button>
@@ -466,7 +457,7 @@ export default function StylistChat({ compact = false }: { compact?: boolean }) 
                   <button
                     type="button"
                     onClick={() => addOutfit(message.productIds!, message.total)}
-                    className="inline-flex h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-full bg-ink px-5 text-sm font-medium whitespace-nowrap text-ivory transition hover:bg-crimson"
+                    className="inline-flex h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-[3px] bg-ink px-5 text-sm font-medium whitespace-nowrap text-ivory transition hover:bg-crimson"
                   >
                     Add outfit to bag{message.total ? ` · ${money(message.total)}` : ""}
                   </button>
@@ -484,7 +475,7 @@ export default function StylistChat({ compact = false }: { compact?: boolean }) 
                       });
                       notify("Outfit saved", "Find it under Saved Looks.");
                     }}
-                    className="glass-soft inline-flex h-11 cursor-pointer items-center gap-2 rounded-full px-5 text-sm font-medium transition hover:bg-white/70"
+                    className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-[3px] border border-[#ded8d5] bg-white px-5 text-sm font-medium transition hover:border-ink"
                   >
                     <Heart className="size-4" strokeWidth={1.6} /> Save outfit
                   </button>
@@ -494,7 +485,7 @@ export default function StylistChat({ compact = false }: { compact?: boolean }) 
           </div>
         ))}
         {typing && (
-          <p className="glass-soft flex items-center gap-2 self-start rounded-[1.4rem] rounded-bl-md px-5 py-3.5 text-sm text-ink-muted" role="status">
+          <p className="flex items-center gap-2 self-start border-l-2 border-crimson/70 py-1 pl-4 text-sm text-ink-muted" role="status">
             <span className="flex gap-1" aria-hidden>
               <span className="size-1.5 animate-bounce rounded-full bg-crimson [animation-delay:0ms]" />
               <span className="size-1.5 animate-bounce rounded-full bg-crimson [animation-delay:150ms]" />
@@ -505,77 +496,78 @@ export default function StylistChat({ compact = false }: { compact?: boolean }) 
         )}
       </div>
 
-      {lastFailed && !typing && (
-        <div className="pt-3">
+      <div className="border-t border-[#ded8d5] bg-[#faf8f5] px-6 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+        {lastFailed && !typing && (
           <button type="button"
             onClick={() => { const text = lastFailed; setLastFailed(null); send(text); }}
-            className="glass-soft cursor-pointer rounded-full px-4 py-2 text-[13px] font-medium transition hover:bg-white/70">
+            className="mb-3 cursor-pointer rounded-[3px] border border-[#ded8d5] bg-white px-4 py-2 text-[13px] font-medium transition duration-200 hover:border-ink">
             Retry last stylist request
           </button>
+        )}
+        <div aria-label="Suggested prompts">
+          {suggestions.slice(0, 3).map((suggestion) => (
+            <button key={suggestion} type="button" onClick={() => send(suggestion)}
+              className="group flex w-full cursor-pointer items-center justify-between gap-4 border-b border-[#ded8d5] py-2.5 text-left text-[14px] transition duration-200 hover:text-crimson">
+              <span className="min-w-0">{suggestion}</span>
+              <ArrowRight className="size-4 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5" strokeWidth={1.6} />
+            </button>
+          ))}
         </div>
-      )}
-      <div className="flex flex-wrap gap-2 pt-4" aria-label="Suggested prompts">
-        {suggestions.map((suggestion) => (
-          <button
-            key={suggestion}
-            type="button"
-            onClick={() => send(suggestion)}
-            className="glass-soft cursor-pointer rounded-full px-4 py-2 text-[13px] transition hover:bg-white/70"
-          >
-            {suggestion}
+        <details className="group border-b border-[#ded8d5]">
+          <summary className="cursor-pointer list-none py-3 text-[13px] font-medium tracking-wide [&::-webkit-details-marker]:hidden">
+            Preferences{preferenceSummary.length ? ` · ${preferenceSummary.join(" · ")}` : ""}
+          </summary>
+          <div className="space-y-4 pb-4">
+            {PREFERENCE_GROUPS.map((group) => (
+              <div key={group.label}>
+                <p className="eyebrow pb-2 text-ink-muted">{group.label}</p>
+                <div className="flex flex-wrap gap-2">
+                  {group.options.map((option) => (
+                    <button key={option} type="button" onClick={() => send(option)}
+                      className="cursor-pointer rounded-[3px] border border-[#ded8d5] bg-white px-3.5 py-2 text-[13px] transition duration-200 hover:border-crimson hover:text-crimson">
+                      {option}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ))}
+            <div>
+              <p className="eyebrow pb-2 text-ink-muted">Size{!preferences.size ? " (M assumed)" : ""}</p>
+              <div className="flex flex-wrap gap-2" role="group" aria-label="Your size">
+                {["XS", "S", "M", "L", "XL"].map((size) => (
+                  <button key={size} type="button" aria-pressed={(preferences.size ?? "M") === size}
+                    onClick={() => setPreferences((p) => ({ ...p, size }))}
+                    className={`h-9 min-w-11 cursor-pointer rounded-[3px] border px-3 text-[13px] font-medium transition duration-200 ${(preferences.size ?? "M") === size ? "border-ink bg-ink text-ivory" : "border-[#ded8d5] bg-white hover:border-ink"}`}>
+                    {size}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        </details>
+        <form onSubmit={submit} className="mt-3 flex items-center gap-2 border border-[#ded8d5] bg-white p-1.5 focus-within:border-ink">
+          <label className="sr-only" htmlFor={compact ? "stylist-input-floating" : "stylist-input"}>
+            Ask the stylist
+          </label>
+          <input
+            id={compact ? "stylist-input-floating" : "stylist-input"}
+            value={input}
+            maxLength={200}
+            onChange={(e) => setInput(e.target.value)}
+            placeholder="A wedding outfit under $600, plum, size M…"
+            className="h-11 min-w-0 flex-1 bg-transparent px-3 text-[15px] outline-none placeholder:text-ink-muted/70"
+          />
+          <button type="submit" aria-label="Send message" disabled={!input.trim() || typing}
+            className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-[3px] bg-ink text-ivory transition duration-200 hover:bg-crimson disabled:opacity-40">
+            <Send className="size-4.5" strokeWidth={1.7} />
           </button>
-        ))}
+        </form>
+        <p className="pt-2.5 text-[12px] text-ink-muted">
+          {STORE_API_ENABLED
+            ? "Catalog planner over the live catalog: budgets, sizes and stock are checked in the backend. History stays on this device."
+            : "Demo stylist: rule-based matching over the mock catalog. History stays on this device."}
+        </p>
       </div>
-      <div className="flex flex-wrap gap-2 pt-2.5" aria-label="Preference shortcuts">
-        {PREFERENCE_CHIPS.map((chip) => (
-          <button
-            key={chip}
-            type="button"
-            onClick={() => send(chip)}
-            className="cursor-pointer rounded-full border border-ink/20 px-3.5 py-1.5 text-[12px] tracking-wide transition hover:border-crimson hover:text-crimson"
-          >
-            {chip}
-          </button>
-        ))}
-      </div>
-
-      <div className="flex flex-wrap items-center gap-1.5 px-1 pt-3" role="group" aria-label="Your size">
-        <span className="text-[12px] tracking-wide text-ink-muted">Size:</span>
-        {["XS", "S", "M", "L", "XL"].map((size) => (
-          <button key={size} type="button" aria-pressed={(preferences.size ?? "M") === size}
-            onClick={() => setPreferences((p) => ({ ...p, size }))}
-            className={`h-8 cursor-pointer rounded-full px-3.5 text-[13px] font-medium transition ${(preferences.size ?? "M") === size ? "bg-ink text-ivory" : "glass-soft hover:bg-white/80"}`}>
-            {size}
-          </button>
-        ))}
-        {!preferences.size && <span className="text-[12px] text-ink-muted">(M assumed)</span>}
-      </div>
-      <form onSubmit={submit} className="glass-panel mt-4 flex items-center gap-2 rounded-full p-1.5">
-        <label className="sr-only" htmlFor={compact ? "stylist-input-floating" : "stylist-input"}>
-          Ask the stylist
-        </label>
-        <input
-          id={compact ? "stylist-input-floating" : "stylist-input"}
-          value={input}
-          maxLength={200}
-          onChange={(e) => setInput(e.target.value)}
-          placeholder="A wedding outfit under $600, plum, size M…"
-          className="h-11 w-full bg-transparent px-4 text-[15px] outline-none placeholder:text-ink-muted/70"
-        />
-        <button
-          type="submit"
-          aria-label="Send message"
-          disabled={!input.trim() || typing}
-          className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full bg-ink text-ivory transition hover:bg-crimson disabled:opacity-40"
-        >
-          <Send className="size-4.5" strokeWidth={1.7} />
-        </button>
-      </form>
-      <p className="px-1 pt-3 text-[12px] text-ink-muted">
-        {STORE_API_ENABLED
-          ? "Catalog planner over the live catalog: budgets, sizes and stock are checked in the backend. History stays on this device."
-          : "Demo stylist: rule-based matching over the mock catalog. History stays on this device."}
-      </p>
     </div>
   );
 }

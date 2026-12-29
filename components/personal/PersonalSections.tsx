@@ -109,11 +109,11 @@ export function WishlistContent() {
   const items = wishlist.map(productById).filter((p): p is Product => Boolean(p));
 
   if (items.length === 0) return (
-    <div className="glass-panel mt-12 max-w-xl rounded-[1.8rem] p-8 sm:p-10">
+    <div className="glass-panel mt-12 max-w-xl rounded-[4px] p-8 sm:p-10">
       <Heart className="size-6 text-crimson" strokeWidth={1.5} />
       <p className="display-title mt-4 text-[32px]">Your wishlist is <span className="display-italic">empty.</span></p>
       <p className="mt-3 text-sm leading-relaxed text-ink-soft">Tap the heart on any piece and it will be saved here on this device.</p>
-      <Link href="/collections" className="mt-6 inline-flex h-11 items-center rounded-full bg-ink px-6 text-sm font-medium text-ivory transition hover:bg-crimson">Browse collections</Link>
+      <Link href="/collections" className="mt-6 inline-flex h-11 items-center rounded-[3px] bg-ink px-6 text-sm font-medium text-ivory transition hover:bg-crimson">Browse collections</Link>
     </div>
   );
 
@@ -123,7 +123,7 @@ export function WishlistContent() {
         const available = product.variants.filter((v) => v.stock > 0);
         const chosen = available.find((v) => v.id === variantChoice[product.id]) ?? available[0];
         return (
-          <article key={product.id} className="glass-panel rounded-[1.5rem] p-6">
+          <article key={product.id} className="glass-panel rounded-[4px] p-6">
             <div className="flex items-start justify-between gap-4">
               <div>
                 <h3 className="font-display text-[24px] leading-tight">
@@ -133,7 +133,7 @@ export function WishlistContent() {
               </div>
               <button type="button" aria-label={`Remove ${product.name} from wishlist`}
                 onClick={() => { toggleWishlist(product.id); notify("Removed from wishlist", product.name); }}
-                className="grid size-9 shrink-0 cursor-pointer place-items-center rounded-full bg-white/70 transition hover:bg-white">
+                className="grid size-9 shrink-0 cursor-pointer place-items-center rounded-[3px] bg-[#fffdfa] transition hover:bg-white">
                 <Trash2 className="size-4" strokeWidth={1.6} />
               </button>
             </div>
@@ -142,14 +142,14 @@ export function WishlistContent() {
                 <span className="sr-only">Variant for {product.name}</span>
                 <select value={chosen?.id ?? ""} disabled={!chosen}
                   onChange={(e) => setVariantChoice((c) => ({ ...c, [product.id]: e.target.value }))}
-                  className="glass-soft h-11 cursor-pointer rounded-full px-4 text-sm outline-none">
+                  className="glass-soft h-11 cursor-pointer rounded-[3px] px-4 text-sm outline-none">
                   {available.length === 0 && <option>Sold out</option>}
                   {available.map((v) => <option key={v.id} value={v.id}>{v.color} · {v.size}</option>)}
                 </select>
               </label>
               <button type="button" disabled={!chosen}
                 onClick={() => { if (!chosen) return; addToBag(product.id, chosen.id); toggleWishlist(product.id); notify("Moved to bag", `${product.name} · ${chosen.color} · ${chosen.size}`); setBagOpen(true); }}
-                className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-full bg-ink px-5 text-sm font-medium text-ivory transition hover:bg-crimson disabled:cursor-not-allowed disabled:opacity-50">
+                className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-[3px] bg-ink px-5 text-sm font-medium text-ivory transition hover:bg-crimson disabled:cursor-not-allowed disabled:opacity-50">
                 <ShoppingBag className="size-4" /> Move to bag
               </button>
             </div>

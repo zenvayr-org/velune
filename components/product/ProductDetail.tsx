@@ -7,7 +7,6 @@ import {
   Heart,
   Minus,
   Plus,
-  Sparkles,
   Star,
   ZoomIn,
 } from "lucide-react";
@@ -158,7 +157,7 @@ function ProductDetailView({ product: seedProduct }: { product: Product }) {
           {/* Gallery */}
           <div>
             <div
-              className="glass-soft relative aspect-[3/4] overflow-hidden rounded-[1.8rem] bg-[#e3cfdd]"
+              className="glass-soft relative aspect-[3/4] overflow-hidden rounded-[4px] bg-[#e3cfdd]"
               onMouseMove={(e) => {
                 const rect = e.currentTarget.getBoundingClientRect();
                 setOrigin(
@@ -188,12 +187,12 @@ function ProductDetailView({ product: seedProduct }: { product: Product }) {
                 }}
               />
               {product.isNew && totalStock > 0 && (
-                <span className="eyebrow absolute top-4 left-4 rounded-full bg-white/85 px-3 py-1 text-[10px] backdrop-blur">
+                <span className="eyebrow absolute top-4 left-4 rounded-[3px] bg-[#fffdfa] px-3 py-1 text-[10px]">
                   New
                 </span>
               )}
               {totalStock === 0 && (
-                <span className="eyebrow absolute top-4 left-4 rounded-full bg-ink/85 px-3 py-1 text-[10px] text-ivory">
+                <span className="eyebrow absolute top-4 left-4 rounded-[3px] bg-ink px-3 py-1 text-[10px] text-ivory">
                   Sold out
                 </span>
               )}
@@ -201,7 +200,7 @@ function ProductDetailView({ product: seedProduct }: { product: Product }) {
                 type="button"
                 aria-label="Zoom image"
                 onClick={() => setZoomOpen(true)}
-                className="absolute right-4 bottom-4 grid size-10 cursor-pointer place-items-center rounded-full bg-white/85 backdrop-blur transition hover:bg-white"
+                className="absolute right-4 bottom-4 grid size-10 cursor-pointer place-items-center rounded-[3px] bg-[#fffdfa] transition hover:bg-white"
               >
                 <ZoomIn className="size-5" strokeWidth={1.6} />
               </button>
@@ -211,7 +210,7 @@ function ProductDetailView({ product: seedProduct }: { product: Product }) {
                     type="button"
                     aria-label="Previous image"
                     onClick={() => step(-1)}
-                    className="absolute top-1/2 left-3 grid size-10 -translate-y-1/2 cursor-pointer place-items-center rounded-full bg-white/80 backdrop-blur transition hover:bg-white"
+                    className="absolute top-1/2 left-3 grid size-10 -translate-y-1/2 cursor-pointer place-items-center rounded-[3px] bg-[#fffdfa] transition hover:bg-white"
                   >
                     <ChevronLeft className="size-5" strokeWidth={1.6} />
                   </button>
@@ -219,7 +218,7 @@ function ProductDetailView({ product: seedProduct }: { product: Product }) {
                     type="button"
                     aria-label="Next image"
                     onClick={() => step(1)}
-                    className="absolute top-1/2 right-3 grid size-10 -translate-y-1/2 cursor-pointer place-items-center rounded-full bg-white/80 backdrop-blur transition hover:bg-white"
+                    className="absolute top-1/2 right-3 grid size-10 -translate-y-1/2 cursor-pointer place-items-center rounded-[3px] bg-[#fffdfa] transition hover:bg-white"
                   >
                     <ChevronRight className="size-5" strokeWidth={1.6} />
                   </button>
@@ -234,7 +233,7 @@ function ProductDetailView({ product: seedProduct }: { product: Product }) {
                   aria-label={`Show image ${i + 1}: ${thumb.alt}`}
                   aria-pressed={i === index}
                   onClick={() => setIndex(i)}
-                  className={`relative aspect-[3/4] w-16 cursor-pointer overflow-hidden rounded-xl bg-cover bg-center transition sm:w-20 ${
+                  className={`relative aspect-[3/4] w-16 cursor-pointer overflow-hidden rounded-[4px] bg-cover bg-center transition sm:w-20 ${
                     i === index ? "ring-2 ring-ink ring-offset-2 ring-offset-blush-200" : "opacity-75 hover:opacity-100"
                   }`}
                   style={imageStyle(thumb, colour)}
@@ -254,7 +253,7 @@ function ProductDetailView({ product: seedProduct }: { product: Product }) {
             <p className="eyebrow text-ink-muted">
               {product.collection} · {product.category} · {product.gender}
             </p>
-            <h1 className="display-title mt-3 text-[44px] sm:text-[60px]">{displayName}</h1>
+            <h1 className="display-title mt-3 text-[36px] min-[390px]:text-[44px] sm:text-[60px]">{displayName}</h1>
             <p className="mt-3 flex flex-wrap items-center gap-2 text-sm text-ink-soft">
               <span className="flex" aria-label={`Rated ${product.rating} out of 5`}>
                 {Array.from({ length: 5 }, (_, i) => (
@@ -291,14 +290,14 @@ function ProductDetailView({ product: seedProduct }: { product: Product }) {
                     const next = sortBySize(product.variants.filter((v) => v.color === c.color));
                     setSize(next.find((v) => v.size === "M" && v.stock > 0)?.size ?? next.find((v) => v.stock > 0)?.size ?? next[0]?.size ?? "");
                   }}
-                  className={`size-10 cursor-pointer rounded-full border-2 transition ${
+                  className={`size-10 cursor-pointer rounded-[3px] border-2 transition ${
                     colour === c.color ? "scale-110 border-ink" : "border-white/90"
                   }`}
                   style={{ background: c.colorHex }}
                 />
               ))}
             </div>
-            <p className="glass-soft mt-4 rounded-2xl px-5 py-4 text-sm leading-relaxed text-ink-soft">
+            <p className="glass-soft mt-4 rounded-[4px] px-5 py-4 text-sm leading-relaxed text-ink-soft">
               <span className="eyebrow mr-2 text-ink-muted">Colour pairing · demo AI</span>
               {colourCompatibility(colour)}
             </p>
@@ -322,8 +321,8 @@ function ProductDetailView({ product: seedProduct }: { product: Product }) {
                   aria-pressed={size === v.size}
                   aria-label={`Size ${v.size}${v.stock === 0 ? ", sold out" : v.stock <= 5 ? `, only ${v.stock} left` : ""}`}
                   onClick={() => setSize(v.size)}
-                  className={`h-11 min-w-12 cursor-pointer rounded-full px-4 text-sm transition disabled:cursor-not-allowed disabled:line-through disabled:opacity-40 ${
-                    size === v.size ? "bg-ink text-ivory" : "bg-white/70 text-ink hover:bg-white"
+                  className={`h-11 min-w-12 cursor-pointer rounded-[3px] px-4 text-sm transition disabled:cursor-not-allowed disabled:line-through disabled:opacity-40 ${
+                    size === v.size ? "bg-ink text-ivory" : "bg-[#fffdfa] text-ink hover:bg-white"
                   }`}
                 >
                   {v.size}
@@ -341,12 +340,12 @@ function ProductDetailView({ product: seedProduct }: { product: Product }) {
             </p>
 
             <div className="mt-7 flex flex-wrap items-center gap-3">
-              <div className="flex items-center gap-1 rounded-full bg-white/70 p-1">
+              <div className="flex items-center gap-1 rounded-[3px] bg-[#fffdfa] p-1">
                 <button
                   type="button"
                   aria-label="Decrease quantity"
                   onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                  className="grid size-10 cursor-pointer place-items-center rounded-full transition hover:bg-white"
+                  className="grid size-10 cursor-pointer place-items-center rounded-[3px] transition hover:bg-white"
                 >
                   <Minus className="size-4" strokeWidth={1.6} />
                 </button>
@@ -357,7 +356,7 @@ function ProductDetailView({ product: seedProduct }: { product: Product }) {
                   type="button"
                   aria-label="Increase quantity"
                   onClick={() => setQuantity((q) => Math.min(variant?.stock ?? 9, q + 1))}
-                  className="grid size-10 cursor-pointer place-items-center rounded-full transition hover:bg-white"
+                  className="grid size-10 cursor-pointer place-items-center rounded-[3px] transition hover:bg-white"
                 >
                   <Plus className="size-4" strokeWidth={1.6} />
                 </button>
@@ -371,7 +370,7 @@ function ProductDetailView({ product: seedProduct }: { product: Product }) {
                   notify("Added to bag", `${displayName} · ${colour} · ${size} × ${quantity}`);
                   setBagOpen(true);
                 }}
-                className="h-[52px] flex-1 cursor-pointer rounded-full bg-ink px-6 text-[15px] font-medium whitespace-nowrap text-ivory transition hover:bg-crimson disabled:cursor-not-allowed disabled:opacity-50"
+                className="h-[52px] flex-1 cursor-pointer rounded-[3px] bg-ink px-6 text-[15px] font-medium whitespace-nowrap text-ivory transition hover:bg-crimson disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Add to bag · {money((variant?.price ?? product.price) * quantity)}
               </button>
@@ -380,7 +379,7 @@ function ProductDetailView({ product: seedProduct }: { product: Product }) {
                 aria-label={wished ? `Remove ${product.name} from wishlist` : `Save ${product.name} to wishlist`}
                 aria-pressed={wished}
                 onClick={() => toggleWishlist(product.id)}
-                className="grid size-[52px] cursor-pointer place-items-center rounded-full bg-white/70 transition hover:bg-white"
+                className="grid size-[52px] cursor-pointer place-items-center rounded-[3px] bg-[#fffdfa] transition hover:bg-white"
               >
                 <Heart className={`size-5 ${wished ? "fill-crimson text-crimson" : "text-ink"}`} strokeWidth={1.6} />
               </button>
@@ -408,18 +407,17 @@ function ProductDetailView({ product: seedProduct }: { product: Product }) {
               ))}
             </div>
 
-            <div className="glass-panel mt-8 rounded-[1.5rem] p-6">
-              <p className="eyebrow flex items-center gap-2 text-ink-muted">
-                <Sparkles className="size-4" strokeWidth={1.5} /> Style with AI · simulated demo
+            <div className="glass-panel mt-8 rounded-[4px] p-6">
+              <p className="eyebrow flex items-center gap-2 text-ink-muted"> Style with AI · simulated demo
               </p>
               <p className="display-italic mt-2.5 text-[20px] leading-snug text-ink-soft">
                 See the {colour.toLowerCase()} look in the Virtual Fitting Room, or ask the stylist what completes it.
               </p>
               <div className="mt-4 flex flex-wrap gap-3">
-                <Link href="/atelier" className="inline-flex h-11 items-center gap-2 rounded-full bg-ink px-6 text-sm font-medium text-ivory transition hover:bg-crimson">
+                <Link href="/atelier" className="inline-flex h-11 items-center gap-2 rounded-[3px] bg-ink px-6 text-sm font-medium text-ivory transition hover:bg-crimson">
                   Open AI Atelier <ArrowRight className="size-4" strokeWidth={1.8} />
                 </Link>
-                <Link href="/stylist" className="glass-soft inline-flex h-11 items-center rounded-full px-6 text-sm font-medium transition hover:bg-white/70">
+                <Link href="/stylist" className="glass-soft inline-flex h-11 items-center rounded-[3px] px-6 text-sm font-medium transition hover:bg-blush-100">
                   Ask the AI stylist
                 </Link>
               </div>
@@ -477,7 +475,7 @@ function ProductDetailView({ product: seedProduct }: { product: Product }) {
             {product.rating.toFixed(1)} average from {product.reviewCount} {STORE_API_ENABLED ? "" : "demo "}reviews
           </p>
           {STORE_API_ENABLED && apiReviews !== null && apiReviews.length === 0 && (
-            <p className="glass-panel mt-8 max-w-xl rounded-[1.5rem] p-7 text-sm text-ink-soft">
+            <p className="glass-panel mt-8 max-w-xl rounded-[4px] p-7 text-sm text-ink-soft">
               No approved reviews yet for this piece.
             </p>
           )}
@@ -489,7 +487,7 @@ function ProductDetailView({ product: seedProduct }: { product: Product }) {
                   date: new Date(r.created_at).toLocaleDateString(),
                 }))
               : demoReviews).map((review) => (
-              <article key={review.author + review.title} className="glass-panel rounded-[1.5rem] p-6">
+              <article key={review.author + review.title} className="glass-panel rounded-[4px] p-6">
                 <p className="flex" aria-label={`${review.rating} out of 5 stars`}>
                   {Array.from({ length: 5 }, (_, i) => (
                     <Star key={i} className={`size-4 ${i < review.rating ? "fill-gold text-gold" : "text-ink-muted"}`} strokeWidth={1.5} />
@@ -543,15 +541,15 @@ function ProductDetailView({ product: seedProduct }: { product: Product }) {
         <div
           role="img"
           aria-label={`${displayName} in ${colour}, enlarged`}
-          className="relative aspect-[3/4] overflow-hidden rounded-[1.2rem] bg-cover bg-center"
+          className="relative aspect-[3/4] overflow-hidden rounded-[4px] bg-cover bg-center"
           style={imageStyle(image, colour)}
         />
         <div className="mt-4 flex items-center justify-between">
-          <button type="button" onClick={() => step(-1)} className="inline-flex h-10 cursor-pointer items-center gap-1 rounded-full bg-white/70 px-4 text-sm transition hover:bg-white">
+          <button type="button" onClick={() => step(-1)} className="inline-flex h-10 cursor-pointer items-center gap-1 rounded-[3px] bg-[#fffdfa] px-4 text-sm transition hover:bg-white">
             <ChevronLeft className="size-4" /> Previous
           </button>
           <span className="text-sm text-ink-muted">{index + 1} / {gallery.length}</span>
-          <button type="button" onClick={() => step(1)} className="inline-flex h-10 cursor-pointer items-center gap-1 rounded-full bg-white/70 px-4 text-sm transition hover:bg-white">
+          <button type="button" onClick={() => step(1)} className="inline-flex h-10 cursor-pointer items-center gap-1 rounded-[3px] bg-[#fffdfa] px-4 text-sm transition hover:bg-white">
             Next <ChevronRight className="size-4" />
           </button>
         </div>
@@ -635,13 +633,13 @@ export default function ProductDetail({ product: seedProduct }: { product: Produ
     return (
       <main className={`${container} pt-40 pb-24`}>
         <p className="eyebrow text-ink-muted">404 · Lost on the runway</p>
-        <h1 className="display-title mt-4 text-[52px]">
+        <h1 className="display-title mt-4 text-[40px] min-[390px]:text-[52px]">
           This look <span className="display-italic">does not exist.</span>
         </h1>
         <p className="mt-4 max-w-md text-sm text-ink-soft">
           It may have been archived or the link is incorrect.
         </p>
-        <Link href="/collections" className="mt-8 inline-flex h-11 items-center rounded-full bg-ink px-6 text-sm font-medium text-ivory transition hover:bg-crimson">
+        <Link href="/collections" className="mt-8 inline-flex h-11 items-center rounded-[3px] bg-ink px-6 text-sm font-medium text-ivory transition hover:bg-crimson">
           Collections
         </Link>
       </main>
@@ -650,11 +648,11 @@ export default function ProductDetail({ product: seedProduct }: { product: Produ
   if (state === "error" || !remote) {
     return (
       <main className={`${container} pt-40 pb-24`}>
-        <div role="alert" className="glass-panel max-w-xl rounded-[1.5rem] p-8">
+        <div role="alert" className="glass-panel max-w-xl rounded-[4px] p-8">
           <h1 className="font-display text-[30px]">This piece could not load.</h1>
           <p className="mt-3 text-sm text-ink-soft">{error}</p>
           <button type="button" onClick={() => { setState("loading"); setNonce((n) => n + 1); }}
-            className="mt-6 h-11 cursor-pointer rounded-full bg-ink px-7 text-sm font-medium text-ivory transition hover:bg-crimson">
+            className="mt-6 h-11 cursor-pointer rounded-[3px] bg-ink px-7 text-sm font-medium text-ivory transition hover:bg-crimson">
             Retry
           </button>
         </div>

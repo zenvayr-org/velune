@@ -4,7 +4,7 @@
  * classes (bg-blush-200, text-crimson, font-display, ...) in markup.
  */
 export const colors = {
-  ivory: "#faf6f2",
+  ivory: "#faf8f5",
   blush: {
     50: "#f7eef3",
     100: "#f1e2ec",
@@ -19,10 +19,10 @@ export const colors = {
     500: "#8a6fae",
   },
   ink: "#100b0e",
-  inkSoft: "#3d2c35",
-  inkMuted: "#6f5a65",
-  crimson: "#ac1024",
-  crimsonDeep: "#7d0b1b",
+  inkSoft: "#554b50",
+  inkMuted: "#554b50",
+  crimson: "#8b1026",
+  crimsonDeep: "#6d0c1e",
   plum: "#74204c",
   midnight: "#283353",
   gold: "#b08d57",

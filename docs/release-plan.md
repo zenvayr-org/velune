@@ -114,3 +114,18 @@ visual cap + JPEG draft decode. Aggregate ≈716 MiB/1024 with Docker,
 VÉLUNE alone** under strict conditions (2 GiB swap, 1 worker, queue 4,
 idle unload 300 s, jobs off-peak, no co-hosted projects). See
 `docs/deployment-status.md`. No instance launched, plan not upgraded.
+
+## Update 2026-12-29 — 8.3/8.4 done on Free Plan t3.micro
+Launched `velune-api` **i-0ccb801e0ac90c122**, t3.micro 2 vCPU/1 GiB,
+ap-south-1b, Ubuntu 24.04, public **13.203.232.8** (auto IP, not EIP),
+SG 80/443 only, SSM access, IMDSv2, 20 GiB gp3 encrypted, budget
+US$30/mo. **Free Plan kept, no upgrade.** Installed via SSM:
+2 GiB swap, systemd+venv (MemoryMax=700M, 1 worker), Nginx :80 proxy
+120s timeouts, models checksum-verified, secrets via encrypted
+transfer. Verified: service active, `/health` 200 (database/auth/ai
+ready), products 200, semantic Burgundy results 5.5–11 s, service
+memory peak ~193M. DB is Neon **dev trial**, payments simulated.
+External POST from Muse VM didn't reach server (client egress;
+local Nginx POST 200) — re-verify in 8.6. Remaining: 8.5 domain/HTTPS
+(owner decision), 8.6 monitoring, Phase 9 Vercel. See
+`docs/deployment-status.md`.

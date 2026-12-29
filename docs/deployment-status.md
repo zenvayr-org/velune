@@ -197,3 +197,69 @@ turns crash into slowness), CPU-credit throttling under sustained AI
 Regressions: backend **121/121** fresh DB, frontend **37/37**,
 typecheck/lint ✅. No instance launched; Free-Plan eligibility of the
 exact t3.micro in ap-south-1 still to confirm in console at launch.
+
+## Phase 8.3 + 8.4 — EC2 launched, API live on instance (2026-12-29)
+
+Owner authorized provisioning, then directed: **keep AWS Free Plan, do
+not upgrade**. t3a.medium/t3.small were Free-Plan-ineligible; after the
+2-GiB and 1-GiB feasibility tests above, owner approved launching the
+Free-Plan-eligible **t3.micro**. Budget `velune-monthly` (US$30/mo,
+80%/100% alerts to zenvayr@gmail.com, verification pending) and IAM role
+`velune-ec2-ssm` (AmazonSSMManagedInstanceCore) created first.
+
+### Instance
+- `velune-api` · **i-0ccb801e0ac90c122** · t3.micro (2 vCPU / 1 GiB) ·
+  **ap-south-1b** (Mumbai) · Ubuntu Server 24.04 LTS x86-64 ·
+  status checks 3/3 passed at launch.
+- Public IPv4 **13.203.232.8** — auto-assigned, **not an Elastic IP**
+  (changes on stop/start; no EIP charge on Free Plan).
+- Security group `velune-api-sg`: inbound **80 + 443 only**, no SSH;
+  access via SSM Session Manager; IMDSv2 required; 20 GiB gp3
+  encrypted, delete-on-termination; CPU credits Standard; tags
+  Name/Project/Owner set. Wizard: usage covered under Free Plan if
+  eligible, list US$0.0112/hr.
+
+### Installed (via SSM, systemd+venv — preferred on 1 GiB)
+- **2 GiB swapfile** (swappiness 10), Python 3.12.3, git, Nginx 1.24.
+- Repo cloned to `/opt/velune/app`, venv `/opt/velune/venv`, pinned
+  requirements (pydantic conflict fixed in repo commit `49a08d2`).
+- AI models downloaded, SHA-256 verified (SigLIP2 int8 + MiniLM quint8).
+- systemd `velune-api.service`: 1 uvicorn worker on 127.0.0.1:8100,
+  **MemoryMax=700M**, EnvironmentFile `/opt/velune/.env` (600).
+- Nginx: port **80** proxy to 127.0.0.1:8100, **120s proxy timeouts**
+  (semantic search on t3.micro needs them), rate limit, HTTP only —
+  no domain/HTTPS yet (8.5).
+- Secrets transferred encrypted (RSA-OAEP + AES, ciphertext only via
+  paste; plaintext never in chat/logs), decrypted on instance, shred
+  after. DB = **Neon dev `velune` project (trial)** — not a prod branch.
+  Payments/shipping simulated, Gemini off, mail capture, local media.
+
+### Verified on the real instance
+- `velune-api` service **active**; `GET /health` **200** with
+  database/auth/ai **ready**; products endpoint **200**.
+- Semantic search (local MiniLM planner path) returned Burgundy results
+  in **5.5–11 s** on t3.micro (CPU-credit bound; first-load included).
+- Service memory peak **~193M** observed — well inside 700M cap and
+  the 1-GiB budget with swap as insurance.
+- Local Nginx POST **200**. ⚠️ External POST from the Muse VM did not
+  reach the server — client egress issue on the VM side, not an
+  instance/security-group fault (local path proven); re-verify external
+  reachability from another network in 8.6/Phase 9.
+
+### Remaining
+- **8.5** domain/HTTPS: owner decision on API hostname/DNS needed;
+  until then HTTP on auto IP only, no stable address.
+- **8.6** monitoring/capacity/recovery on the real instance
+  (CloudWatch minimum, CPU credits, rollback rehearsal, external
+  reachability re-check).
+- **Phase 9** Vercel frontend connection (server-side upstream,
+  Auth.js callbacks, preview first; plan eligibility decision).
+- Neon prod branch + fresh prod secrets before any production claim;
+  viewport checks still outstanding (Phase 10).
+
+## Phase 9.1 preflight (2026-12-29)
+- Vercel team zenvayr-1458 plan: **hobby** (non-commercial only; commercial ZENVAYR use needs Pro $20/mo — no purchase made).
+- Project velune (prj_3RefJRpi4ovg2hVmhkHMmntzmOzM), Next.js, node 26.x, not git-linked, production demo velune-ochre.vercel.app READY.
+- Env map for preview API mode: NEXT_PUBLIC_STORE_API_ENABLED=1, FASTAPI_INTERNAL_URL=http://13.203.232.8 (no /api/v1 suffix; code appends it), AUTH_SECRET, ASSERTION_PRIVATE_KEY, ASSERTION_ISSUER=velune-next, ASSERTION_AUDIENCE=velune-api, SERVICE_AUTH_SECRET (secrets from git-ignored .env.local, preview target only). AUTH_URL not required (trustHost true); HTTP EC2 upstream is trial only — HTTPS/domain pending 8.5.
+- Local typecheck + frontend tests pass.
+- Blocked: approval cards for GitHub docs push and Vercel env read expired unanswered; env set + preview deploy still need user approval taps.

@@ -44,7 +44,7 @@ export default function FloatingStylist() {
           <button type="button" aria-label="Close stylist" onClick={() => setOpen(false)}
             className="fixed inset-0 z-40 cursor-default bg-ink/35" />
           <section aria-label="AI stylist assistant" role="dialog" aria-modal="true"
-            className="fixed inset-y-0 right-0 z-50 flex h-dvh w-full flex-col border-l border-[#ded8d5] bg-[#faf8f5] shadow-drawer sm:w-[440px]">
+            className="fixed inset-y-0 right-0 z-50 box-border flex h-dvh w-[min(440px,100vw)] max-w-[100vw] flex-col overflow-hidden border-l border-[#ded8d5] bg-[#faf8f5] shadow-drawer">
             <header className="flex items-start justify-between gap-4 border-b border-[#ded8d5] px-6 pt-[max(1.25rem,env(safe-area-inset-top))] pb-4">
               <div>
                 <p className="font-display text-[26px] leading-tight">Your stylist</p>
@@ -59,7 +59,7 @@ export default function FloatingStylist() {
                 <X className="size-5" strokeWidth={1.5} />
               </button>
             </header>
-            <div className="min-h-0 flex-1">
+            <div className="min-h-0 w-full min-w-0 flex-1 overflow-hidden">
               <StylistChat compact />
             </div>
           </section>

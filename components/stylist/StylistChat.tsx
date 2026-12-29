@@ -265,8 +265,8 @@ export default function StylistChat({ compact = false }: { compact?: boolean }) 
   };
 
   return (
-    <div className={`flex min-h-0 flex-col bg-[#faf8f5] ${compact ? "h-full" : ""}`}>
-      <div className="flex flex-wrap items-center justify-between gap-2 px-6 pt-4 pb-2">
+    <div className={`box-border flex min-h-0 w-full max-w-full min-w-0 flex-col overflow-x-hidden bg-[#faf8f5] ${compact ? "h-full" : ""}`}>
+      <div className="flex w-full min-w-0 flex-wrap items-center justify-between gap-2 px-6 pt-4 pb-2">
         <p className="eyebrow text-ink-muted">
           {STORE_API_ENABLED ? "Catalog planner" : "Simulated demo"}
         </p>
@@ -282,27 +282,22 @@ export default function StylistChat({ compact = false }: { compact?: boolean }) 
           <Trash2 className="size-3.5" strokeWidth={1.6} /> Clear history
         </button>
       </div>
-      {preferenceSummary.length > 0 && (
-        <p className="px-6 pb-2 text-[12px] tracking-wide text-ink-muted" role="status">
-          Your preferences: {preferenceSummary.join(" · ")}
-        </p>
-      )}
 
       <div
         ref={scrollRef}
         aria-live="polite"
         aria-label="Stylist conversation"
-        className={`flex scroll-pt-24 flex-col gap-5 overflow-y-auto px-6 py-4 ${
+        className={`flex w-full max-w-full min-w-0 scroll-pt-24 flex-col gap-5 overflow-x-hidden overflow-y-auto px-6 py-4 ${
           compact ? "min-h-0 flex-1" : "max-h-[560px] min-h-[320px]"
         }`}
       >
         {messages.map((message, i) => (
           <div
             key={i}
-            className={`max-w-[92%] ${message.role === "user" ? "self-end" : "self-start"}`}
+            className={`min-w-0 ${message.role === "user" ? "max-w-[85%] self-end" : "w-full max-w-full self-start"}`}
           >
             <p
-              className={`text-[15px] leading-relaxed ${
+              className={`max-w-full text-[15px] leading-relaxed break-words [overflow-wrap:anywhere] ${
                 message.role === "user"
                   ? "rounded-[6px] bg-ink px-4 py-3 text-ivory"
                   : "border-l-2 border-crimson/70 pl-4 text-ink-soft"
@@ -311,7 +306,7 @@ export default function StylistChat({ compact = false }: { compact?: boolean }) 
               {message.text}
             </p>
             {message.outfit && (
-              <div className="mt-3 border border-[#ded8d5] bg-white p-4">
+              <div className="mt-3 w-full max-w-full min-w-0 overflow-hidden border border-[#ded8d5] bg-white p-4">
                 {message.modeLabel && (
                   <p className="pb-1 text-[11px] tracking-[0.14em] text-ink-muted uppercase">
                     {message.modeLabel}
@@ -342,7 +337,7 @@ export default function StylistChat({ compact = false }: { compact?: boolean }) 
                               ...c,
                               [`${message.outfit!.id}:${item.matching_variant_sku}`]: e.target.value,
                             }))}
-                            className="mt-0.5 block h-9 max-w-full rounded-[3px] border border-[#ded8d5] bg-white px-2.5 text-[12px] text-ink">
+                            className="mt-0.5 block h-9 w-full min-w-0 max-w-full rounded-[3px] border border-[#ded8d5] bg-white px-2.5 text-[12px] text-ink">
                             {item.product.variants
                               .filter((v) => v.stock_available > 0)
                               .map((v) => (
@@ -381,7 +376,7 @@ export default function StylistChat({ compact = false }: { compact?: boolean }) 
                     type="button"
                     disabled={addingKey !== null}
                     onClick={() => void addApiOutfit(message.outfit!)}
-                    className="inline-flex h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-[3px] bg-ink px-5 text-sm font-medium whitespace-nowrap text-ivory transition hover:bg-crimson disabled:opacity-50"
+                    className="inline-flex h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-[3px] bg-ink px-5 text-sm font-medium text-center break-words text-ivory transition hover:bg-crimson disabled:opacity-50"
                   >
                     {addingKey === message.outfit.id ? "Adding look…"
                       : `Add outfit to bag · ${money(selectionTotal(message.outfit) / 100)}`}
@@ -407,7 +402,7 @@ export default function StylistChat({ compact = false }: { compact?: boolean }) 
               </div>
             )}
             {message.productIds && message.productIds.length > 0 && (
-              <div className="mt-3 border border-[#ded8d5] bg-white p-4">
+              <div className="mt-3 w-full max-w-full min-w-0 overflow-hidden border border-[#ded8d5] bg-white p-4">
                 <ul>
                   {message.productIds.map((id) => {
                     const product = productById(id);
@@ -457,7 +452,7 @@ export default function StylistChat({ compact = false }: { compact?: boolean }) 
                   <button
                     type="button"
                     onClick={() => addOutfit(message.productIds!, message.total)}
-                    className="inline-flex h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-[3px] bg-ink px-5 text-sm font-medium whitespace-nowrap text-ivory transition hover:bg-crimson"
+                    className="inline-flex h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-[3px] bg-ink px-5 text-sm font-medium text-center break-words text-ivory transition hover:bg-crimson"
                   >
                     Add outfit to bag{message.total ? ` · ${money(message.total)}` : ""}
                   </button>
@@ -496,7 +491,7 @@ export default function StylistChat({ compact = false }: { compact?: boolean }) 
         )}
       </div>
 
-      <div className="border-t border-[#ded8d5] bg-[#faf8f5] px-6 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+      <div className="w-full max-w-full min-w-0 shrink-0 border-t border-[#ded8d5] bg-[#faf8f5] px-6 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
         {lastFailed && !typing && (
           <button type="button"
             onClick={() => { const text = lastFailed; setLastFailed(null); send(text); }}
@@ -504,7 +499,7 @@ export default function StylistChat({ compact = false }: { compact?: boolean }) 
             Retry last stylist request
           </button>
         )}
-        <div aria-label="Suggested prompts">
+        {messages.length <= 1 && (<div aria-label="Suggested prompts">
           {suggestions.slice(0, 3).map((suggestion) => (
             <button key={suggestion} type="button" onClick={() => send(suggestion)}
               className="group flex w-full cursor-pointer items-center justify-between gap-4 border-b border-[#ded8d5] py-2.5 text-left text-[14px] transition duration-200 hover:text-crimson">
@@ -512,9 +507,9 @@ export default function StylistChat({ compact = false }: { compact?: boolean }) 
               <ArrowRight className="size-4 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5" strokeWidth={1.6} />
             </button>
           ))}
-        </div>
+        </div>)}
         <details className="group border-b border-[#ded8d5]">
-          <summary className="cursor-pointer list-none py-3 text-[13px] font-medium tracking-wide [&::-webkit-details-marker]:hidden">
+          <summary className="cursor-pointer list-none truncate py-3 text-[13px] font-medium tracking-wide [&::-webkit-details-marker]:hidden">
             Preferences{preferenceSummary.length ? ` · ${preferenceSummary.join(" · ")}` : ""}
           </summary>
           <div className="space-y-4 pb-4">
@@ -545,7 +540,7 @@ export default function StylistChat({ compact = false }: { compact?: boolean }) 
             </div>
           </div>
         </details>
-        <form onSubmit={submit} className="mt-3 flex items-center gap-2 border border-[#ded8d5] bg-white p-1.5 focus-within:border-ink">
+        <form onSubmit={submit} className="mt-3 flex w-full min-w-0 items-center gap-2 border border-[#ded8d5] bg-white p-1.5 focus-within:border-ink">
           <label className="sr-only" htmlFor={compact ? "stylist-input-floating" : "stylist-input"}>
             Ask the stylist
           </label>

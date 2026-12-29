@@ -263,3 +263,9 @@ Free-Plan-eligible **t3.micro**. Budget `velune-monthly` (US$30/mo,
 - Env map for preview API mode: NEXT_PUBLIC_STORE_API_ENABLED=1, FASTAPI_INTERNAL_URL=http://13.203.232.8 (no /api/v1 suffix; code appends it), AUTH_SECRET, ASSERTION_PRIVATE_KEY, ASSERTION_ISSUER=velune-next, ASSERTION_AUDIENCE=velune-api, SERVICE_AUTH_SECRET (secrets from git-ignored .env.local, preview target only). AUTH_URL not required (trustHost true); HTTP EC2 upstream is trial only — HTTPS/domain pending 8.5.
 - Local typecheck + frontend tests pass.
 - Blocked: approval cards for GitHub docs push and Vercel env read expired unanswered; env set + preview deploy still need user approval taps.
+
+## Phase 9 preview (2026-12-29)
+- User decision: free Vercel Hobby, no Pro purchase (Hobby non-commercial only; revisit before commercial launch).
+- Docs pushed eb0ca66. Preview env vars set on project velune (team zenvayr-1458): NEXT_PUBLIC_STORE_API_ENABLED=1, FASTAPI_INTERNAL_URL=http://13.203.232.8, AUTH_SECRET, ASSERTION_PRIVATE_KEY/ISSUER/AUDIENCE, SERVICE_AUTH_SECRET (values not recorded).
+- Preview deployment dpl_7SCCAwcYNGZ1skn3P5Ke97XBJSGg https://velune-g8xfrcvlp-zenvayr-1458.vercel.app READY (current integrated code, iterative inline batches SHA-referencing prior files; git link blocked: needs GitHub Login Connection).
+- Verified via temporary protection bypass (revoked after): / 200, /collections 200, /api/store/products?page_size=2 200 real DB (Scarlet runway suit), /api/auth/session 200. Preview SSO-protected for public (302). Production demo unchanged. HTTP EC2 upstream trial; HTTPS/domain pending 8.5.

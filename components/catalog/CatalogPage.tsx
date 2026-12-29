@@ -372,7 +372,7 @@ export default function CatalogPage({
                 type="button"
                 aria-pressed={active}
                 onClick={() => toggle("size", value)}
-                className={`h-9 min-w-10 cursor-pointer border px-3 text-sm transition duration-150 ${
+                className={`h-11 min-w-11 cursor-pointer border px-3 text-sm transition duration-150 ${
                   active ? "border-ink bg-ink text-white" : "border-line bg-white text-ink hover:border-ink"
                 }`}
               >
@@ -503,13 +503,13 @@ export default function CatalogPage({
             {filterChips.map((chip) => (
               <button key={chip.label} type="button" onClick={chip.clear}
                 aria-label={`Remove filter ${chip.label}`}
-                className="inline-flex h-8 cursor-pointer items-center gap-1.5 border border-ink bg-ink px-3 text-[13px] text-white transition duration-150 hover:bg-burgundy">
+                className="inline-flex h-10 cursor-pointer items-center gap-1.5 border border-ink bg-ink px-3 text-[13px] text-white transition duration-150 hover:bg-burgundy">
                 {chip.label}
                 <X className="size-3.5" strokeWidth={1.5} />
               </button>
             ))}
             <button type="button" onClick={clearAll}
-              className="h-8 cursor-pointer px-2 text-[13px] underline-offset-4 transition duration-150 hover:underline">
+              className="h-10 cursor-pointer px-2 text-[13px] underline-offset-4 transition duration-150 hover:underline">
               Clear all
             </button>
           </div>

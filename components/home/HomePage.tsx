@@ -166,14 +166,14 @@ function Hero() {
       </div>
       <div className="absolute right-4 bottom-[max(2.75rem,env(safe-area-inset-bottom))] flex items-center gap-5 text-white sm:right-9 lg:right-10">
         <button type="button" aria-label="Previous campaign" onClick={() => go(index - 1)}
-          className="cursor-pointer p-1 transition hover:text-white/70">
+          className="-m-2 cursor-pointer p-2.5 transition duration-150 hover:text-white/70">
           <ArrowLeft className="size-5" strokeWidth={1.5} />
         </button>
         <span aria-live="polite" className="text-[14px] tabular-nums">
           {String(index + 1).padStart(2, "0")} / {String(CAMPAIGNS.length).padStart(2, "0")}
         </span>
         <button type="button" aria-label="Next campaign" onClick={() => go(index + 1)}
-          className="cursor-pointer p-1 transition hover:text-white/70">
+          className="-m-2 cursor-pointer p-2.5 transition duration-150 hover:text-white/70">
           <ArrowRight className="size-5" strokeWidth={1.5} />
         </button>
       </div>

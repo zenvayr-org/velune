@@ -122,6 +122,31 @@ async function ensureCart(): Promise<{ id: string; token?: string }> {
   return { id: cart.id, token: cart.guest_token };
 }
 
+/** Stale cart: converted by checkout, merged on login, or gone. */
+function isStaleCart(err: unknown): boolean {
+  return err instanceof StoreApiError
+    && (err.code === "cart_not_active" || [404, 409, 410].includes(err.status));
+}
+
+/** Drop the stale cart reference and create a fresh active cart. */
+async function freshCart(): Promise<{ id: string; token?: string }> {
+  cartId = null;
+  guestToken = undefined;
+  try { localStorage.removeItem(GUEST_CART_KEY); } catch { /* noop */ }
+  if (authUserId) {
+    const cart = await customerApi.createCart();
+    cartId = cart.id;
+    return { id: cart.id };
+  }
+  const cart = await storeApi.createGuestCart();
+  if (!cart.guest_token) throw new Error("Guest cart token missing.");
+  cartId = cart.id;
+  guestToken = cart.guest_token;
+  localStorage.setItem(GUEST_CART_KEY,
+    JSON.stringify({ id: cart.id, token: cart.guest_token }));
+  return { id: cart.id, token: cart.guest_token };
+}
+
 async function refetchCart() {
   const { id, token } = await ensureCart();
   applyServerCart(await storeApi.getCart(id, token));
@@ -194,7 +219,12 @@ export function initServerState(userId: string | null): Promise<void> {
           cartId = guest.id;
           guestToken = guest.token;
           try {
-            applyServerCart(await storeApi.getCart(guest.id, guest.token));
+            const existing = await storeApi.getCart(guest.id, guest.token);
+            if (existing.status !== "active") {
+              throw new StoreApiError(409, "cart_not_active",
+                `Cart is ${existing.status}.`);
+            }
+            applyServerCart(existing);
           } catch (err) {
             if (err instanceof StoreApiError
                 && [404, 409, 410].includes(err.status)) {
@@ -245,9 +275,12 @@ export function reconcileBag(bag: BagItem[]): Promise<void> {
   return enqueue(async () => {
     if (bagSig(wanted) === bagSignature) return;
     const gen = generation;
-    try {
-      const { id, token } = await ensureCart();
+    const syncTo = async (id: string, token?: string) => {
       const server = await storeApi.getCart(id, token);
+      if (server.status !== "active") {
+        throw new StoreApiError(409, "cart_not_active",
+          `Cart is ${server.status}.`);
+      }
       const serverQty = new Map(server.items.map((i) => [i.sku, i.quantity]));
       let cart = server;
       for (const item of wanted) {
@@ -260,6 +293,20 @@ export function reconcileBag(bag: BagItem[]): Promise<void> {
       }
       for (const sku of serverQty.keys()) {
         cart = await storeApi.removeCartItem(id, token, sku);
+      }
+      return cart;
+    };
+    try {
+      const { id, token } = await ensureCart();
+      let cart: ApiCart;
+      try {
+        cart = await syncTo(id, token);
+      } catch (err) {
+        if (!isStaleCart(err)) throw err;
+        // Converted/merged cart reused after checkout or login merge:
+        // start a fresh cart and replay the wanted bag once.
+        const fresh = await freshCart();
+        cart = await syncTo(fresh.id, fresh.token);
       }
       if (gen !== generation) return;
       applyServerCart(cart);
@@ -376,7 +423,14 @@ export function addLookAtomic(
 ): Promise<ApiCart> {
   return enqueue(async () => {
     const { id, token } = await ensureCart();
-    const cart = await storeApi.bulkAddCartItems(id, token, items);
+    let cart: ApiCart;
+    try {
+      cart = await storeApi.bulkAddCartItems(id, token, items);
+    } catch (err) {
+      if (!isStaleCart(err)) throw err;
+      const fresh = await freshCart();
+      cart = await storeApi.bulkAddCartItems(fresh.id, fresh.token, items);
+    }
     applyServerCart(cart);
     return cart;
   });

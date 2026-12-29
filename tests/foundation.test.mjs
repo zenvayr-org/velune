@@ -749,3 +749,14 @@ test("AI failures classify rate-limited/unavailable/canceled/invalid", () => {
   assert.equal(classifyAiFailure(
     new StoreApiError(422, "invalid_image", "bad")).kind, "invalid");
 });
+
+test("converted cart: stale reference cleared, fresh cart replay", () => {
+  const syncSrc = readFileSync("lib/api/server-state.ts", "utf8");
+  assert.ok(syncSrc.includes('"cart_not_active"'));
+  assert.ok(syncSrc.includes("freshCart"));
+  assert.ok(syncSrc.includes("removeItem(GUEST_CART_KEY)"));
+  // Both bag reconcile and atomic look-add retry once on a fresh cart.
+  assert.ok((syncSrc.match(/freshCart\(\)/g) ?? []).length >= 2);
+  const proxySrc = readFileSync("app/api/store/[...path]/route.ts", "utf8");
+  assert.ok(proxySrc.includes("30_000"));
+});

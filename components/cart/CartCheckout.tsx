@@ -464,7 +464,10 @@ export function CheckoutContent() {
         notify("Order placed (simulated payment)", paid.order_number);
       } catch (err) {
         setFailure(err instanceof StoreApiError
-          ? err.code === "store_api_unreachable" || err.status === 502 || err.status === 0
+          ? err.code === "cart_not_active"
+            ? (localStorage.removeItem("velune-guest-cart"),
+               "That bag was already checked out, so a fresh bag has been started with your pieces kept. Press Retry order.")
+            : err.code === "store_api_unreachable" || err.status === 502 || err.status === 0
             ? "The store took too long to respond. Your bag is unchanged — press Retry order and it will safely try again."
             : `${err.message}${err.code.startsWith("coupon_") ? " Remove or replace the discount code in the summary, then retry." : ""} Your bag is unchanged.`
           : err instanceof Error ? err.message

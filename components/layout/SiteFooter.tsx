@@ -1,4 +1,7 @@
+"use client";
+
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 
 const COLUMNS: { title: string; links: { href: string; label: string }[] }[] = [
   {
@@ -37,21 +40,21 @@ const COLUMNS: { title: string; links: { href: string; label: string }[] }[] = [
 ];
 
 export default function SiteFooter() {
+  const pathname = usePathname();
+  if (pathname === "/stylist" || pathname === "/atelier") return null;
   return (
-    <footer className="border-t border-[#ded8d5] bg-ivory">
+    <footer className="border-t border-line bg-white">
       <div className="mx-auto w-full max-w-[1600px] px-4 py-14 sm:px-6 lg:px-10">
         <div className="grid gap-10 md:grid-cols-[1.4fr_repeat(3,1fr)]">
           <div>
-            <p className="font-display text-[34px] tracking-[0.08em]">VÉLUNE</p>
+            <p className="font-display text-[30px] tracking-[0.08em]">VÉLUNE</p>
             <p className="mt-3 max-w-sm text-sm leading-relaxed text-ink-soft">
-              Luxury tailoring with an AI styling atelier —{" "}
-              <span className="display-italic">virtual fitting</span>, personal
-              styling and runway looks, composed for you.
+Tailoring, personal styling and the AI Atelier.
             </p>
           </div>
           {COLUMNS.map((column) => (
             <nav key={column.title} aria-label={column.title}>
-              <p className="eyebrow text-ink-muted">{column.title}</p>
+              <p className="text-[13px] font-medium">{column.title}</p>
               <ul className="mt-4 space-y-2.5">
                 {column.links.map((link) => (
                   <li key={link.href + link.label}>
@@ -67,7 +70,7 @@ export default function SiteFooter() {
             </nav>
           ))}
         </div>
-        <div className="mt-12 flex flex-col gap-2 border-t hairline pt-6 text-[12px] tracking-wide text-ink-muted sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-12 flex flex-col gap-2 border-t hairline pt-6 text-[12px] text-ink-muted sm:flex-row sm:items-center sm:justify-between">
           <p>© 2026 VÉLUNE — a ZENVAYR concept storefront.</p>
           <p>Concept storefront — payments and shipping are simulated.</p>
         </div>

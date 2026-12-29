@@ -11,7 +11,7 @@ import {
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { COLOURWAY_FILTERS, RUNWAY_HERO } from "@/lib/assets";
+import { CAMPAIGN_STYLIST, COLOURWAY_FILTERS, RUNWAY_HERO } from "@/lib/assets";
 import { money } from "@/lib/format";
 import { lookTotal, mockLooks, productById } from "@/lib/mock-data";
 import { STORE_API_ENABLED, classifyAiFailure } from "@/lib/api/store-client";
@@ -26,12 +26,11 @@ const PROMPT_MATCH: [RegExp, string][] = [
 ];
 
 /**
- * AI Atelier (Step 5): the reference Virtual Fitting Room reproduced in
- * React — runway stage, frosted glass panels, garment hotspots, Shop
- * the Look $520, preset Scarlet/Midnight/Plum colourways, local photo
- * preview, prompt + generate, Original/AI try-on toggle, saved looks.
- * Simulated preset preview only: no real AI generation, photos never
- * leave the device.
+ * AI Atelier (Prompt 05 / Image 4 split-screen): left visual preview,
+ * right opaque white workspace. Preset Scarlet/Midnight/Plum
+ * colourways, local photo preview, prompt + generate, Original/AI
+ * try-on toggle, saved looks. Simulated preset preview only: no real
+ * AI generation, photos never leave the device.
  */
 export default function Atelier() {
   const searchParams = useSearchParams();
@@ -178,367 +177,337 @@ export default function Atelier() {
     notify(saved ? "Removed from saved looks" : "Saved look", `${look.name} · ${money(total)}`);
   };
 
+  const lookIndex = mockLooks.findIndex((l) => l.id === look.id);
+  const stepLook = (delta: number) =>
+    chooseLook(mockLooks[(lookIndex + delta + mockLooks.length) % mockLooks.length].id);
+
   return (
-    <main className="overflow-x-clip">
-      <section className="relative overflow-hidden">
-        {/* Runway stage */}
-        <div
-          aria-hidden
-          className="absolute inset-0 animate-pulse bg-[#e6d2df] bg-cover bg-[center_6%] transition-[filter] duration-300"
-          style={{
-            backgroundImage: `url("${RUNWAY_HERO}")`,
-            filter:
-              mode === "tryon" ? COLOURWAY_FILTERS[look.id] : undefined,
-          }}
-        />
-        {generating && (
-          <div className="absolute inset-0 z-20 grid place-items-center bg-ivory/60" role="status">
-            <p className="glass-panel flex items-center gap-3 rounded-[3px] px-6 py-3.5 text-sm font-medium">
-              <LoaderCircle className="size-5 animate-spin" strokeWidth={1.8} />
-              Composing your {look.name.toLowerCase()} look… (simulated)
-            </p>
-          </div>
-        )}
-
-        <div className="relative mx-auto grid w-full max-w-[1600px] gap-8 px-4 pt-36 pb-28 sm:px-6 lg:min-h-[100svh] lg:grid-cols-[minmax(320px,1fr)_1.15fr_380px] lg:items-center lg:px-10 lg:pt-36">
-          {/* Left: title, photo, prompt */}
-          <div className="relative z-10 max-w-xl">
-            <p className="eyebrow text-ink-soft">AI styling studio</p>
-            <h1 className="display-title mt-3 text-[44px] min-[390px]:text-[56px] sm:text-[84px]">
-              Virtual
-              <span className="display-italic block">Fitting Room</span>
-            </h1>
-            <p className="glass-soft mt-5 inline-block rounded-[3px] px-4 py-2 text-[12px] text-ink-soft">
-              Simulated preset preview — no real AI generation or garment
-              fitting yet. Your photo never leaves this device.
-            </p>
-
-            <div className="glass-panel mt-7 flex items-center gap-5 rounded-[4px] p-4">
-              <div
-                role="img"
-                aria-label={photoUrl ? "Your uploaded photo preview" : "Placeholder portrait"}
-                className="aspect-[4/5] w-24 shrink-0 rounded-[4px] bg-cover bg-[center_20%]"
-                style={{
-                  backgroundImage: `url("${photoUrl ?? RUNWAY_HERO}")`,
-                  backgroundPosition: photoUrl ? "center" : "50% 12%",
-                  backgroundSize: photoUrl ? "cover" : "340% auto",
-                }}
-              />
-              <div>
-                <p className="font-display text-[24px]">Your photo</p>
-                <div className="mt-1.5 flex flex-wrap items-center gap-3">
-                  <button
-                    type="button"
-                    onClick={() => fileRef.current?.click()}
-                    className="inline-flex cursor-pointer items-center gap-1.5 text-sm font-medium underline-offset-4 transition hover:text-crimson hover:underline"
-                  >
-                    <Camera className="size-4" strokeWidth={1.7} />
-                    {photoUrl ? "Change" : "Upload photo"}
-                  </button>
-                  {photoUrl && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setPhotoUrl(null);
-                        setMode("tryon");
-                      }}
-                      className="inline-flex cursor-pointer items-center gap-1 text-sm text-ink-muted transition hover:text-crimson"
-                    >
-                      <X className="size-4" strokeWidth={1.7} /> Remove
-                    </button>
-                  )}
-                </div>
-                <p className="mt-1.5 text-[12px] text-ink-muted">
-                  Local preview only — never uploaded.
-                </p>
-                {photoError && (
-                  <p role="alert" className="mt-1.5 text-[12px] text-crimson">{photoError}</p>
-                )}
-              </div>
-              <input
-                ref={fileRef}
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                className="sr-only"
-                aria-label="Upload your photo"
-                onChange={(e) => {
-                  onPhoto(e.target.files?.[0]);
-                  e.target.value = "";
-                }}
-              />
-            </div>
-
-            <form onSubmit={submitPrompt} className="glass-panel mt-4 flex items-center gap-2 rounded-[3px] p-1.5">
-              <label className="sr-only" htmlFor="atelier-prompt">Describe a look</label>
-              <input
-                id="atelier-prompt"
-                value={prompt}
-                maxLength={120}
-                onChange={(e) => setPrompt(e.target.value)}
-                placeholder="A bold look for fashion week"
-                className="h-11 w-full bg-transparent px-4 text-[15px] outline-none placeholder:text-ink-muted/70"
-              />
-              <button
-                type="submit"
-                aria-label="Preview a matching look"
-                disabled={generating}
-                className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-[3px] bg-ink text-ivory transition hover:bg-crimson disabled:opacity-50"
-              >
-                <ArrowRight className="size-5" strokeWidth={1.8} />
-              </button>
-            </form>
-
-            <div className="mt-5 flex flex-wrap items-center gap-3">
-              <button
-                type="button"
-                onClick={() => generate()}
-                disabled={generating}
-                className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-[3px] bg-ink px-6 text-sm font-medium text-ivory transition hover:bg-crimson disabled:opacity-50"
-              >
-                Generate another look
-              </button>
-              <div className="flex gap-2" role="group" aria-label="Look colourway">
-                {mockLooks.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    aria-pressed={item.id === lookId}
-                    onClick={() => chooseLook(item.id)}
-                    className={`inline-flex h-11 cursor-pointer items-center gap-2 rounded-[3px] px-4 text-sm transition ${
-                      item.id === lookId ? "bg-ink text-ivory" : "glass-soft hover:bg-blush-100"
-                    }`}
-                  >
-                    <span aria-hidden className="size-3.5 rounded-full border border-white/70" style={{ background: item.swatch }} />
-                    {item.name}
-                  </button>
-                ))}
-              </div>
-            </div>
-          </div>
-
-          {/* Centre: model space with hotspots (desktop) */}
-          <div className="relative hidden min-h-[560px] lg:block" aria-hidden={mode === "original"}>
-            {mode === "tryon" && (
-              <>
-                <button
-                  type="button"
-                  aria-label="View sculpted blazer"
-                  onClick={() => setQuickViewId("sculpted-blazer")}
-                  className="absolute top-[27%] left-[58%] z-10 grid size-6 cursor-pointer place-items-center rounded-full border-2 border-white bg-ink/40 transition hover:scale-125 hover:bg-crimson"
-                >
-                  <span aria-hidden className="size-1.5 rounded-full bg-white" />
-                </button>
-                <button
-                  type="button"
-                  aria-label="View mini tote"
-                  onClick={() => setQuickViewId("mini-tote")}
-                  className="absolute top-[61%] left-[34%] z-10 grid size-6 cursor-pointer place-items-center rounded-full border-2 border-white bg-ink/40 transition hover:scale-125 hover:bg-crimson"
-                >
-                  <span aria-hidden className="size-1.5 rounded-full bg-white" />
-                </button>
-              </>
-            )}
-            {mode === "original" && photoUrl && (
-              <div
-                role="img"
-                aria-label="Your photo, original view"
-                className="glass-panel absolute top-1/2 left-1/2 aspect-[3/4] w-[min(320px,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 rounded-[4px] bg-cover bg-center p-0"
-                style={{ backgroundImage: `url("${photoUrl}")` }}
-              />
-            )}
-          </div>
-
-          {/* Mobile original photo */}
+    <main className="overflow-x-clip bg-white pt-[68px]">
+      <section className="grid lg:h-[calc(100svh-68px)] lg:grid-cols-[58%_42%]">
+        {/* Left visual preview */}
+        <div className="relative min-h-[56svh] overflow-hidden bg-product lg:min-h-0">
+          <div
+            aria-hidden
+            className="absolute inset-0 bg-cover bg-[center_14%] transition-[filter] duration-300"
+            style={{
+              backgroundImage: `url("${mode === "tryon" && look.id === "scarlet" ? CAMPAIGN_STYLIST : RUNWAY_HERO}")`,
+              filter: mode === "tryon" ? COLOURWAY_FILTERS[look.id] : undefined,
+            }}
+          />
           {mode === "original" && photoUrl && (
             <div
               role="img"
               aria-label="Your photo, original view"
-              className="glass-panel relative z-10 aspect-[3/4] w-full max-w-sm rounded-[4px] bg-cover bg-center lg:hidden"
+              className="absolute inset-0 bg-cover bg-center"
               style={{ backgroundImage: `url("${photoUrl}")` }}
             />
           )}
+          {generating && (
+            <div className="absolute inset-0 z-20 grid place-items-center bg-white/70" role="status">
+              <p className="flex items-center gap-3 border border-line bg-white px-6 py-3.5 text-sm font-medium">
+                <LoaderCircle className="size-5 animate-spin" strokeWidth={1.6} />
+                Composing your {look.name.toLowerCase()} look… (simulated)
+              </p>
+            </div>
+          )}
+          {mode === "tryon" && (
+            <>
+              <button
+                type="button"
+                aria-label="View sculpted blazer"
+                onClick={() => setQuickViewId("sculpted-blazer")}
+                className="absolute top-[30%] left-[56%] z-10 grid size-6 cursor-pointer place-items-center rounded-full border-2 border-white bg-ink/40 transition hover:bg-crimson"
+              >
+                <span aria-hidden className="size-1.5 rounded-full bg-white" />
+              </button>
+              <button
+                type="button"
+                aria-label="View mini tote"
+                onClick={() => setQuickViewId("mini-tote")}
+                className="absolute top-[62%] left-[38%] z-10 grid size-6 cursor-pointer place-items-center rounded-full border-2 border-white bg-ink/40 transition hover:bg-crimson"
+              >
+                <span aria-hidden className="size-1.5 rounded-full bg-white" />
+              </button>
+            </>
+          )}
+          <div className="absolute bottom-6 left-6 z-10 flex items-center gap-4 text-white sm:left-10">
+            <span className="text-sm">
+              Look {String(lookIndex + 1).padStart(2, "0")} /{" "}
+              {String(mockLooks.length).padStart(2, "0")}
+            </span>
+            <button type="button" aria-label="Previous look" onClick={() => stepLook(-1)}
+              className="cursor-pointer p-1 text-lg transition hover:opacity-70">←</button>
+            <button type="button" aria-label="Next look" onClick={() => stepLook(1)}
+              className="cursor-pointer p-1 text-lg transition hover:opacity-70">→</button>
+          </div>
+          <div
+            role="group"
+            aria-label="Preview mode"
+            className="absolute right-6 bottom-6 z-10 flex border border-line bg-white p-1 sm:right-10"
+          >
+            {([["original", "Original"], ["tryon", "AI try-on"]] as const).map(
+              ([value, label]) => (
+                <button
+                  key={value}
+                  type="button"
+                  aria-pressed={mode === value}
+                  onClick={() => setMode(value)}
+                  className={`h-9 cursor-pointer px-4 text-sm font-medium whitespace-nowrap transition ${
+                    mode === value ? "bg-ink text-white" : "text-ink-soft hover:text-ink"
+                  }`}
+                >
+                  {label}
+                </button>
+              ),
+            )}
+          </div>
+        </div>
 
-          {/* Right: Shop the look */}
-          <aside aria-labelledby="shop-look-title" className="glass-panel relative z-10 rounded-[4px] p-6 sm:p-7">
-            <h2 id="shop-look-title" className="font-display text-[34px] leading-none">
-              Shop the look
-            </h2>
-            <p className="mt-2 text-[13px] text-ink-muted">
-              {mode === "original"
-                ? `Original scarlet look shown · ${look.name} selected for AI try-on`
-                : `${look.name} colourway · preset preview`}
-            </p>
-            <ul className="mt-4">
-              {look.productIds.map((id) => {
-                const product = catalogProduct(id);
-                if (!product) return null;
-                const image = product.images[0];
-                const variant = variantFor(id);
-                return (
-                  <li key={id} className="flex items-center gap-4 border-b hairline py-3.5 last:border-0">
-                    <Link
-                      href={`/products/${product.slug}`}
-                      aria-label={`View ${product.name}`}
-                      className="glass-soft aspect-[156/148] w-[72px] shrink-0 rounded-[4px] bg-cover bg-center"
-                      style={{
-                        backgroundImage: `url("${image.src}")`,
-                        backgroundSize: image.crop?.size ?? "cover",
-                        backgroundPosition: image.crop?.position ?? "center",
-                        filter:
-                          product.category === "Accessories"
-                            ? image.filter
-                            : COLOURWAY_FILTERS[look.id],
-                      }}
-                    />
-                    <div className="min-w-0 flex-1">
-                      <Link href={`/products/${product.slug}`} className="font-display text-[19px] leading-tight transition hover:text-crimson">
-                        {product.name}
-                      </Link>
-                      <p className="text-[12px] tracking-wide text-ink-muted">
-                        {variant ? `${variant.color} · ${variant.size}` : ""}
-                      </p>
-                      <p className="mt-0.5 text-sm">{money(product.price)}</p>
-                    </div>
-                    <button
-                      type="button"
-                      aria-label={`Add ${product.name} to bag`}
-                      disabled={adding}
-                      onClick={() => {
-                        if (!variant) return;
-                        if (STORE_API_ENABLED) {
-                          setAdding(true);
-                          void addLookAtomic([{ sku: variant.id, quantity: 1 }])
-                            .then(() => notify("Added to bag", `${product.name} · ${variant.color}`))
-                            .catch((err) => notify("Not added", classifyAiFailure(err).message))
-                            .finally(() => setAdding(false));
-                        } else {
-                          addToBag(id, variant.id);
-                          notify("Added to bag", `${product.name} · ${variant.color ?? look.name}`);
-                        }
-                      }}
-                      className="grid size-9 shrink-0 cursor-pointer place-items-center rounded-[3px] bg-ink text-ivory transition hover:bg-crimson"
-                    >
-                      <Plus className="size-4" strokeWidth={1.8} />
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-            <div className="mt-4 flex items-center gap-1.5" role="group" aria-label="Your size">
-              <span className="text-[12px] tracking-wide text-ink-muted">Size:</span>
-              {["XS", "S", "M", "L", "XL"].map((s) => (
-                <button key={s} type="button" aria-pressed={size === s}
-                  onClick={() => setSize(s)}
-                  className={`h-8 cursor-pointer rounded-[3px] px-3 text-[13px] font-medium transition ${size === s ? "bg-ink text-ivory" : "glass-soft hover:bg-blush-100"}`}>
-                  {s}
+        {/* Right workspace — fully opaque white */}
+        <div className="min-h-0 min-w-0 overflow-y-auto bg-white px-6 py-6 sm:px-8 lg:h-full">
+          <h1 className="text-[30px] font-normal tracking-[-0.01em] sm:text-[34px]">
+            Virtual fitting room
+          </h1>
+          <p className="mt-2 border-b border-ink pb-4 text-[13px] leading-relaxed text-ink-muted">
+            Simulated preset preview — no real AI generation or garment
+            fitting yet. Your photo never leaves this device.
+          </p>
+
+          {/* Photo */}
+          <div className="flex items-center gap-4 border-b border-line py-4">
+            <div
+              role="img"
+              aria-label={photoUrl ? "Your uploaded photo preview" : "Placeholder portrait"}
+              className="aspect-[3/4] w-16 shrink-0 bg-product bg-cover bg-[center_18%]"
+              style={{
+                backgroundImage: `url("${photoUrl ?? CAMPAIGN_STYLIST}")`,
+                backgroundPosition: photoUrl ? "center" : "center 18%",
+              }}
+            />
+            <div className="min-w-0">
+              <p className="text-[15px] font-medium">Your photo</p>
+              <div className="mt-1 flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => fileRef.current?.click()}
+                  className="inline-flex cursor-pointer items-center gap-1.5 text-sm underline underline-offset-4 transition hover:text-crimson"
+                >
+                  <Camera className="size-4" strokeWidth={1.5} />
+                  {photoUrl ? "Change" : "Upload photo"}
+                </button>
+                {photoUrl && (
+                  <button
+                    type="button"
+                    onClick={() => { setPhotoUrl(null); setMode("tryon"); }}
+                    className="inline-flex cursor-pointer items-center gap-1 text-sm text-ink-muted transition hover:text-crimson"
+                  >
+                    <X className="size-4" strokeWidth={1.5} /> Remove
+                  </button>
+                )}
+              </div>
+              <p className="mt-1 text-[12px] text-ink-muted">Local preview only — never uploaded.</p>
+              {photoError && (
+                <p role="alert" className="mt-1 text-[12px] text-crimson">{photoError}</p>
+              )}
+            </div>
+            <input
+              ref={fileRef}
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              className="sr-only"
+              aria-label="Upload your photo"
+              onChange={(e) => { onPhoto(e.target.files?.[0]); e.target.value = ""; }}
+            />
+          </div>
+
+          {/* Prompt + colourways */}
+          <form onSubmit={submitPrompt} className="flex items-center gap-2 border-b border-ink">
+            <label className="sr-only" htmlFor="atelier-prompt">Describe a look</label>
+            <input
+              id="atelier-prompt"
+              value={prompt}
+              maxLength={120}
+              onChange={(e) => setPrompt(e.target.value)}
+              placeholder="A bold look for fashion week"
+              className="h-12 min-w-0 flex-1 bg-transparent text-[15px] outline-none placeholder:text-ink-muted/70"
+            />
+            <button
+              type="submit"
+              aria-label="Preview a matching look"
+              disabled={generating}
+              className="grid size-11 shrink-0 cursor-pointer place-items-center text-ink transition hover:text-crimson disabled:opacity-50"
+            >
+              <ArrowRight className="size-5" strokeWidth={1.5} />
+            </button>
+          </form>
+          <div className="flex flex-wrap items-center gap-2 py-4">
+            <div className="flex gap-2" role="group" aria-label="Look colourway">
+              {mockLooks.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  aria-pressed={item.id === lookId}
+                  onClick={() => chooseLook(item.id)}
+                  className={`inline-flex h-10 cursor-pointer items-center gap-2 border px-3.5 text-sm transition ${
+                    item.id === lookId ? "border-ink bg-ink text-white" : "border-line hover:border-ink"
+                  }`}
+                >
+                  <span aria-hidden className="size-3 rounded-full border border-white/70" style={{ background: item.swatch }} />
+                  {item.name}
                 </button>
               ))}
             </div>
-            <p className="mt-3 text-[12px] text-ink-muted">
-              The runway picture is a preset colourway preview, not a
-              generated try-on. {STORE_API_ENABLED
-                ? "The pieces below are real catalog products at server prices."
-                : "Pieces and prices are from the demo catalog."}
-            </p>
+            <button
+              type="button"
+              onClick={() => generate()}
+              disabled={generating}
+              className="inline-flex h-10 cursor-pointer items-center text-sm underline underline-offset-4 transition hover:text-crimson disabled:opacity-50"
+            >
+              Generate another look
+            </button>
+          </div>
+
+          {/* Shop the look */}
+          <h2 className="border-t border-line pt-4 text-[18px] font-medium">Shop the look</h2>
+          <p className="mt-1 text-[13px] text-ink-muted">
+            {mode === "original"
+              ? `Original scarlet look shown · ${look.name} selected for AI try-on`
+              : `${look.name} colourway · preset preview`}
+          </p>
+          <ul>
+            {look.productIds.map((id) => {
+              const product = catalogProduct(id);
+              if (!product) return null;
+              const image = product.images[0];
+              const variant = variantFor(id);
+              return (
+                <li key={id} className="flex min-w-0 items-center gap-4 border-b border-line py-3.5 last:border-0">
+                  <Link
+                    href={`/products/${product.slug}`}
+                    aria-label={`View ${product.name}`}
+                    className="aspect-[3/4] w-[72px] shrink-0 bg-product bg-cover bg-center sm:w-[88px]"
+                    style={{
+                      backgroundImage: `url("${image.src}")`,
+                      backgroundSize: image.crop?.size ?? "cover",
+                      backgroundPosition: image.crop?.position ?? "center",
+                      filter: product.category === "Accessories" ? image.filter : COLOURWAY_FILTERS[look.id],
+                    }}
+                  />
+                  <div className="min-w-0 flex-1">
+                    <Link href={`/products/${product.slug}`} className="text-[16px] font-medium leading-tight transition hover:text-crimson">
+                      {product.name}
+                    </Link>
+                    <p className="pt-0.5 text-[13px] text-ink-muted">
+                      {variant ? `${variant.color} · ${variant.size}` : ""}
+                    </p>
+                  </div>
+                  <p className="text-[15px]">{money(product.price)}</p>
+                  <button
+                    type="button"
+                    aria-label={`Add ${product.name} to bag`}
+                    disabled={adding}
+                    onClick={() => {
+                      if (!variant) return;
+                      if (STORE_API_ENABLED) {
+                        setAdding(true);
+                        void addLookAtomic([{ sku: variant.id, quantity: 1 }])
+                          .then(() => notify("Added to bag", `${product.name} · ${variant.color}`))
+                          .catch((err) => notify("Not added", classifyAiFailure(err).message))
+                          .finally(() => setAdding(false));
+                      } else {
+                        addToBag(id, variant.id);
+                        notify("Added to bag", `${product.name} · ${variant.color ?? look.name}`);
+                      }
+                    }}
+                    className="grid size-9 shrink-0 cursor-pointer place-items-center text-ink transition hover:text-crimson"
+                  >
+                    <Plus className="size-5" strokeWidth={1.5} />
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+
+          <div className="flex items-center gap-1.5 pt-4" role="group" aria-label="Your size">
+            <span className="text-[13px] text-ink-muted">Size</span>
+            {["XS", "S", "M", "L", "XL"].map((s) => (
+              <button key={s} type="button" aria-pressed={size === s}
+                onClick={() => setSize(s)}
+                className={`h-9 min-w-10 cursor-pointer border px-2.5 text-[13px] font-medium transition ${size === s ? "border-ink bg-ink text-white" : "border-line hover:border-ink"}`}>
+                {s}
+              </button>
+            ))}
+          </div>
+          <p className="pt-3 text-[12px] leading-relaxed text-ink-muted">
+            The preview is a preset colourway, not a generated try-on.{" "}
+            {STORE_API_ENABLED
+              ? "Pieces are real catalog products at server prices."
+              : "Pieces and prices are from the demo catalog."}
+          </p>
+          <div className="flex gap-2.5 pt-4 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
             <button
               type="button"
               disabled={adding}
               onClick={() => void addLookToBag()}
-              className="mt-5 flex h-[52px] w-full cursor-pointer items-center justify-between rounded-[3px] bg-ink px-6 text-[15px] font-medium text-ivory transition hover:bg-crimson disabled:opacity-50"
+              className="flex h-[52px] min-w-0 flex-1 cursor-pointer items-center justify-center gap-2 rounded-[2px] bg-espresso px-5 text-[15px] font-medium text-white transition hover:bg-crimson disabled:opacity-50"
             >
-              <span>{adding ? "Adding look…" : "Add look to bag"}</span>
-              <span>{money(total)}</span>
+              {adding ? "Adding look…" : `Add look to bag — ${money(total)}`}
             </button>
             <button
               type="button"
               aria-pressed={saved}
+              aria-label={saved ? "Saved look" : "Save this look"}
               onClick={saveLook}
-              className={`mt-3 flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-[3px] text-sm font-medium transition ${
-                saved ? "bg-crimson text-ivory" : "glass-soft hover:bg-blush-100"
-              }`}
+              className={`grid size-[52px] shrink-0 cursor-pointer place-items-center border transition ${saved ? "border-crimson bg-crimson text-white" : "border-ink hover:bg-ivory"}`}
             >
-              <Heart className={`size-4 ${saved ? "fill-ivory" : ""}`} strokeWidth={1.6} />
-              {saved ? "Saved look" : "Save this look"}
+              <Heart className={`size-5 ${saved ? "fill-white" : ""}`} strokeWidth={1.5} />
             </button>
-          </aside>
-        </div>
-
-        {/* Original / AI try-on toggle */}
-        <div
-          role="group"
-          aria-label="Preview mode"
-          className="glass-panel absolute bottom-8 left-1/2 z-10 flex -translate-x-1/2 rounded-[3px] p-1.5"
-        >
-          {(
-            [
-              ["original", "Original"],
-              ["tryon", "AI try-on"],
-            ] as const
-          ).map(([value, label]) => (
-            <button
-              key={value}
-              type="button"
-              aria-pressed={mode === value}
-              onClick={() => setMode(value)}
-              className={`h-10 cursor-pointer rounded-[3px] px-6 text-sm font-medium whitespace-nowrap transition ${
-                mode === value ? "bg-white text-ink shadow-lift" : "text-ink-soft hover:text-ink"
-              }`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-      </section>
-
-      {/* Saved looks strip */}
-      <section className="mx-auto w-full max-w-[1600px] px-4 py-14 sm:px-6 lg:px-10" aria-label="Saved looks">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <h2 className="display-title text-[38px] sm:text-[50px]">
-            Saved <span className="display-italic">looks</span>
-          </h2>
-          <Link href="/saved-looks" className="text-sm font-medium underline-offset-4 transition hover:text-crimson hover:underline">
-            View all saved looks
-          </Link>
-        </div>
-        {savedLooks.length === 0 && savedOutfits.length === 0 ? (
-          <p className="mt-5 max-w-lg text-[15px] leading-relaxed text-ink-soft">
-            Nothing saved yet. Choose a colourway above and save the look —
-            it stays on this device for your next visit.
-          </p>
-        ) : (
-          <div className="mt-7 flex flex-wrap gap-3">
-            {mockLooks
-              .filter((item) => savedLooks.includes(item.id))
-              .map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => chooseLook(item.id)}
-                  className="glass-panel inline-flex cursor-pointer items-center gap-2.5 rounded-[3px] py-2.5 pr-5 pl-3 text-sm font-medium transition hover:bg-blush-100"
-                >
-                  <span aria-hidden className="size-6 rounded-full border border-white/80" style={{ background: item.swatch }} />
-                  {item.name} look · {money(lookTotal(item))}
-                </button>
-              ))}
-            {savedOutfits
-              .filter((o) => o.source === "stylist")
-              .slice(0, 4)
-              .map((outfit) => (
-                <Link
-                  key={outfit.id}
-                  href="/saved-looks"
-                  className="glass-panel inline-flex items-center gap-2.5 rounded-[3px] px-5 py-2.5 text-sm font-medium transition hover:bg-blush-100"
-                >
-                  {outfit.title} · {money(outfit.total)}
-                </Link>
-              ))}
           </div>
-        )}
-        <p className="mt-10 text-[12px] text-ink-muted">
-          Demo disclosure: colourways are preset filters over the supplied
-          runway artwork. Real virtual try-on arrives with the AI backend
-          phase; nothing here generates or alters your photo.
-        </p>
+
+          {/* Saved strip */}
+          <div className="border-t border-line pt-5 pb-4">
+            <div className="flex items-baseline justify-between gap-3">
+              <h2 className="text-[18px] font-medium">Saved looks</h2>
+              <Link href="/saved-looks" className="text-sm underline underline-offset-4 transition hover:text-crimson">
+                View all
+              </Link>
+            </div>
+            {savedLooks.length === 0 && savedOutfits.length === 0 ? (
+              <p className="pt-2 text-sm leading-relaxed text-ink-soft">
+                Nothing saved yet. Choose a colourway and save the look — it
+                stays on this device.
+              </p>
+            ) : (
+              <div className="flex flex-wrap gap-2 pt-3">
+                {mockLooks
+                  .filter((item) => savedLooks.includes(item.id))
+                  .map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => chooseLook(item.id)}
+                      className="inline-flex cursor-pointer items-center gap-2 border border-line py-2 pr-4 pl-2.5 text-sm font-medium transition hover:border-ink"
+                    >
+                      <span aria-hidden className="size-5 rounded-full" style={{ background: item.swatch }} />
+                      {item.name} look · {money(lookTotal(item))}
+                    </button>
+                  ))}
+                {savedOutfits
+                  .filter((o) => o.source === "atelier")
+                  .slice(0, 4)
+                  .map((outfit) => (
+                    <Link
+                      key={outfit.id}
+                      href="/saved-looks"
+                      className="inline-flex items-center border border-line px-4 py-2 text-sm font-medium transition hover:border-ink"
+                    >
+                      {outfit.title} · {money(outfit.total)}
+                    </Link>
+                  ))}
+              </div>
+            )}
+          </div>
+        </div>
       </section>
     </main>
   );

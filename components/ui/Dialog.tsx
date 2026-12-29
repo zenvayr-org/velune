@@ -54,7 +54,7 @@ function BaseDialog({
 
   const shell =
     variant === "drawer"
-      ? "m-0 ml-auto h-full max-h-full w-[min(425px,100%)] max-w-full rounded-none shadow-drawer"
+      ? "m-0 ml-auto h-dvh max-h-dvh w-[min(440px,100vw)] max-w-[100vw] rounded-none border-l border-line shadow-drawer"
       : "m-auto w-[min(560px,calc(100%-2rem))] rounded-none shadow-lift";
 
   return (
@@ -79,12 +79,12 @@ function BaseDialog({
           type="button"
           onClick={onClose}
           aria-label="Close panel"
-          className="grid size-10 cursor-pointer place-items-center rounded-[3px] transition hover:bg-blush-100"
+          className="grid size-10 shrink-0 cursor-pointer place-items-center border border-line transition hover:border-ink"
         >
           <X className="size-5" strokeWidth={1.5} />
         </button>
       </div>
-      <div className="px-6 pt-2 pb-7">{children}</div>
+      <div className="min-h-0 min-w-0 overflow-x-hidden overflow-y-auto px-6 pt-2 pb-[max(1.75rem,env(safe-area-inset-bottom))]">{children}</div>
     </dialog>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Bookmark } from "lucide-react";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import ProductCard from "@/components/ui/ProductCard";
@@ -15,6 +15,7 @@ import {
 import { syncCartFromServer } from "@/lib/api/server-state";
 import { useCatalog } from "@/lib/useCatalog";
 import { PersonalizedSection } from "@/components/ai/RecommendationRail";
+import { COLOURWAY_FILTERS, RUNWAY_PORTRAIT } from "@/lib/assets";
 
 const container = "mx-auto w-full max-w-[1600px] px-4 sm:px-6 lg:px-10";
 
@@ -39,16 +40,11 @@ export function RouteShell({
   return (
     <main className="overflow-x-clip">
       <section className={`${container} pt-24 pb-16 sm:pt-28 sm:pb-20`}>
-        <p className="eyebrow flex items-center gap-2 text-ink-muted">
-          {eyebrow}
-        </p>
-        <h1 className="mt-2 text-[26px] font-normal tracking-[-0.01em] sm:text-[32px]">{eyebrow}</h1>
-        <p className="mt-2 max-w-xl text-sm leading-relaxed text-ink-soft">
-          {intro}
-        </p>
-        <p className="mt-3 text-[13px] text-ink-muted">
-          {stepNote}
-        </p>
+        <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-line pb-4">
+          <h1 className="text-[26px] font-normal tracking-[-0.01em] sm:text-[32px]">{eyebrow}</h1>
+          <p className="text-[13px] text-ink-muted">{stepNote}</p>
+        </div>
+        <p className="sr-only">{intro}</p>
         {children}
       </section>
     </main>
@@ -134,117 +130,145 @@ export function SavedLooksContent() {
     notify("Outfit added to bag", outfit.title);
     setBagOpen(true);
   };
+  const totalCount = savedOutfits.length + savedLooks.length;
   return (
     <>
+      <p className="mt-4 text-sm text-ink-muted">
+        {totalCount} saved {totalCount === 1 ? "look" : "looks"}
+      </p>
       {savedOutfits.length > 0 && (
-        <>
-          <h2 className="display-title mt-12 text-[34px] sm:text-[42px]">
-            Saved <span className="display-italic">outfits</span>
-          </h2>
-          <div className="mt-6 grid gap-5 md:grid-cols-3">
-            {savedOutfits.map((outfit) => (
-              <article key={outfit.id} className="glass-panel rounded-[4px] p-6">
-                <p className="eyebrow text-ink-muted">
-                  {outfit.source === "atelier" ? "AI Atelier" : "AI stylist"}{STORE_API_ENABLED ? " · saved to your account" : " · simulated demo"}
+        <div className="mt-6 grid grid-cols-1 gap-x-2 gap-y-10 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          {savedOutfits.map((outfit) => {
+            const pieces = outfit.productIds
+              .map((id) => productFor(id))
+              .filter((p): p is Product => Boolean(p));
+            return (
+              <article key={outfit.id} className="min-w-0">
+                <div className="relative grid aspect-[3/4] grid-cols-2 gap-0.5 overflow-hidden bg-product">
+                  {pieces.slice(0, 4).map((product) => (
+                    <Link
+                      key={product.id}
+                      href={`/products/${product.slug}`}
+                      aria-label={`View ${product.name}`}
+                      className="bg-cover bg-center"
+                      style={{
+                        backgroundImage: `url("${product.images[0]?.src}")`,
+                        backgroundSize: product.images[0]?.crop?.size ?? "cover",
+                        backgroundPosition: product.images[0]?.crop?.position ?? "center",
+                        filter: product.images[0]?.filter,
+                      }}
+                    />
+                  ))}
+                  <button
+                    type="button"
+                    aria-label={`Remove ${outfit.title}`}
+                    onClick={() => removeSavedOutfit(outfit.id)}
+                    className="absolute top-2 right-2 grid size-9 cursor-pointer place-items-center bg-white/90 transition hover:text-crimson"
+                  >
+                    <Bookmark className="size-4.5 fill-ink" strokeWidth={1.5} />
+                  </button>
+                </div>
+                <div className="flex items-baseline justify-between gap-3 pt-2.5">
+                  <h3 className="min-w-0 truncate text-[15px] font-medium">{outfit.title}</h3>
+                  <span className="text-[15px]">{money(outfit.total)}</span>
+                </div>
+                <p className="pt-0.5 text-[13px] text-ink-muted">
+                  {outfit.productIds.length} pieces ·{" "}
+                  {outfit.source === "atelier" ? "AI Atelier" : "Personal stylist"}
                 </p>
-                <h3 className="font-display mt-3 text-[26px]">{outfit.title}</h3>
-                <ul className="mt-3 space-y-1.5 text-sm text-ink-soft">
-                  {outfit.productIds.map((id) => {
-                    const product = productFor(id);
-                    return product ? (
-                      <li key={id} className="flex items-baseline justify-between gap-3">
-                        <Link href={`/products/${product.slug}`} className="transition hover:text-crimson">
-                          {product.name}
-                        </Link>
-                        <span>{money(product.price)}</span>
-                      </li>
-                    ) : null;
-                  })}
-                </ul>
-                <p className="mt-3 text-sm font-medium">Total · {money(outfit.total)}</p>
                 {checks[outfit.id]?.partial && (
-                  <div role="status" className="mt-3 rounded-[4px] bg-[#fffdfa] px-4 py-3 text-sm text-ink-soft">
+                  <div role="status" className="mt-3 border border-line px-4 py-3 text-sm text-ink-soft">
                     Unavailable now: {checks[outfit.id].items
                       .filter((i) => !i.available)
                       .map((i) => `${i.product_slug} (${i.reason ?? "out of stock"})`)
                       .join(", ")}. Available total {money(checks[outfit.id].total_minor / 100)}.
                   </div>
                 )}
-                <div className="mt-5 flex flex-wrap gap-2.5">
+                <div className="mt-3 flex flex-wrap gap-2">
                   <button
                     type="button"
                     onClick={() => void addOutfit(outfit.id, false)}
-                    className="inline-flex h-11 cursor-pointer items-center rounded-[3px] bg-ink px-6 text-sm font-medium text-ivory transition hover:bg-crimson"
+                    className="inline-flex h-10 cursor-pointer items-center rounded-[2px] bg-ink px-4 text-sm font-medium text-white transition hover:bg-crimson"
                   >
-                    Add outfit to bag
+                    Add to bag
                   </button>
                   {checks[outfit.id]?.partial && (
                     <button
                       type="button"
                       onClick={() => void addOutfit(outfit.id, true)}
-                      className="glass-soft inline-flex h-11 cursor-pointer items-center rounded-[3px] px-5 text-sm font-medium transition hover:bg-blush-100"
+                      className="inline-flex h-10 cursor-pointer items-center border border-line px-4 text-sm font-medium transition hover:border-ink"
                     >
-                      Add available pieces only
+                      Add available only
                     </button>
                   )}
-                  <button
-                    type="button"
-                    onClick={() => removeSavedOutfit(outfit.id)}
-                    className="glass-soft inline-flex h-11 cursor-pointer items-center rounded-[3px] px-5 text-sm font-medium transition hover:bg-blush-100"
+                  <Link
+                    href="/atelier"
+                    className="inline-flex h-10 items-center border border-line px-4 text-sm font-medium transition hover:border-ink"
                   >
-                    Remove
-                  </button>
+                    Open in Atelier
+                  </Link>
                 </div>
               </article>
-            ))}
-          </div>
-        </>
+            );
+          })}
+        </div>
       )}
-      <h2 className="display-title mt-14 text-[34px] sm:text-[42px]">
-        Atelier <span className="display-italic">colourways</span>
+      <h2 className="mt-14 border-t border-line pt-8 text-[22px] font-normal">
+        Atelier colourways
       </h2>
-      <div className="mt-6 grid gap-5 md:grid-cols-3">
+      <div className="mt-6 grid grid-cols-1 gap-x-2 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
         {mockLooks.map((look) => {
           const saved = savedLooks.includes(look.id);
           return (
-            <article key={look.id} className="glass-panel rounded-[4px] p-6">
-              <span
-                aria-hidden
-                className="block size-10 rounded-[3px] border border-white/80"
-                style={{ background: look.swatch }}
-              />
-              <h3 className="font-display mt-4 text-[28px]">{look.name} look</h3>
-              <p className="display-italic mt-1 text-[17px] text-ink-soft">
-                “{look.prompt}”
+            <article key={look.id} className="min-w-0">
+              <div className="relative aspect-[3/4] overflow-hidden bg-product">
+                <div
+                  role="img"
+                  aria-label={`${look.name} runway look`}
+                  className="absolute inset-0 bg-cover bg-[center_18%]"
+                  style={{
+                    backgroundImage: `url("${RUNWAY_PORTRAIT}")`,
+                    filter: COLOURWAY_FILTERS[look.id],
+                  }}
+                />
+                <button
+                  type="button"
+                  aria-pressed={saved}
+                  aria-label={saved ? `Remove ${look.name} look` : `Save ${look.name} look`}
+                  onClick={() => {
+                    toggleSavedLook(look.id);
+                    notify(saved ? "Removed from saved looks" : "Saved look", look.name);
+                  }}
+                  className="absolute top-2 right-2 grid size-9 cursor-pointer place-items-center bg-white/90 transition hover:text-crimson"
+                >
+                  <Bookmark className={`size-4.5 ${saved ? "fill-ink" : ""}`} strokeWidth={1.5} />
+                </button>
+              </div>
+              <div className="flex items-baseline justify-between gap-3 pt-2.5">
+                <h3 className="text-[15px] font-medium">{look.name} look</h3>
+                <span className="text-[15px]">{money(lookTotal(look))}</span>
+              </div>
+              <p className="pt-0.5 text-[13px] text-ink-muted">
+                Blazer, trousers &amp; mini tote · 3 pieces
               </p>
-              <p className="mt-3 text-sm text-ink-muted">
-                Blazer, trousers &amp; mini tote · {money(lookTotal(look))}
-              </p>
-              <div className="mt-5 flex flex-wrap gap-2.5">
+              <div className="mt-3 flex flex-wrap gap-2">
+                <Link
+                  href={`/atelier?look=${look.id}`}
+                  className="inline-flex h-10 items-center rounded-[2px] bg-ink px-4 text-sm font-medium text-white transition hover:bg-crimson"
+                >
+                  Open in Atelier
+                </Link>
                 <button
                   type="button"
                   aria-pressed={saved}
                   onClick={() => {
                     toggleSavedLook(look.id);
-                    notify(
-                      saved ? "Removed from saved looks" : "Saved look",
-                      look.name,
-                    );
+                    notify(saved ? "Removed from saved looks" : "Saved look", look.name);
                   }}
-                  className={`inline-flex h-11 cursor-pointer items-center rounded-[3px] px-6 text-sm font-medium transition ${
-                    saved
-                      ? "bg-crimson text-ivory"
-                      : "bg-ink text-ivory hover:bg-ink-soft"
-                  }`}
+                  className="inline-flex h-10 cursor-pointer items-center border border-line px-4 text-sm font-medium transition hover:border-ink"
                 >
-                  {saved ? "Saved — tap to remove" : "Save this look"}
+                  {saved ? "Saved" : "Save look"}
                 </button>
-                <Link
-                  href={`/atelier?look=${look.id}`}
-                  className="glass-soft inline-flex h-11 items-center rounded-[3px] px-5 text-sm font-medium transition hover:bg-blush-100"
-                >
-                  Open in Atelier
-                </Link>
               </div>
             </article>
           );
@@ -252,13 +276,9 @@ export function SavedLooksContent() {
       </div>
       {STORE_API_ENABLED && (
         <>
-          <h2 className="display-title mt-14 text-[34px] sm:text-[42px]">
-            Outfit <span className="display-italic">suggestions</span>
+          <h2 className="mt-14 border-t border-line pt-8 text-[22px] font-normal">
+            Outfit suggestions
           </h2>
-          <p className="mt-2 max-w-xl text-sm text-ink-soft">
-            Pieces to build your next saved look, ranked from your own
-            account history or a curated edit.
-          </p>
           <div className="mt-6">
             <PersonalizedSection limit={4} />
           </div>

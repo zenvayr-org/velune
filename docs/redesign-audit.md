@@ -46,3 +46,17 @@ were not reverted or modified in this batch.
   campaign title + underlined link, 01/03 controls, compact below-fold
   sections retaining existing data/interactions.
 - Later prompts (03–07) will refine collections/catalog/stylist/etc.
+
+## Prompts 05+06 implementation
+- /stylist: dark espresso header, 58/42 split — campaign look preview
+  with Look 01/03 controls, opaque white workspace (Personal stylist +
+  Start over, actual request, 88px product rows, Add look to bag —
+  total + square bookmark, Ask for a change input, expandable prefs).
+- Floating stylist: 460px opaque white drawer, 100dvh, no clipping.
+- /atelier: same split-screen; upload/prompt/colourway/size/save/add
+  workflows and simulated-preview disclosure preserved.
+- Saved looks: photography grid with counts/totals/remove/open/add;
+  wishlist/catalog grid; bag drawer rectangular thumbs + anchored
+  checkout; compact checkout/auth/account/search; restrained footer
+  (hidden on workspace routes); glass class usages renamed to opaque
+  surface classes in customer-facing code.

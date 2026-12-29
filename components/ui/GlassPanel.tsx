@@ -8,7 +8,7 @@ export default function GlassPanel({
 }: HTMLAttributes<HTMLDivElement> & { soft?: boolean; children: ReactNode }) {
   return (
     <div
-      className={`${soft ? "glass-soft" : "glass-panel"} rounded-[4px] ${className}`}
+      className={`${soft ? "surface-soft" : "surface-panel"} rounded-[4px] ${className}`}
       {...props}
     >
       {children}

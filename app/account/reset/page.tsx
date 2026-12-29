@@ -44,7 +44,7 @@ export default function ResetPasswordPage() {
       intro="Choose a new password for your VÉLUNE account."
       stepNote="Reset links expire in 1 hour and work once.">
       <form onSubmit={submit} noValidate
-        className="glass-panel mt-12 max-w-xl rounded-[4px] p-8 sm:p-10">
+        className="surface-panel mt-12 max-w-xl rounded-[4px] p-8 sm:p-10">
         {message && <p role="status" className="mb-5 rounded-[4px] bg-[#fffdfa] px-4 py-3 text-sm text-ink-soft">{message}</p>}
         {!done && (
           <>
@@ -53,13 +53,13 @@ export default function ResetPasswordPage() {
                 <label htmlFor="reset-new" className="eyebrow text-ink-muted">New password</label>
                 <input id="reset-new" type="password" autoComplete="new-password"
                   value={password} onChange={(e) => setPassword(e.target.value)}
-                  className="glass-soft mt-2 h-12 w-full rounded-[4px] px-4 text-[15px] outline-none" />
+                  className="surface-soft mt-2 h-12 w-full rounded-[4px] px-4 text-[15px] outline-none" />
               </div>
               <div>
                 <label htmlFor="reset-confirm" className="eyebrow text-ink-muted">Confirm password</label>
                 <input id="reset-confirm" type="password" autoComplete="new-password"
                   value={confirm} onChange={(e) => setConfirm(e.target.value)}
-                  className="glass-soft mt-2 h-12 w-full rounded-[4px] px-4 text-[15px] outline-none" />
+                  className="surface-soft mt-2 h-12 w-full rounded-[4px] px-4 text-[15px] outline-none" />
               </div>
             </div>
             <button type="submit" disabled={busy}

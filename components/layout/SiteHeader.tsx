@@ -59,6 +59,7 @@ export default function SiteHeader() {
   const overHero = pathname === "/" && !scrolled;
   const isCollections = pathname === "/collections";
   const isHome = pathname === "/";
+  const isWorkspace = pathname === "/stylist" || pathname === "/atelier";
 
   // Lookbook left navigation opens the same search overlay.
   useEffect(() => {
@@ -88,12 +89,12 @@ export default function SiteHeader() {
   }, [query, catalog]);
 
   const iconButton = `relative grid size-10 cursor-pointer place-items-center rounded-[2px] transition duration-150 ${
-    overHero ? "text-white hover:bg-white/10" : "text-ink hover:bg-blush-100"
+    overHero || isWorkspace ? "text-white hover:bg-white/10" : "text-ink hover:bg-blush-100"
   }`;
   const navLink = (href: string) =>
     `relative py-2 text-[15px] transition duration-150 ${
-      overHero
-        ? "text-white hover:text-white/70"
+      overHero || isWorkspace
+        ? `text-white hover:text-white/70 ${pathname === href ? "underline underline-offset-4" : ""}`
         : pathname === href
           ? "text-ink underline underline-offset-4"
           : "text-ink hover:text-ink-muted"
@@ -107,7 +108,9 @@ export default function SiteHeader() {
         } ${
           overHero
             ? "bg-transparent text-white"
-            : "border-b border-line bg-white text-ink"
+            : isWorkspace
+              ? "bg-espresso text-white"
+              : "border-b border-line bg-white text-ink"
         }`}
       >
         <div className={`grid h-[68px] w-full items-center px-4 sm:px-8 lg:px-10 ${isHome ? "grid-cols-[1fr_auto_1fr]" : "grid-cols-[auto_1fr_auto] gap-6 lg:gap-10"}`}>
@@ -151,7 +154,7 @@ export default function SiteHeader() {
                   <Menu className="size-5" strokeWidth={1.5} />
                 </button>
                 <Link href="/" aria-label="VÉLUNE home"
-                  className="font-display text-[24px] tracking-[0.1em] text-ink sm:text-[28px]">
+                  className={`font-display text-[24px] tracking-[0.1em] sm:text-[28px] ${isWorkspace ? "text-white" : "text-ink"}`}>
                   VÉLUNE
                 </Link>
               </div>
@@ -204,7 +207,7 @@ export default function SiteHeader() {
             </Link>
             <button type="button" aria-label={`Shopping bag, ${count} items`}
               onClick={() => setBagOpen(true)}
-              className={`flex cursor-pointer items-center gap-1.5 rounded-[2px] px-2 py-2 text-[15px] transition duration-150 ${overHero ? "text-white hover:bg-white/10" : "text-ink hover:bg-blush-100"}`}>
+              className={`flex cursor-pointer items-center gap-1.5 rounded-[2px] px-2 py-2 text-[15px] transition duration-150 ${overHero || isWorkspace ? "text-white hover:bg-white/10" : "text-ink hover:bg-blush-100"}`}>
               <span className="hidden whitespace-nowrap min-[430px]:inline">Bag ({count})</span>
               <ShoppingBag className="size-5 min-[430px]:hidden" strokeWidth={1.5} />
             </button>
@@ -258,7 +261,7 @@ export default function SiteHeader() {
           <label className="sr-only" htmlFor="velune-search">
             Search products
           </label>
-          <div className="glass-soft flex items-center gap-3 rounded-[3px] px-5">
+          <div className="flex items-center gap-3 border border-line px-5 focus-within:border-ink">
             <Search className="size-5 shrink-0 text-ink-muted" strokeWidth={1.5} />
             <input
               id="velune-search"
@@ -285,7 +288,7 @@ export default function SiteHeader() {
             <div className="mt-3 flex flex-wrap gap-2">
               {[...searchHistory.slice(0, 3), ...SUGGESTED_SEARCHES.slice(0, 3)].map((s) => (
                 <button key={s} type="button" onClick={() => setQuery(s)}
-                  className="glass-soft cursor-pointer rounded-[3px] px-3.5 py-1.5 text-[13px] transition hover:bg-blush-100">{s}</button>
+                  className="surface-soft cursor-pointer rounded-[3px] px-3.5 py-1.5 text-[13px] transition hover:bg-blush-100">{s}</button>
               ))}
             </div>
           </div>
@@ -318,7 +321,7 @@ export default function SiteHeader() {
           className="mt-4 inline-block text-sm font-medium underline-offset-4 transition hover:text-crimson hover:underline">
           Open full AI search — describe it or search by image →
         </Link>
-        <p className="mt-2 text-[12px] text-ink-muted">Simulated semantic search over the mock catalog.</p>
+        <p className="mt-2 text-[12px] text-ink-muted">Search over the VÉLUNE catalog.</p>
       </Modal>
 
       {/* Shopping bag drawer */}
@@ -356,7 +359,7 @@ export default function SiteHeader() {
                     <div
                       role="img"
                       aria-label={`${variant?.color ?? ""} ${product.name}`.trim()}
-                      className="glass-soft aspect-[156/148] w-20 shrink-0 rounded-[4px] bg-cover bg-center"
+                      className="aspect-[3/4] w-20 shrink-0 bg-product bg-cover bg-center"
                       style={image ? {
                         backgroundImage: `url("${image.src}")`,
                         backgroundSize: image.crop?.size ?? "cover",
@@ -378,7 +381,7 @@ export default function SiteHeader() {
                         {variant ? `${variant.color} · ${variant.size}` : ""}
                       </p>
                       <div className="mt-2.5 flex items-center justify-between">
-                        <span className="glass-soft inline-flex items-center rounded-[3px]">
+                        <span className="surface-soft inline-flex items-center rounded-[3px]">
                           <button
                             type="button"
                             aria-label={`Decrease quantity of ${product.name}`}
@@ -389,7 +392,7 @@ export default function SiteHeader() {
                                 item.quantity - 1,
                               )
                             }
-                            className="grid size-8 cursor-pointer place-items-center rounded-full hover:bg-blush-100"
+                            className="grid size-8 cursor-pointer place-items-center hover:bg-blush-100"
                           >
                             <Minus className="size-3.5" strokeWidth={1.8} />
                           </button>
@@ -406,7 +409,7 @@ export default function SiteHeader() {
                                 item.quantity + 1,
                               )
                             }
-                            className="grid size-8 cursor-pointer place-items-center rounded-full hover:bg-blush-100"
+                            className="grid size-8 cursor-pointer place-items-center hover:bg-blush-100"
                           >
                             <Plus className="size-3.5" strokeWidth={1.8} />
                           </button>
@@ -445,11 +448,11 @@ export default function SiteHeader() {
               <span className="text-[22px]">{money(subtotal)}</span>
             </div>
             <Link href="/checkout" onClick={() => setBagOpen(false)}
-              className="mt-4 flex h-[52px] w-full items-center justify-center rounded-[3px] bg-ink text-[15px] font-medium text-ivory transition hover:bg-crimson">
+              className="sticky bottom-4 mt-4 flex h-[52px] w-full items-center justify-center rounded-[2px] bg-ink shadow-lift text-[15px] font-medium text-ivory transition hover:bg-crimson">
               Checkout · {money(subtotal)}
             </Link>
             <Link href="/cart" onClick={() => setBagOpen(false)}
-              className="glass-soft mt-2.5 flex h-11 w-full items-center justify-center rounded-[3px] text-sm font-medium transition hover:bg-blush-100">
+              className="surface-soft mt-2.5 flex h-11 w-full items-center justify-center rounded-[3px] text-sm font-medium transition hover:bg-blush-100">
               View bag &amp; discount codes
             </Link>
             <p className="mt-3 text-center text-[12px] text-ink-muted">

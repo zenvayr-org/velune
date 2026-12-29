@@ -9,7 +9,7 @@ const variants: Record<Variant, string> = {
   outline:
     "border border-ink/25 text-ink hover:border-ink hover:bg-blush-100",
   ghost: "text-ink hover:bg-blush-100",
-  glass: "glass-soft text-ink hover:bg-blush-100",
+  glass: "border border-line bg-white text-ink hover:border-ink",
 };
 
 const sizes: Record<Size, string> = {

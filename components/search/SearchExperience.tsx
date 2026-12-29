@@ -170,7 +170,7 @@ export default function SearchExperience() {
   return (
     <div className="mt-10">
       <form onSubmit={(e) => { e.preventDefault(); void runText(query); }}
-        className="glass-panel flex items-center gap-3 rounded-[3px] px-5 py-1.5">
+        className="surface-panel flex items-center gap-3 rounded-[3px] px-5 py-1.5">
         <label className="sr-only" htmlFor="semantic-search">Describe what you are looking for</label>
         <input id="semantic-search" value={query} onChange={(e) => setQuery(e.target.value)}
           placeholder="Elegant burgundy outfit for evening under $600…"
@@ -190,9 +190,9 @@ export default function SearchExperience() {
         {preview
           // eslint-disable-next-line @next/next/no-img-element
           ? <img src={preview} alt="Your uploaded reference (local preview)" className="size-16 rounded-[4px] object-cover" />
-          : <span className="glass-soft grid size-12 place-items-center rounded-[3px]"><Camera className="size-5" strokeWidth={1.5} /></span>}
+          : <span className="surface-soft grid size-12 place-items-center rounded-[3px]"><Camera className="size-5" strokeWidth={1.5} /></span>}
         <div className="min-w-0 flex-1">
-          <p className="font-display text-xl">Search by image</p>
+          <p className="text-[16px] font-medium">Search by image</p>
           <p className="text-sm text-ink-soft">{STORE_API_ENABLED
             ? "Drag a clothing photo here or upload one. It will be resized in your browser, then sent to the store backend for visual search — processed in memory, not stored, never sent to Gemini. (The Atelier portrait preview stays entirely on your device.)"
             : "Drag a photo here or upload one. It stays on your device — matching is simulated in this demo."}</p>
@@ -207,7 +207,7 @@ export default function SearchExperience() {
           aria-label="Upload an image to search"
           onChange={(e) => void runVisual(e.target.files?.[0])} />
         <button type="button" onClick={() => fileRef.current?.click()}
-          className="glass-soft inline-flex h-11 cursor-pointer items-center gap-2 rounded-[3px] px-5 text-sm font-medium transition hover:bg-blush-100">
+          className="surface-soft inline-flex h-11 cursor-pointer items-center gap-2 rounded-[3px] px-5 text-sm font-medium transition hover:bg-blush-100">
           <ImagePlus className="size-4" /> Upload image
         </button>
       </div>
@@ -223,7 +223,7 @@ export default function SearchExperience() {
             <div className="mt-3 flex flex-wrap gap-2">
               {SUGGESTED_SEARCHES.map((s) => (
                 <button key={s} type="button" onClick={() => { setQuery(s); void runText(s); }}
-                  className="glass-soft cursor-pointer rounded-[3px] px-4 py-2 text-sm transition hover:bg-blush-100">{s}</button>
+                  className="cursor-pointer border border-line px-4 py-2 text-sm transition hover:border-ink">{s}</button>
               ))}
             </div>
           </div>
@@ -239,7 +239,7 @@ export default function SearchExperience() {
               ? <p className="mt-3 text-sm text-ink-muted">Your searches will appear here, saved only on this device.</p>
               : <div className="mt-3 flex flex-wrap gap-2">{searchHistory.map((h) => (
                   <button key={h} type="button" onClick={() => { setQuery(h); void runText(h); }}
-                    className="glass-soft cursor-pointer rounded-[3px] px-4 py-2 text-sm transition hover:bg-blush-100">{h}</button>))}
+                    className="cursor-pointer border border-line px-4 py-2 text-sm transition hover:border-ink">{h}</button>))}
                 </div>}
           </div>
         </div>
@@ -269,8 +269,8 @@ export default function SearchExperience() {
       )}
 
       {!loading && results !== null && results.length === 0 && (
-        <div className="glass-panel mt-10 rounded-[4px] p-8">
-          <p className="font-display text-2xl">Nothing matched that brief.</p>
+        <div className="surface-panel mt-10 rounded-[4px] p-8">
+          <p className="text-[20px] font-medium">Nothing matched that brief.</p>
           <p className="mt-2 text-sm text-ink-soft">Try removing a refinement, raising the budget, or a suggested search above.</p>
         </div>
       )}

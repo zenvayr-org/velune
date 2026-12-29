@@ -6,6 +6,6 @@ export default function NotFound() {
     <p className="mt-5 max-w-xl text-[15px] leading-relaxed text-ink-soft">The page you asked for is not in the collection. Return to the runway or browse the catalog.</p>
     <div className="mt-8 flex flex-wrap gap-3">
       <Link href="/" className="inline-flex h-11 items-center rounded-[3px] bg-ink px-6 text-sm font-medium text-ivory transition hover:bg-crimson">Home</Link>
-      <Link href="/collections" className="glass-soft inline-flex h-11 items-center rounded-[3px] px-6 text-sm font-medium transition hover:bg-blush-100">Collections</Link>
+      <Link href="/collections" className="surface-soft inline-flex h-11 items-center rounded-[3px] px-6 text-sm font-medium transition hover:bg-blush-100">Collections</Link>
     </div></main>;
 }

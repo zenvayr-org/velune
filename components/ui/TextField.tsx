@@ -13,11 +13,11 @@ export default function TextField({
   const fieldId = id ?? `field-${label.toLowerCase().replace(/\s+/g, "-")}`;
   return (
     <label htmlFor={fieldId} className={`block ${className}`}>
-      <span className="eyebrow mb-2 block text-ink-muted">{label}</span>
+      <span className="mb-2 block text-[13px] text-ink-muted">{label}</span>
       <input
         id={fieldId}
         aria-invalid={Boolean(error)}
-        className={`glass-soft h-12 w-full rounded-[4px] px-4 text-[15px] text-ink placeholder:text-ink-muted/70 focus:outline-none ${
+        className={`surface-soft h-12 w-full rounded-[4px] px-4 text-[15px] text-ink placeholder:text-ink-muted/70 focus:outline-none ${
           error ? "border-crimson/60" : ""
         }`}
         {...props}

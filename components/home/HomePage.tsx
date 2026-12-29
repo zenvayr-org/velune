@@ -386,7 +386,7 @@ function ShopTheLook() {
                 className={`inline-flex h-10 cursor-pointer items-center gap-2 rounded-[2px] px-4 text-sm transition ${
                   item.id === lookId
                     ? "bg-ink text-ivory"
-                    : "glass-soft hover:bg-ivory"
+                    : "surface-soft hover:bg-ivory"
                 }`}
               >
                 <span
@@ -416,7 +416,7 @@ function ShopTheLook() {
                   <div
                     role="img"
                     aria-label={`${variant?.color ?? look.name} ${product.name}`}
-                    className="glass-soft aspect-[156/148] w-[72px] shrink-0 rounded-[2px] bg-cover bg-center"
+                    className="surface-soft aspect-[156/148] w-[72px] shrink-0 rounded-[2px] bg-cover bg-center"
                     style={{
                       backgroundImage: `url("${image.src}")`,
                       backgroundSize: image.crop?.size ?? "cover",
@@ -478,7 +478,7 @@ function ShopTheLook() {
                 );
               }}
               className={`inline-flex h-[52px] cursor-pointer items-center gap-2 rounded-[2px] px-6 text-[15px] font-medium transition ${
-                saved ? "bg-crimson text-ivory" : "glass-soft hover:bg-ivory"
+                saved ? "bg-crimson text-ivory" : "surface-soft hover:bg-ivory"
               }`}
             >
               <Heart
@@ -535,7 +535,7 @@ function Newsletter() {
           </p>
         ) : (
           <form onSubmit={submit} noValidate className="mx-auto mt-8 max-w-md">
-            <div className="glass-soft flex items-center gap-2 rounded-[2px] p-1.5">
+            <div className="surface-soft flex items-center gap-2 rounded-[2px] p-1.5">
               <label className="sr-only" htmlFor="newsletter-email">
                 Email address
               </label>

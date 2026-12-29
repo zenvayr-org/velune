@@ -93,13 +93,15 @@
 }
 
 @layer components {
-  /* Opaque editorial surfaces (luxury redesign): warm ivory, thin
-     border, restrained shadow. No glassmorphism/blur/gradients. */
+  /* Opaque editorial surfaces: white, thin border, no blur/gradients.
+     glass-* names retained only as aliases for admin/preview. */
+  .surface-panel,
   .glass-panel {
     background: #ffffff;
     border: 1px solid #dadada;
   }
 
+  .surface-soft,
   .glass-soft {
     background: #ffffff;
     border: 1px solid #dadada;

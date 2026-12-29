@@ -28,8 +28,8 @@ function Section({ title, italic, note, children }: {
   title: string; italic: string; note?: string; children: React.ReactNode;
 }) {
   return (
-    <section className="mt-14">
-      <h2 className="display-title text-[34px] sm:text-[42px]">{title} <span className="display-italic">{italic}</span></h2>
+    <section className="mt-12">
+      <h2 className="border-t border-line pt-8 text-[22px] font-normal">{title} {italic}</h2>
       {note && <p className="mt-2 max-w-xl text-sm text-ink-soft">{note}</p>}
       {children}
     </section>
@@ -109,9 +109,9 @@ export function WishlistContent() {
   const items = wishlist.map(productById).filter((p): p is Product => Boolean(p));
 
   if (items.length === 0) return (
-    <div className="glass-panel mt-12 max-w-xl rounded-[4px] p-8 sm:p-10">
+    <div className="mt-10 max-w-xl border border-line p-8">
       <Heart className="size-6 text-crimson" strokeWidth={1.5} />
-      <p className="display-title mt-4 text-[32px]">Your wishlist is <span className="display-italic">empty.</span></p>
+      <p className="mt-4 text-[24px] font-normal">Your wishlist is <span className="display-italic">empty.</span></p>
       <p className="mt-3 text-sm leading-relaxed text-ink-soft">Tap the heart on any piece and it will be saved here on this device.</p>
       <Link href="/collections" className="mt-6 inline-flex h-11 items-center rounded-[3px] bg-ink px-6 text-sm font-medium text-ivory transition hover:bg-crimson">Browse collections</Link>
     </div>
@@ -123,10 +123,10 @@ export function WishlistContent() {
         const available = product.variants.filter((v) => v.stock > 0);
         const chosen = available.find((v) => v.id === variantChoice[product.id]) ?? available[0];
         return (
-          <article key={product.id} className="glass-panel rounded-[4px] p-6">
+          <article key={product.id} className="surface-panel rounded-[4px] p-6">
             <div className="flex items-start justify-between gap-4">
               <div>
-                <h3 className="font-display text-[24px] leading-tight">
+                <h3 className="text-[20px] font-medium leading-tight">
                   <Link href={`/products/${product.slug}`} className="transition hover:text-crimson">{product.name}</Link>
                 </h3>
                 <p className="mt-1 text-sm text-ink-muted">{product.collection} · {money(product.price)}</p>
@@ -142,7 +142,7 @@ export function WishlistContent() {
                 <span className="sr-only">Variant for {product.name}</span>
                 <select value={chosen?.id ?? ""} disabled={!chosen}
                   onChange={(e) => setVariantChoice((c) => ({ ...c, [product.id]: e.target.value }))}
-                  className="glass-soft h-11 cursor-pointer rounded-[3px] px-4 text-sm outline-none">
+                  className="surface-soft h-11 cursor-pointer rounded-[3px] px-4 text-sm outline-none">
                   {available.length === 0 && <option>Sold out</option>}
                   {available.map((v) => <option key={v.id} value={v.id}>{v.color} · {v.size}</option>)}
                 </select>

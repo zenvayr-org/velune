@@ -20,10 +20,10 @@ function ToastCard({ toast }: { toast: Toast }) {
       animate={{ opacity: 1, y: 0, scale: 1 }}
       exit={{ opacity: 0, y: 8, scale: 0.98 }}
       transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-      className="glass-panel pointer-events-auto flex items-start gap-3 rounded-[4px] px-4 py-3"
+      className="surface-panel pointer-events-auto flex items-start gap-3 rounded-[4px] px-4 py-3"
       role="status"
     >
-      <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-ink text-ivory">
+      <span className="mt-0.5 grid size-6 shrink-0 place-items-center bg-ink text-ivory">
         <Check className="size-3.5" strokeWidth={2} />
       </span>
       <span className="min-w-0 flex-1">

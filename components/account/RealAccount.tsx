@@ -22,9 +22,9 @@ import { useVeluneStore } from "@/store/useVeluneStore";
  * Rendered only when NEXT_PUBLIC_STORE_API_ENABLED=1 (local development);
  * the deployed demo keeps the labelled simulated dashboard.
  */
-const input = "glass-soft mt-2 h-12 w-full rounded-[4px] px-4 text-[15px] outline-none placeholder:text-ink-muted/60";
+const input = "surface-soft mt-2 h-12 w-full rounded-[4px] px-4 text-[15px] outline-none placeholder:text-ink-muted/60";
 const btn = "inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-[3px] bg-ink px-6 text-sm font-medium text-ivory transition hover:bg-crimson disabled:opacity-50";
-const ghost = "glass-soft inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-[3px] px-5 text-sm font-medium transition hover:bg-blush-100";
+const ghost = "surface-soft inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-[3px] px-5 text-sm font-medium transition hover:bg-blush-100";
 type Tab = "overview" | "orders" | "addresses" | "wishlist" | "outfits" | "preferences" | "settings";
 
 function Field({ label, error, ...props }: { label: string; error?: string } & React.InputHTMLAttributes<HTMLInputElement>) {
@@ -118,9 +118,9 @@ function RealAuthPanel({ googleEnabled }: { googleEnabled: boolean }) {
 
   return (
     <div className="mt-12 grid gap-8 lg:grid-cols-[1fr_1.1fr]">
-      <div className="glass-panel rounded-[4px] p-8 sm:p-10">
+      <div className="surface-panel rounded-[4px] p-8 sm:p-10">
         <p className="eyebrow text-ink-muted">Account</p>
-        <h2 className="display-title mt-3 text-[36px]">Sign in to <span className="display-italic">VÉLUNE.</span></h2>
+        <h2 className="mt-3 text-[28px] font-normal">Sign in to <span className="display-italic">VÉLUNE.</span></h2>
         <p className="mt-3 text-sm leading-relaxed text-ink-soft">
           Real development account (Auth.js + FastAPI). Passwords are verified
           server-side with Argon2id and never stored in this browser.
@@ -128,7 +128,7 @@ function RealAuthPanel({ googleEnabled }: { googleEnabled: boolean }) {
         <div className="mt-7 flex flex-wrap gap-3">
           <button type="button" className={ghost} disabled={!googleEnabled}
             onClick={() => void signIn("google", { callbackUrl: returnTo })}>
-            <span aria-hidden className="font-display text-lg">G</span>
+            <span aria-hidden className="text-[16px] font-medium">G</span>
             {googleEnabled ? "Continue with Google" : "Google sign-in pending configuration"}
           </button>
           <button type="button" className={ghost} disabled={busy || !form.email}
@@ -150,12 +150,12 @@ function RealAuthPanel({ googleEnabled }: { googleEnabled: boolean }) {
           </p>
         )}
       </div>
-      <form onSubmit={submit} className="glass-panel rounded-[4px] p-8 sm:p-10" noValidate>
+      <form onSubmit={submit} className="surface-panel rounded-[4px] p-8 sm:p-10" noValidate>
         <div className="flex flex-wrap gap-2" role="tablist" aria-label="Authentication">
           {([["login", "Login"], ["register", "Register"], ["forgot", "Forgot password"]] as const).map(([m, label]) => (
             <button key={m} type="button" role="tab" aria-selected={mode === m}
               onClick={() => { setMode(m); setErrors({}); }}
-              className={`h-10 cursor-pointer rounded-[3px] px-5 text-sm transition ${mode === m ? "bg-ink text-ivory" : "glass-soft hover:bg-blush-100"}`}>{label}</button>
+              className={`h-10 cursor-pointer rounded-[3px] px-5 text-sm transition ${mode === m ? "bg-ink text-ivory" : "surface-soft hover:bg-blush-100"}`}>{label}</button>
           ))}
         </div>
         {message && <p role="status" className="mt-5 rounded-[4px] bg-[#fffdfa] px-4 py-3 text-sm text-ink-soft">{message}</p>}
@@ -228,7 +228,7 @@ export default function RealAccount({ googleEnabled }: { googleEnabled: boolean 
   }, [status, load]);
 
   if (status === "loading") {
-    return <p role="status" className="glass-panel mt-12 rounded-[4px] p-7 text-sm text-ink-soft">Loading your account…</p>;
+    return <p role="status" className="surface-panel mt-12 rounded-[4px] p-7 text-sm text-ink-soft">Loading your account…</p>;
   }
   if (status !== "authenticated" || !session?.user) {
     return <RealAuthPanel googleEnabled={googleEnabled} />;
@@ -256,7 +256,7 @@ export default function RealAccount({ googleEnabled }: { googleEnabled: boolean 
       order_updates: next.orderUpdates }).catch(() =>
       notify("Preferences not saved", "The store API could not be reached."));
   };
-  const chip = (active: boolean) => `h-10 cursor-pointer rounded-[3px] px-4 text-sm transition ${active ? "bg-ink text-ivory" : "glass-soft hover:bg-blush-100"}`;
+  const chip = (active: boolean) => `h-10 cursor-pointer rounded-[3px] px-4 text-sm transition ${active ? "bg-ink text-ivory" : "surface-soft hover:bg-blush-100"}`;
 
   const logout = async () => {
     try { await customerApi.logout(); } catch { /* Auth.js signOut also revokes */ }
@@ -272,7 +272,7 @@ export default function RealAccount({ googleEnabled }: { googleEnabled: boolean 
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <p className="eyebrow text-ink-muted">Signed in · {session.user.provider === "google" ? "Google" : "Email"}{isAdmin ? " · Admin" : ""}</p>
-          <h2 className="display-title mt-2 text-[38px]">Welcome, <span className="display-italic">{profile?.display_name ?? session.user.name}.</span></h2>
+          <h2 className="mt-2 text-[28px] font-normal">Welcome, <span className="display-italic">{profile?.display_name ?? session.user.name}.</span></h2>
           <p className="mt-1 text-sm text-ink-muted">{profile?.email ?? session.user.email}</p>
         </div>
         <div className="flex gap-3">
@@ -285,31 +285,31 @@ export default function RealAccount({ googleEnabled }: { googleEnabled: boolean 
       {loadError && <p role="alert" className="mt-6 rounded-[4px] bg-crimson/10 px-5 py-3 text-sm text-crimson">{loadError}</p>}
       <div className="mt-8 flex gap-2 overflow-x-auto pb-2" role="tablist" aria-label="Dashboard">
         {tabs.map((t) => <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)}
-          className={`inline-flex h-11 shrink-0 cursor-pointer items-center gap-2 rounded-[3px] px-5 text-sm transition ${tab === t.id ? "bg-ink text-ivory" : "glass-soft hover:bg-blush-100"}`}>{t.icon}{t.label}</button>)}
+          className={`inline-flex h-11 shrink-0 cursor-pointer items-center gap-2 rounded-[3px] px-5 text-sm transition ${tab === t.id ? "bg-ink text-ivory" : "surface-soft hover:bg-blush-100"}`}>{t.icon}{t.label}</button>)}
       </div>
 
       {tab === "overview" && <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
         {[["Orders", String(orders.length)], ["Wishlist pieces", String(wished.length)],
           ["Saved outfits", String(savedLooks.length)], ["Addresses", String(addresses.length)]].map(([label, value]) => (
-          <div key={label} className="glass-panel rounded-[4px] p-6"><p className="eyebrow text-ink-muted">{label}</p><p className="display-title mt-3 text-[40px]">{value}</p></div>))}
-        <div className="glass-panel rounded-[4px] p-6 sm:col-span-2 lg:col-span-4">
-          <h3 className="font-display text-[24px]">Latest order</h3>
+          <div key={label} className="surface-panel rounded-[4px] p-6"><p className="eyebrow text-ink-muted">{label}</p><p className="mt-3 text-[32px] font-normal">{value}</p></div>))}
+        <div className="surface-panel rounded-[4px] p-6 sm:col-span-2 lg:col-span-4">
+          <h3 className="text-[20px] font-medium">Latest order</h3>
           {orders[0] ? <p className="mt-2 text-sm text-ink-soft">{orders[0].order_number} · {orders[0].status} · {money(orders[0].total_minor / 100)} · {new Date(orders[0].placed_at).toLocaleDateString()}</p>
             : <p className="mt-2 text-sm text-ink-muted">No orders yet.</p>}
           <button type="button" className={`${btn} mt-5`} onClick={() => setTab("orders")}>Track orders</button>
         </div></div>}
 
       {tab === "orders" && <div className="mt-8 grid gap-5">
-        {orders.length === 0 && <p className="glass-panel rounded-[4px] p-7 text-sm text-ink-soft">No orders yet.</p>}
-        {orders.map((o) => <article key={o.id} className="glass-panel rounded-[4px] p-6 sm:p-7">
-          <div className="flex flex-wrap justify-between gap-3"><div><h3 className="font-display text-[24px]">{o.order_number}</h3>
+        {orders.length === 0 && <p className="surface-panel rounded-[4px] p-7 text-sm text-ink-soft">No orders yet.</p>}
+        {orders.map((o) => <article key={o.id} className="surface-panel rounded-[4px] p-6 sm:p-7">
+          <div className="flex flex-wrap justify-between gap-3"><div><h3 className="text-[20px] font-medium">{o.order_number}</h3>
             <p className="text-sm text-ink-muted">{new Date(o.placed_at).toLocaleDateString()} · {o.address?.city ?? ""} · {o.payment?.method ?? ""} (simulated payment)</p></div>
-            <p className="font-display text-[24px]">{money(o.total_minor / 100)}</p></div>
+            <p className="text-[20px] font-medium">{money(o.total_minor / 100)}</p></div>
           <ul className="mt-4 space-y-1 text-sm text-ink-soft">{o.items.map((it) => (
             <li key={it.sku}><Link className="underline-offset-4 hover:text-crimson hover:underline" href={`/products/${it.product_slug}`}>{it.product_name}</Link> · {it.color} · {it.size} × {it.quantity}</li>))}</ul>
           <ol className="mt-6 grid grid-cols-5 gap-1" aria-label={`Tracking for ${o.order_number}: ${o.status}`}>
             {ORDER_FLOW.map((step, i) => <li key={step} className="text-center">
-              <span className={`mx-auto grid size-8 place-items-center rounded-full text-[12px] ${o.status !== "cancelled" && i <= orderStepIndex(o.status as never) ? "bg-crimson text-ivory" : "glass-soft text-ink-muted"}`}>{o.status !== "cancelled" && i < orderStepIndex(o.status as never) ? <CheckCircle2 className="size-4" /> : i + 1}</span>
+              <span className={`mx-auto grid size-8 place-items-center rounded-full text-[12px] ${o.status !== "cancelled" && i <= orderStepIndex(o.status as never) ? "bg-crimson text-ivory" : "surface-soft text-ink-muted"}`}>{o.status !== "cancelled" && i < orderStepIndex(o.status as never) ? <CheckCircle2 className="size-4" /> : i + 1}</span>
               <span className="mt-1.5 block text-[11px] capitalize tracking-wide text-ink-soft sm:text-[12px]">{step}</span></li>)}
           </ol>
           <p className="mt-3 text-sm text-ink-soft">
@@ -359,14 +359,14 @@ export default function RealAccount({ googleEnabled }: { googleEnabled: boolean 
 
       {tab === "addresses" && <div className="mt-8 grid gap-8 lg:grid-cols-2">
         <div className="grid content-start gap-4">
-          {addresses.length === 0 && <p className="glass-panel rounded-[4px] p-6 text-sm text-ink-soft">No saved addresses yet.</p>}
-          {addresses.map((a) => <article key={a.id} className="glass-panel rounded-[4px] p-6">
-            <p className="eyebrow text-ink-muted">{a.label}</p><h3 className="mt-2 font-display text-[22px]">{a.name}</h3>
+          {addresses.length === 0 && <p className="surface-panel rounded-[4px] p-6 text-sm text-ink-soft">No saved addresses yet.</p>}
+          {addresses.map((a) => <article key={a.id} className="surface-panel rounded-[4px] p-6">
+            <p className="eyebrow text-ink-muted">{a.label}</p><h3 className="mt-2 text-[18px] font-medium">{a.name}</h3>
             <p className="mt-1 text-sm text-ink-soft">{a.line}, {a.city} {a.postalCode}, {a.country}{a.phone ? ` · ${a.phone}` : ""}</p>
             <div className="mt-4 flex gap-2"><button type="button" className={ghost} onClick={() => { setAddr(a); setEditingAddr(a.id); }}>Edit</button>
               <button type="button" className={ghost} onClick={async () => { await customerApi.deleteAddress(a.id); await load(); }}><Trash2 className="size-4" /> Delete</button></div></article>)}
         </div>
-        <form className="glass-panel h-fit rounded-[4px] p-6 sm:p-7" noValidate onSubmit={async (e) => {
+        <form className="surface-panel h-fit rounded-[4px] p-6 sm:p-7" noValidate onSubmit={async (e) => {
           e.preventDefault();
           const errs = validateAddress(addr);
           setAddrErrors(errs);
@@ -378,7 +378,7 @@ export default function RealAccount({ googleEnabled }: { googleEnabled: boolean 
           await load();
           notify("Address saved", "Saved to your account.");
         }}>
-          <h3 className="font-display text-[24px]">{editingAddr ? "Edit address" : "Add address"}</h3>
+          <h3 className="text-[20px] font-medium">{editingAddr ? "Edit address" : "Add address"}</h3>
           <div className="mt-5 grid gap-4 sm:grid-cols-2">
             <Field label="Label" value={addr.label} onChange={(e) => setAddr({ ...addr, label: e.target.value })} />
             <Field label="Recipient name" value={addr.name} error={addrErrors.name} onChange={(e) => setAddr({ ...addr, name: e.target.value })} />
@@ -393,12 +393,12 @@ export default function RealAccount({ googleEnabled }: { googleEnabled: boolean 
 
       {tab === "wishlist" && (wished.length
         ? <div className="mt-8 grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 lg:grid-cols-4">{wished.map((p) => p && <ProductCard key={p.id} product={p} />)}</div>
-        : <p className="glass-panel mt-8 max-w-xl rounded-[4px] p-7 text-sm text-ink-soft">Your wishlist is empty. <Link href="/collections" className="underline underline-offset-4 hover:text-crimson">Browse collections</Link></p>)}
+        : <p className="surface-panel mt-8 max-w-xl rounded-[4px] p-7 text-sm text-ink-soft">Your wishlist is empty. <Link href="/collections" className="underline underline-offset-4 hover:text-crimson">Browse collections</Link></p>)}
 
       {tab === "outfits" && <div className="mt-8 grid gap-4 md:grid-cols-2">
-        {savedLooks.length === 0 && <p className="glass-panel rounded-[4px] p-7 text-sm text-ink-soft">No saved outfits on your account yet.</p>}
-        {savedLooks.map((o) => <article key={o.id} className="glass-panel rounded-[4px] p-6">
-          <p className="eyebrow text-ink-muted">{o.source}</p><h3 className="mt-2 font-display text-[24px]">{o.title}</h3>
+        {savedLooks.length === 0 && <p className="surface-panel rounded-[4px] p-7 text-sm text-ink-soft">No saved outfits on your account yet.</p>}
+        {savedLooks.map((o) => <article key={o.id} className="surface-panel rounded-[4px] p-6">
+          <p className="eyebrow text-ink-muted">{o.source}</p><h3 className="mt-2 text-[20px] font-medium">{o.title}</h3>
           <p className="mt-1 text-sm text-ink-soft">{o.productIds.map((id) => catalog.find((p) => p.id === id)?.name ?? id).join(" · ")}</p>
           <p className="mt-2 text-sm font-medium">{money(o.total)}</p>
           {revalidations[o.id] && (
@@ -458,8 +458,8 @@ export default function RealAccount({ googleEnabled }: { googleEnabled: boolean 
           </div></article>)}
       </div>}
 
-      {tab === "preferences" && <div className="glass-panel mt-8 rounded-[4px] p-6 sm:p-8">
-        <h3 className="font-display text-[26px]">Fashion preferences</h3>
+      {tab === "preferences" && <div className="surface-panel mt-8 rounded-[4px] p-6 sm:p-8">
+        <h3 className="text-[22px] font-medium">Fashion preferences</h3>
         <p className="mt-2 text-sm text-ink-soft">Saved to your account and used for recommendations.</p>
         {([["sizes", ["XS", "S", "M", "L", "XL"]], ["colours", ["Scarlet", "Midnight", "Plum", "Burgundy", "Black"]], ["occasions", ["Evening", "Work", "Occasion", "Everyday"]]] as const).map(([key, values]) => (
           <div key={key} className="mt-6"><p className="eyebrow text-ink-muted">{key}</p>
@@ -467,20 +467,20 @@ export default function RealAccount({ googleEnabled }: { googleEnabled: boolean 
         <Link href="/for-you" className={`${btn} mt-8`}>See recommendations</Link></div>}
 
       {tab === "settings" && <div className="mt-8 grid gap-8 lg:grid-cols-2">
-        <form className="glass-panel h-fit rounded-[4px] p-6 sm:p-7" onSubmit={async (e) => {
+        <form className="surface-panel h-fit rounded-[4px] p-6 sm:p-7" onSubmit={async (e) => {
           e.preventDefault();
           const updated = await customerApi.updateProfile(profileName);
           setProfile(updated);
           notify("Profile updated", "Saved to your account.");
         }}>
-          <h3 className="font-display text-[24px]">Profile</h3>
+          <h3 className="text-[20px] font-medium">Profile</h3>
           <div className="mt-5 grid gap-4">
             <Field label="Name" value={profileName} onChange={(e) => setProfileName(e.target.value)} />
             <Field label="Email" type="email" value={profile?.email ?? ""} readOnly />
           </div>
           <button type="submit" className={`${btn} mt-6`}>Save profile</button>
         </form>
-        <form className="glass-panel h-fit rounded-[4px] p-6 sm:p-7" onSubmit={async (e) => {
+        <form className="surface-panel h-fit rounded-[4px] p-6 sm:p-7" onSubmit={async (e) => {
           e.preventDefault();
           try {
             await customerApi.changePassword(passwords.current, passwords.next);
@@ -493,7 +493,7 @@ export default function RealAccount({ googleEnabled }: { googleEnabled: boolean 
               err instanceof StoreApiError ? err.message : "Please try again.");
           }
         }}>
-          <h3 className="font-display text-[24px]">Change password</h3>
+          <h3 className="text-[20px] font-medium">Change password</h3>
           <div className="mt-5 grid gap-4">
             <Field label="Current password" type="password" autoComplete="current-password" value={passwords.current} onChange={(e) => setPasswords({ ...passwords, current: e.target.value })} />
             <Field label="New password" type="password" autoComplete="new-password" value={passwords.next} onChange={(e) => setPasswords({ ...passwords, next: e.target.value })} />

@@ -36,7 +36,7 @@ export default function VerifyEmailPage() {
     <RouteShell eyebrow="Account" title="Verify your" italic="email."
       intro="One step between registration and your first sign-in."
       stepNote="Verification links expire in 24 hours and work once.">
-      <div className="glass-panel mt-12 max-w-xl rounded-[4px] p-8 sm:p-10" role="status">
+      <div className="surface-panel mt-12 max-w-xl rounded-[4px] p-8 sm:p-10" role="status">
         <p className="text-[15px] leading-relaxed text-ink-soft">{message}</p>
         {state !== "working" && (
           <Link href="/account"

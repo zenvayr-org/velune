@@ -90,7 +90,7 @@ export function RecommendationGrid({ items }: { items: AiSearchItem[] }) {
                 Colour · size
                 <select value={sku} disabled={orderable.length === 0}
                   onChange={(e) => setChosen((c) => ({ ...c, [product.id]: e.target.value }))}
-                  className="glass-soft mt-1 block h-9 w-full rounded-[3px] px-3 text-[13px] text-ink">
+                  className="surface-soft mt-1 block h-9 w-full rounded-[3px] px-3 text-[13px] text-ink">
                   {orderable.length === 0
                     ? <option value={sku}>Sold out</option>
                     : orderable.map((v) => (

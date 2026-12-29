@@ -52,10 +52,10 @@ export default function FloatingStylist() {
           <button type="button" aria-label="Close stylist" onClick={() => setOpen(false)}
             className="fixed inset-0 z-40 cursor-default bg-ink/35" />
           <section aria-label="AI stylist assistant" role="dialog" aria-modal="true"
-            className="fixed inset-y-0 right-0 z-50 box-border flex h-dvh w-[min(440px,100vw)] max-w-[100vw] flex-col overflow-hidden border-l border-[#dadada] bg-white shadow-drawer">
+            className="fixed inset-y-0 right-0 z-50 box-border flex h-dvh w-[min(460px,100vw)] max-w-[100vw] flex-col overflow-hidden border-l border-[#dadada] bg-white shadow-drawer">
             <header className="flex items-start justify-between gap-4 border-b border-[#dadada] px-6 pt-[max(1.25rem,env(safe-area-inset-top))] pb-4">
               <div>
-                <p className="text-[22px] leading-tight">Your stylist</p>
+                <p className="text-[24px] leading-tight">Personal stylist</p>
                 <p className="mt-0.5 flex items-center gap-2 text-[12px] tracking-wide text-ink-muted">
                   <span aria-hidden className="size-1.5 rounded-full bg-emerald-700" />
                   Personal shopping assistant

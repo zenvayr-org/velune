@@ -66,38 +66,73 @@ def variant_out(v: m.ProductVariant, product: m.Product) -> dict:
     }
 
 
+async def products_out(session: AsyncSession, products: list[m.Product],
+                       include_inactive_variants: bool = False) -> list[dict]:
+    """Batch serialization: 3 queries total, not 3 per product.
+
+    The per-product version made a 12-item catalog page take >10s from the
+    Mumbai EC2 host to Neon (3 sequential round-trips x 12 products),
+    tripping the frontend proxy timeout and emptying /collections.
+    """
+    if not products:
+        return []
+    product_ids = [p.id for p in products]
+    category_ids = {p.category_id for p in products if p.category_id}
+    categories = {}
+    if category_ids:
+        rows = (await session.execute(
+            select(m.Category).where(m.Category.id.in_(category_ids)))).scalars().all()
+        categories = {c.id: c for c in rows}
+    collections_by_product: dict = {pid: [] for pid in product_ids}
+    rows = (await session.execute(
+        select(m.CollectionProduct.product_id, m.Collection)
+        .join(m.Collection, m.Collection.id == m.CollectionProduct.collection_id)
+        .where(m.CollectionProduct.product_id.in_(product_ids))
+        .order_by(m.CollectionProduct.position))).all()
+    for product_id, collection in rows:
+        collections_by_product[product_id].append(collection)
+    occasions_by_product: dict = {pid: [] for pid in product_ids}
+    rows = (await session.execute(
+        select(m.ProductTag.product_id, m.Tag.name)
+        .join(m.Tag, m.Tag.id == m.ProductTag.tag_id)
+        .where(m.ProductTag.product_id.in_(product_ids),
+               m.Tag.kind == "occasion"))).all()
+    for product_id, name in rows:
+        occasions_by_product[product_id].append(name)
+    out = []
+    for p in products:
+        category = categories.get(p.category_id)
+        out.append({
+            "id": p.id, "slug": p.slug, "name": p.name, "description": p.description,
+            "category": ({"slug": category.slug, "name": category.name} if category
+                         else {"slug": "", "name": ""}),
+            "collections": [{"slug": c.slug, "name": c.name}
+                            for c in collections_by_product[p.id]],
+            "gender": p.gender, "fabric": p.fabric,
+            "occasion": occasions_by_product[p.id],
+            "price_minor": p.price_minor, "compare_at_price_minor": p.compare_at_price_minor,
+            "currency": p.currency, "status": p.status, "is_new": p.is_new,
+            "is_trending": p.is_trending, "rating_avg": float(p.rating_avg),
+            "review_count": p.review_count,
+            "images": [{"id": i.id, "src": i.src, "alt": i.alt, "position": i.position,
+                        "presentation": i.presentation, "provider": i.provider,
+                        "public_id": i.public_id, "version": i.version,
+                        "width": i.width, "height": i.height, "format": i.format}
+                       for i in p.images],
+            "variants": [variant_out(v, p) for v in p.variants
+                         if include_inactive_variants or v.is_active],
+            "created_at": p.source_created_at or p.created_at,
+            "updated_at": p.updated_at,
+        })
+    return out
+
+
 async def product_out(session: AsyncSession, p: m.Product,
                       include_inactive_variants: bool = False) -> dict:
     """Public/customer/AI serialization hides disabled variants; admin
     passes include_inactive_variants=True so it can see/reactivate them."""
-    category = await session.get(m.Category, p.category_id)
-    collections = (await session.execute(
-        select(m.Collection).join(m.CollectionProduct)
-        .where(m.CollectionProduct.product_id == p.id)
-        .order_by(m.CollectionProduct.position))).scalars().all()
-    occasions = (await session.execute(
-        select(m.Tag.name).join(m.ProductTag)
-        .where(m.ProductTag.product_id == p.id, m.Tag.kind == "occasion"))).scalars().all()
-    return {
-        "id": p.id, "slug": p.slug, "name": p.name, "description": p.description,
-        "category": ({"slug": category.slug, "name": category.name} if category
-                     else {"slug": "", "name": ""}),
-        "collections": [{"slug": c.slug, "name": c.name} for c in collections],
-        "gender": p.gender, "fabric": p.fabric, "occasion": list(occasions),
-        "price_minor": p.price_minor, "compare_at_price_minor": p.compare_at_price_minor,
-        "currency": p.currency, "status": p.status, "is_new": p.is_new,
-        "is_trending": p.is_trending, "rating_avg": float(p.rating_avg),
-        "review_count": p.review_count,
-        "images": [{"id": i.id, "src": i.src, "alt": i.alt, "position": i.position,
-                    "presentation": i.presentation, "provider": i.provider,
-                    "public_id": i.public_id, "version": i.version,
-                    "width": i.width, "height": i.height, "format": i.format}
-                   for i in p.images],
-        "variants": [variant_out(v, p) for v in p.variants
-                     if include_inactive_variants or v.is_active],
-        "created_at": p.source_created_at or p.created_at,
-        "updated_at": p.updated_at,
-    }
+    return (await products_out(
+        session, [p], include_inactive_variants=include_inactive_variants))[0]
 
 
 PRODUCT_LOAD = (selectinload(m.Product.images),
